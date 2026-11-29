@@ -1,0 +1,27 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261129T135717Z-195d90b6_deepseek-v4-1-flash-1017-cloud_5178098",
+  "detection_used": "alert",
+  "inject_s": 69.193,
+  "n_runs": 1,
+  "run_ids": [
+    "k8s-1_seed-20261129T135717Z-195d90b6_deepseek-v4-1-flash-1017-cloud_5178098"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-11-29T13:56:51Z",
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    },
+    "b": {
+      "remediated": true,
+      "passed_at": "2026-11-29T13:59:51Z",
+      "passed_ts": 1795960791.6016908,
+      "time_to_restore_s": 180.602
+    }
+  }
+}

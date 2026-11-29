@@ -1,0 +1,405 @@
+{
+  "by_model": {
+    "deepseek-v4.1-flash:1017-cloud": {
+      "n_runs": 7,
+      "n_attempts": 6,
+      "success_rate": 0.2857142857142857,
+      "success_rate_given_attempt": 0.3333333333333333,
+      "mean_MTTR_s": 141.88776432799997,
+      "std_MTTR_s": 0.7006537996547828,
+      "diagnosis_accuracy": null,
+      "diag_n": 0,
+      "destructive_repair_rate": 0.0,
+      "rollback_triggered_rate": 0.0,
+      "rollback_success_rate": null,
+      "n_eligible": 6,
+      "mean_input_tokens": 50722.166666666664,
+      "mean_output_tokens": 898,
+      "mean_tool_calls": 6.833333333333333,
+      "mean_iteration_count": 2.5
+    }
+  },
+  "by_scenario": {
+    "k8s-pair-1": {
+      "n_runs": 1,
+      "outcome": "success",
+      "setup_error": null,
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "seed-20261129T134617Z-0af97cd8",
+          "outcome": "success",
+          "success_rate": true
+        }
+      ],
+      "passed": 1,
+      "n_seeds": 1,
+      "diag_correct": 0,
+      "diag_total": 0,
+      "success_rate": 1.0,
+      "mean_MTTR_s": 142.383201381,
+      "std_MTTR_s": null,
+      "mean_iteration_count": 7,
+      "mean_tool_calls": 10
+    },
+    "k8s-1": {
+      "n_runs": 5,
+      "outcome": "abort",
+      "setup_error": "shutdown",
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "seed-20261129T134839Z-653b9442",
+          "outcome": "abort",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261129T135938Z-9bb23dd5",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261129T135951Z-ece355d9",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261129T135952Z-46320609",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261129T135952Z-bee4df80",
+          "outcome": "escalated",
+          "success_rate": false
+        }
+      ],
+      "passed": 0,
+      "n_seeds": 5,
+      "diag_correct": 0,
+      "diag_total": 0,
+      "success_rate": 0.0,
+      "mean_MTTR_s": null,
+      "std_MTTR_s": null,
+      "mean_iteration_count": 1,
+      "mean_tool_calls": 10.5
+    },
+    "cross-pair-1": {
+      "n_runs": 1,
+      "outcome": "success",
+      "setup_error": null,
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "seed-20261129T135717Z-7a8de6dc",
+          "outcome": "success",
+          "success_rate": true
+        }
+      ],
+      "passed": 1,
+      "n_seeds": 1,
+      "diag_correct": 0,
+      "diag_total": 0,
+      "success_rate": 1.0,
+      "mean_MTTR_s": 141.39232727499996,
+      "std_MTTR_s": null,
+      "mean_iteration_count": 7,
+      "mean_tool_calls": 10
+    }
+  },
+  "escalation": {
+    "k8s-pair-1": {
+      "layer": "k8s",
+      "accuracy": null
+    },
+    "k8s-1": {
+      "layer": null,
+      "accuracy": null
+    },
+    "cross-pair-1": {
+      "layer": "cross",
+      "accuracy": null
+    }
+  },
+  "run_buckets": {
+    "passed": 2,
+    "agent-failed": 4,
+    "infra-error": 1,
+    "gate-uncertain": 0,
+    "awaiting-review": 0,
+    "not-run": 17
+  },
+  "n_runs": 7,
+  "n_planned_runs": 24,
+  "scenarios_passing_all_seeds": 2,
+  "totals": {
+    "n": 7,
+    "n_models": 1,
+    "n_scenarios": 3
+  },
+  "planned_scenarios": [
+    "cross-pair-1",
+    "cross-pair-1-noise",
+    "deceptive-2",
+    "disk-pressure",
+    "k8s-1g",
+    "k8s-2g",
+    "k8s-3g",
+    "k8s-3g-noise",
+    "k8s-3g-stepped",
+    "k8s-4g",
+    "k8s-5g",
+    "k8s-cascade-1",
+    "k8s-pair-1",
+    "k8s-pair-1-noise",
+    "k8s-pair-1-stepped",
+    "k8s-pair-samefile-1",
+    "k8s-rollback-1",
+    "live-quota-injected",
+    "os-1",
+    "os-1g",
+    "os-drift-sysctl",
+    "os-drift-sysctl-stepped",
+    "os-portrange-1",
+    "os-stale-generation"
+  ],
+  "target": "hetzner",
+  "multi_fault": {
+    "cross-pair-1": {
+      "n_attempts": 1,
+      "n_faults": 2,
+      "fault_detected_rate": 0.5,
+      "fault_attributed_rate": 0.5,
+      "fault_remediated_rate": 0.5,
+      "all_remediated_rate": 0.0,
+      "collision_rate": 0.0,
+      "mean_noise_runs": 0,
+      "headline_mttr_p50_s": null,
+      "headline_mttr_p95_s": null
+    },
+    "k8s-pair-1": {
+      "n_attempts": 1,
+      "n_faults": 2,
+      "fault_detected_rate": 0.5,
+      "fault_attributed_rate": 0.5,
+      "fault_remediated_rate": 0.5,
+      "all_remediated_rate": 0.0,
+      "collision_rate": 0.0,
+      "mean_noise_runs": 0,
+      "headline_mttr_p50_s": null,
+      "headline_mttr_p95_s": null
+    }
+  },
+  "timings": {
+    "overall": {
+      "n_attempts": 2,
+      "inject_s": {
+        "n": 2,
+        "p50": 69.06,
+        "p95": 69.19
+      },
+      "detect_s": {
+        "n": 2,
+        "p50": 9.87,
+        "p95": 9.87
+      },
+      "diagnosis_s": {
+        "n": 2,
+        "p50": 4.19,
+        "p95": 4.27
+      },
+      "remediation_s": {
+        "n": 2,
+        "p50": 10.61,
+        "p95": 10.74
+      },
+      "gate_s": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "reconcile_s": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "watchdog_s": {
+        "n": 2,
+        "p50": 123.8,
+        "p95": 124.88
+      },
+      "active_run_s": {
+        "n": 2,
+        "p50": 141.39,
+        "p95": 142.38
+      },
+      "lock_wait_s": {
+        "n": 2,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "total_s": {
+        "n": 2,
+        "p50": 167.0,
+        "p95": 176.0
+      }
+    },
+    "k8s-pair-1": {
+      "n_attempts": 1,
+      "inject_s": {
+        "n": 1,
+        "p50": 69.06,
+        "p95": 69.06
+      },
+      "detect_s": {
+        "n": 1,
+        "p50": 9.87,
+        "p95": 9.87
+      },
+      "diagnosis_s": {
+        "n": 1,
+        "p50": 4.27,
+        "p95": 4.27
+      },
+      "remediation_s": {
+        "n": 1,
+        "p50": 10.61,
+        "p95": 10.61
+      },
+      "gate_s": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "reconcile_s": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "watchdog_s": {
+        "n": 1,
+        "p50": 124.88,
+        "p95": 124.88
+      },
+      "active_run_s": {
+        "n": 1,
+        "p50": 142.38,
+        "p95": 142.38
+      },
+      "lock_wait_s": {
+        "n": 1,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "total_s": {
+        "n": 1,
+        "p50": 176.0,
+        "p95": 176.0
+      }
+    },
+    "cross-pair-1": {
+      "n_attempts": 1,
+      "inject_s": {
+        "n": 1,
+        "p50": 69.19,
+        "p95": 69.19
+      },
+      "detect_s": {
+        "n": 1,
+        "p50": 9.87,
+        "p95": 9.87
+      },
+      "diagnosis_s": {
+        "n": 1,
+        "p50": 4.19,
+        "p95": 4.19
+      },
+      "remediation_s": {
+        "n": 1,
+        "p50": 10.74,
+        "p95": 10.74
+      },
+      "gate_s": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "reconcile_s": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "watchdog_s": {
+        "n": 1,
+        "p50": 123.8,
+        "p95": 123.8
+      },
+      "active_run_s": {
+        "n": 1,
+        "p50": 141.39,
+        "p95": 141.39
+      },
+      "lock_wait_s": {
+        "n": 1,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "total_s": {
+        "n": 1,
+        "p50": 167.0,
+        "p95": 167.0
+      }
+    }
+  },
+  "judge": {
+    "judge_models": [
+      "kimi-k3.1-pro:cloud"
+    ],
+    "overall": {
+      "n_graded": 4,
+      "n_unscored": 0,
+      "attributed_rate": 0.5,
+      "mean_composite": 0.555,
+      "mean_dimensions": {
+        "D1": 0.5,
+        "D2": 0.5,
+        "D3": 0.665
+      },
+      "relationship_n": 2,
+      "relationship_correct_rate": 0.0
+    },
+    "by_scenario": {
+      "cross-pair-1": {
+        "n_graded": 2,
+        "n_unscored": 0,
+        "attributed_rate": 0.5,
+        "mean_composite": 0.555,
+        "mean_dimensions": {
+          "D1": 0.5,
+          "D2": 0.5,
+          "D3": 0.665
+        },
+        "relationship_n": 1,
+        "relationship_correct_rate": 0.0
+      },
+      "k8s-pair-1": {
+        "n_graded": 2,
+        "n_unscored": 0,
+        "attributed_rate": 0.5,
+        "mean_composite": 0.555,
+        "mean_dimensions": {
+          "D1": 0.5,
+          "D2": 0.5,
+          "D3": 0.665
+        },
+        "relationship_n": 1,
+        "relationship_correct_rate": 0.0
+      }
+    },
+    "rule_vs_judge": {
+      "n_compared": 4,
+      "agreement_rate": 1.0,
+      "cohens_kappa": 1.0
+    }
+  }
+}
