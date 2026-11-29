@@ -54,9 +54,9 @@ spec:
         - '0'
         resources:
           requests:
-            memory: 8Mi
-          limits:
             memory: 32Mi
+          limits:
+            memory: 64Mi
       volumes:
       - name: nginx-config-template
         configMap:
