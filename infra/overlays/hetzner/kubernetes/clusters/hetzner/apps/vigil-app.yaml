@@ -1,55 +1,69 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: vigil-app
-  namespace: default
   labels:
     app: vigil-app
+    kustomize.toolkit.fluxcd.io/name: cluster-apps
+    kustomize.toolkit.fluxcd.io/namespace: flux-system
+  name: vigil-app
+  namespace: default
 spec:
+  progressDeadlineSeconds: 600
   replicas: 1
+  revisionHistoryLimit: 10
   selector:
     matchLabels:
       app: vigil-app
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
   template:
     metadata:
       labels:
         app: vigil-app
     spec:
+      containers:
+      - env:
+        - name: REQUIRED_API_BASE
+          value: http://app-backend
+        image: nginx:stable
+        imagePullPolicy: IfNotPresent
+        name: vigil-app
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /healthz
+            port: 80
+            scheme: HTTP
+          initialDelaySeconds: 2
+          periodSeconds: 5
+          successThreshold: 1
+          timeoutSeconds: 1
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            memory: 64Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /etc/nginx/templates
+          name: nginx-config-template
+          readOnly: true
+      dnsPolicy: ClusterFirst
       nodeSelector:
         kubernetes.io/hostname: vigil-worker-1
-      containers:
-        - name: vigil-app
-          image: nginx:stable
-          ports:
-            - containerPort: 80
-          env:
-            - name: REQUIRED_API_BASE
-              value: "http://app-backend"
-          readinessProbe:
-            httpGet:
-              path: /healthz
-              port: 80
-            initialDelaySeconds: 2
-            periodSeconds: 5
-            failureThreshold: 3
-          resources:
-            requests:
-              memory: "64Mi"
-            limits:
-              memory: "128Mi"
-          volumeMounts:
-            - name: nginx-config-template
-              mountPath: /etc/nginx/templates
-              readOnly: true
-        - name: mem-load
-          image: ghcr.io/colinianking/stress-ng@sha256:cf90385beccc3de5c04839ff86b378c133fa02ec5cf36c0573a5ab5be652edf6
-          command: ["stress-ng", "--vm", "1", "--vm-bytes", "50M", "--vm-keep", "--timeout", "0"]
-          resources:
-            requests:
-              memory: "8Mi"
-            limits:
-              memory: "96Mi"
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
       volumes:
-        - name: nginx-config-template
-          configMap:
-            name: vigil-app-nginx-config
+      - configMap:
+          defaultMode: 420
+          name: vigil-app-nginx-config
+        name: nginx-config-template
