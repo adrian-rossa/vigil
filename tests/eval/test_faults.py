@@ -73,16 +73,15 @@ def test_same_file_git_faults_compose_into_one_commit(
     assert sum("push" in cmd for cmd in cmds) == 1
 
 
-def test_service_grafana_and_nginx_mutators_reconcile_and_restart(
+def test_service_deployment_and_nginx_mutators_reconcile_and_restart(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / APPS).mkdir(parents=True)
-    (tmp_path / MONITORING).mkdir(parents=True)
     (tmp_path / APPS / "vigil-app-service.yaml").write_text(
         yaml.safe_dump({"spec": {"ports": [{"port": 80, "targetPort": 80}]}})
     )
-    (tmp_path / MONITORING / "values-alertmanager.yaml").write_text(
-        yaml.safe_dump({"customRules": {}})
+    (tmp_path / APPS / "internal-worker.yaml").write_text(
+        yaml.safe_dump({"spec": {"template": {"spec": {"containers": []}}}})
     )
     (tmp_path / APPS / "vigil-app-nginx-config.yaml").write_text(
         yaml.safe_dump(
@@ -98,25 +97,22 @@ def test_service_grafana_and_nginx_mutators_reconcile_and_restart(
     scenario: dict[str, Any] = {
         "faults": [
             {"id": "a", "inject_params": {"fault_type": "service_target_port"}},
-            {"id": "b", "inject_params": {"fault_type": "grafana_node_selector"}},
+            {"id": "b", "inject_params": {"fault_type": "deployment_node_selector"}},
             {"id": "c", "inject_params": {"fault_type": "nginx_bad_config"}},
         ]
     }
     faults.inject_faults("mix-1", scenario, tmp_path, "eval-b", kubeconfig="/tmp/kc")
 
     svc = yaml.safe_load((tmp_path / APPS / "vigil-app-service.yaml").read_text())
-    mon = yaml.safe_load(
-        (tmp_path / MONITORING / "values-alertmanager.yaml").read_text()
-    )
+    worker = yaml.safe_load((tmp_path / APPS / "internal-worker.yaml").read_text())
     cfg = yaml.safe_load((tmp_path / APPS / "vigil-app-nginx-config.yaml").read_text())
 
     assert svc["spec"]["ports"][0]["targetPort"] == 8080
-    assert mon["grafana"]["nodeSelector"] == {
+    assert worker["spec"]["template"]["spec"]["nodeSelector"] == {
         "kubernetes.io/hostname": "nonexistent-bogus-node"
     }
     assert "invalid_directive on;" in cfg["data"]["default.conf.template"]
-    assert any("cluster-infrastructure" in cmd for cmd in cmds)
-    assert any("helmrelease" in cmd for cmd in cmds)
+    assert any("cluster-apps" in cmd for cmd in cmds)
     assert any("rollout" in cmd and "restart" in cmd for cmd in cmds)
 
 

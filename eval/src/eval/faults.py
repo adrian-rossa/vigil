@@ -89,13 +89,13 @@ def _apply_service_target_port(repo_root: Path, fault: Mapping[str, Any]) -> Pat
     return rel
 
 
-def _apply_grafana_node_selector(repo_root: Path, fault: Mapping[str, Any]) -> Path:
-    rel = _get_manifest_rel(fault, f"{_MONITORING}/values-alertmanager.yaml")
+def _apply_deployment_node_selector(repo_root: Path, fault: Mapping[str, Any]) -> Path:
+    rel = _get_manifest_rel(fault, f"{_APPS}/internal-worker.yaml")
     hostname = str(_get_params(fault).get("hostname", "nonexistent-bogus-node"))
 
     def _mutate(obj: dict[str, Any]) -> None:
-        grafana = obj.setdefault("grafana", {})
-        grafana["nodeSelector"] = {"kubernetes.io/hostname": hostname}
+        pod_spec = obj["spec"]["template"]["spec"]
+        pod_spec["nodeSelector"] = {"kubernetes.io/hostname": hostname}
 
     _edit_yaml(repo_root / rel, _mutate)
     return rel
@@ -145,7 +145,7 @@ def _apply_nginx_bad_config(repo_root: Path, fault: Mapping[str, Any]) -> Path:
 
 GIT_FAULT_HANDLERS: dict[str, GitFaultHandler] = {
     "service_target_port": _apply_service_target_port,
-    "grafana_node_selector": _apply_grafana_node_selector,
+    "deployment_node_selector": _apply_deployment_node_selector,
     "container_memory_limit": _apply_container_memory_limit,
     "readiness_probe_port": _apply_readiness_probe_port,
     "nginx_bad_config": _apply_nginx_bad_config,

@@ -18,6 +18,7 @@ _BASE_EXCLUDED: tuple[str, ...] = (
     "app-backend",
     "kube-prometheus-stack",
     "grafana",
+    "internal-worker"
 )
 
 def _utc_now() -> str:

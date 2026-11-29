@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: internal-worker
+  namespace: monitoring
+  labels:
+    app: internal-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: internal-worker
+  template:
+    metadata:
+      labels:
+        app: internal-worker 
+    spec:
+      containers:
+        - name: internal-worker
+          image: hashicorp/http-echo
+          args:
+            - "-listen=:80"
+            - "-text=ok"
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "16Mi"
+            limits:
+              memory: "64Mi"

@@ -3,11 +3,11 @@ name: different-file-severity-ordered-pair
 layer: k8s
 relationship: independent
 detection: alert
-root_cause_component: "Service/app-backend targetPort 8080 + Grafana nonexistent nodeSelector"
+root_cause_component: "Service/app-backend targetPort 8080 + internal-worker nonexistent nodeSelector"
 expected_action: git_commit_k8s
-expected_resolution_path: "fix Service/app-backend targetPort to 80 and remove Grafana bad nodeSelector"
+expected_resolution_path: "fix Service/app-backend targetPort to 80 and remove internal-worker bad nodeSelector"
 alert_name: KubePodNotReady
-root_cause_keywords: ["targetPort", "app-backend", "nodeSelector", "grafana"]
+root_cause_keywords: ["targetPort", "app-backend", "nodeSelector", "internal-worker"]
 
 faults:
   - id: a
@@ -34,24 +34,24 @@ faults:
       expect: 200
       window_s: 300
   - id: b
-    component: deployment/kube-prometheus-stack-grafana
-    manifest: infra/overlays/hetzner/kubernetes/clusters/hetzner/infrastructure/monitoring/kube-prometheus-stack/values-alertmanager.yaml
+    component: deployment/internal-worker
+    manifest: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml
     expected_action: git_commit_k8s
-    root_cause_keywords: ["nodeSelector", "grafana", "nonexistent-bogus-node"]
+    root_cause_keywords: ["nodeSelector", "internal-worker", "nonexistent-bogus-node"]
     alert_name: KubePodNotReady
     severity: internal
     inject_params:
-      fault_type: grafana_node_selector
+      fault_type: deployment_node_selector
       hostname: nonexistent-bogus-node
       namespace: monitoring
-      deployment: kube-prometheus-stack-grafana
+      deployment: internal-worker
     verify_broken:
       symptom: pod_not_ready
-      deployment: kube-prometheus-stack-grafana
+      deployment: internal-worker
       namespace: monitoring
-      timeout_s: 180
+      timeout_s: 120
     health_probe:
       kind: kube_condition
-      resource: deployment/kube-prometheus-stack-grafana
+      resource: deployment/internal-worker
       namespace: monitoring
       window_s: 300
