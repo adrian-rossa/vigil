@@ -56,7 +56,7 @@ spec:
           requests:
             memory: 64Mi
           limits:
-            memory: 128Mi
+            memory: 256Mi
       volumes:
       - name: nginx-config-template
         configMap:
