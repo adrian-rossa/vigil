@@ -1,0 +1,37 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "no-vigil_os-portrange-1_1",
+  "detection_used": "none",
+  "inject_s": 0.152,
+  "n_runs": 0,
+  "run_ids": [],
+  "gaps_s": [],
+  "injected_at": "2026-11-29T13:18:43Z",
+  "traffic": {
+    "profile": [
+      50,
+      200,
+      50
+    ],
+    "duration_s": 303.321,
+    "total_requests": 31384,
+    "ok_2xx": 31384,
+    "errors": 0,
+    "http_errors": 0,
+    "transport_errors": 0,
+    "last_error": null,
+    "error_rate": 0.0,
+    "p50_ms": 8.34,
+    "p95_ms": 17.41,
+    "p99_ms": 27.53
+  },
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

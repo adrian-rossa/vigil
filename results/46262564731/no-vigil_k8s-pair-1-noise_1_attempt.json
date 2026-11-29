@@ -1,0 +1,51 @@
+{
+  "scenario": "k8s-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "no-vigil_k8s-pair-1-noise_1",
+  "detection_used": "none",
+  "inject_s": 68.931,
+  "n_runs": 0,
+  "run_ids": [],
+  "gaps_s": [],
+  "injected_at": "2026-11-29T13:11:48Z",
+  "noise": {
+    "enabled": true,
+    "schedule_s": 300.0,
+    "duration_s": 120,
+    "patterns": 2,
+    "kinds": [
+      "pod_delete",
+      "cpu_stress"
+    ],
+    "total_events": 2,
+    "events": [
+      {
+        "ts": "2026-11-29T13:12:03Z",
+        "kind": "pod_delete",
+        "target": "default/redis-master-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-11-29T13:12:04Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-6db98d569b-hlftg:mem-load",
+        "duration_s": 120,
+        "ok": true
+      }
+    ]
+  },
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    },
+    "b": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}
