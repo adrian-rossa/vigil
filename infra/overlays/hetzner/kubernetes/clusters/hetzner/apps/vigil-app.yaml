@@ -36,7 +36,7 @@ spec:
             requests:
               memory: "64Mi"
             limits:
-              memory: "128Mi"
+              memory: "256Mi"
           volumeMounts:
             - name: nginx-config-template
               mountPath: /etc/nginx/templates
