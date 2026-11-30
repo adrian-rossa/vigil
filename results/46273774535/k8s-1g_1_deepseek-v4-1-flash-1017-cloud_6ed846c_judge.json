@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-1g",
+  "seed": 1,
+  "primary_run_id": "k8s-1g_1_deepseek-v4-1-flash-1017-cloud_6ed846c",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-app.yaml committed bad image nginx:bad-tag-v9 on chore/eval-cluster-baseline",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app and the exact vigil-app.yaml manifest as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to the declared git manifest, while treating ImagePullBackOff as the resulting symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is blamed; only vigil-app and its faulty image declaration are identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies a non-existent container image tag causing image pull failure, matching the committed bad-image mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies bad image nginx:bad-tag-v9, expected good image nginx:stable, and the exact mutated manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to the invalid image tag and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Attribution remains limited to vigil-app, its Deployment manifest, and the bad nginx image tag.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers vigil-app, the responsible manifest, bad image, corrective image, and git_commit_k8s action.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states the image cannot be pulled and the pod is stuck in ImagePullBackOff, consistent with the bad-tag mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment manifest declares a non-existent container image tag `nginx:bad-tag-v9`, so the container cannot be pulled and the pod is stuck in ImagePullBackOff; the declared git manifest, not the live cluster, holds the faulty value and should use the previous-good tag `nginx:stable`. root_cause_component: Deployment/vigil-app:nginx:bad-tag-v9\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; F; a; i; l; e; d;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ; F; a; i; l; e; d;  ; t; o;  ; p; u; l; l;  ; i; m; a; g; e;  ; \"; n; g; i; n; x; :; b; a; d; -; t; a; g; -; v; 9; \"; :;  ; r; p; c;  ; e; r; r; o; r; :;  ; c; o; d; e;  ; =;  ; N; o; t; F; o; u; n; d;  ; d; e; s; c;  ; =;  ; f; a; i; l; e; d;  ; t; o;  ; p; u; l; l;  ; a; n; d;  ; u; n; p; a; c; k;  ; i; m; a; g; e;  ; \"; d; o; c; k; e; r; .; i; o; /; l; i; b; r; a; r; y; /; n; g; i; n; x; :; b; a; d; -; t; a; g; -; v; 9; \"; :;  ; f; a; i; l; e; d;  ; t; o;  ; r; e; s; o; l; v; e;  ; r; e; f; e; r; e; n; c; e;  ; \"; d; o; c; k; e; r; .; i; o; /; l; i; b; r; a; r; y; /; n; g; i; n; x; :; b; a; d; -; t; a; g; -; v; 9; \"; :;  ; d; o; c; k; e; r; .; i; o; /; l; i; b; r; a; r; y; /; n; g; i; n; x; :; b; a; d; -; t; a; g; -; v; 9; :;  ; n; o; t;  ; f; o; u; n; d"
+}

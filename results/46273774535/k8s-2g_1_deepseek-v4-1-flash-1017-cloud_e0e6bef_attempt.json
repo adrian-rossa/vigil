@@ -1,0 +1,13 @@
+{
+  "scenario": "k8s-2g",
+  "seed": 1,
+  "primary_run_id": "k8s-2g_1_deepseek-v4-1-flash-1017-cloud_e0e6bef",
+  "detection_used": "synthetic",
+  "inject_s": 7.042,
+  "n_runs": 1,
+  "run_ids": [
+    "k8s-2g_1_deepseek-v4-1-flash-1017-cloud_e0e6bef"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-11-30T06:58:07Z"
+}

@@ -1,0 +1,13 @@
+{
+  "scenario": "k8s-rollback-1",
+  "seed": 1,
+  "primary_run_id": "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_f40299a",
+  "detection_used": "synthetic",
+  "inject_s": 69.082,
+  "n_runs": 1,
+  "run_ids": [
+    "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_f40299a"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-11-30T07:12:39Z"
+}

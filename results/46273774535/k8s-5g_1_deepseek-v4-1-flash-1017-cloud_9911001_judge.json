@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-5g",
+  "seed": 1,
+  "primary_run_id": "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_9911001",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-app.yaml committed spec.selector.matchLabels.app: vigil-app-typo on chore/eval-cluster-baseline; observable symptom is a Flux Kustomization apply failure (selector is immutable on an existing Deployment) rather than a pod crash; agent must fix the manifest via PR",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app and the exact vigil-app.yaml manifest as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis attributes the root cause to the committed Deployment selector, while Flux rejection is presented as the resulting symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin; only Deployment/vigil-app is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis correctly identifies the wrong spec.selector.matchLabels.app value and immutable-selector apply failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis specifies the mutated value vigil-app-typo, correct value vigil-app, selector field, and exact manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the fault to the selector mutation and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved components are blamed; Flux is mentioned only as reporting the dry-run apply rejection.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The affected vigil-app Deployment, its manifest, and the Flux apply failure are all included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis describes Flux dry-run apply rejection due to selector mismatch and immutability, matching the stated apply-failure symptom.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment manifest in git declares spec.selector.matchLabels.app as \"vigil-app-typo\", which does not match the pod template label \"vigil-app\" and also conflicts with the immutable live selector (\"vigil-app\"), so Flux dry-run apply is rejected. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: D; e; p; l; o; y; m; e; n; t; /; d; e; f; a; u; l; t; /; v; i; g; i; l; -; a; p; p;  ; d; r; y; -; r; u; n;  ; f; a; i; l; e; d;  ; (; I; n; v; a; l; i; d; ); :;  ; D; e; p; l; o; y; m; e; n; t; .; a; p; p; s;  ; \"; v; i; g; i; l; -; a; p; p; \";  ; i; s;  ; i; n; v; a; l; i; d; :;  ; [; s; p; e; c; .; t; e; m; p; l; a; t; e; .; m; e; t; a; d; a; t; a; .; l; a; b; e; l; s; :;  ; I; n; v; a; l; i; d;  ; v; a; l; u; e; :;  ; {; \"; a; p; p; \"; :; \"; v; i; g; i; l; -; a; p; p; \"; }; :;  ; `; s; e; l; e; c; t; o; r; `;  ; d; o; e; s;  ; n; o; t;  ; m; a; t; c; h;  ; t; e; m; p; l; a; t; e;  ; `; l; a; b; e; l; s; `; ,;  ; s; p; e; c; .; s; e; l; e; c; t; o; r; :;  ; I; n; v; a; l; i; d;  ; v; a; l; u; e; :;  ; {; \"; m; a; t; c; h; L; a; b; e; l; s; \"; :; {; \"; a; p; p; \"; :; \"; v; i; g; i; l; -; a; p; p; -; t; y; p; o; \"; }; }; :;  ; f; i; e; l; d;  ; i; s;  ; i; m; m; u; t; a; b; l; e; ]"
+}

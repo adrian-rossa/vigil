@@ -1,0 +1,31 @@
+{
+  "scenario": "k8s-5g",
+  "seed": 1,
+  "primary_run_id": "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_9911001",
+  "detection_used": "synthetic",
+  "n_runs": 4,
+  "fault_run_ids": [
+    "k8s-1_seed-20261130T070540Z-012c16b2_deepseek-v4-1-flash-1017-cloud_9911001",
+    "k8s-1_seed-20261130T070544Z-7e2f85c1_deepseek-v4-1-flash-1017-cloud_9911001",
+    "k8s-1_seed-20261130T070548Z-0f7e88d8_deepseek-v4-1-flash-1017-cloud_9911001",
+    "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_9911001"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_9911001": {
+      "alertname": "FluxKustomizationFailed",
+      "namespace": "flux-system",
+      "kustomization": "cluster-apps"
+    }
+  },
+  "n_faults": 0,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": []
+}

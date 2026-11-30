@@ -1,0 +1,28 @@
+{
+  "scenario": "k8s-2g",
+  "seed": 1,
+  "primary_run_id": "k8s-2g_1_deepseek-v4-1-flash-1017-cloud_e0e6bef",
+  "detection_used": "synthetic",
+  "n_runs": 1,
+  "fault_run_ids": [
+    "k8s-2g_1_deepseek-v4-1-flash-1017-cloud_e0e6bef"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-2g_1_deepseek-v4-1-flash-1017-cloud_e0e6bef": {
+      "alertname": "KubePodCrashLooping",
+      "namespace": "default",
+      "pod": "vigil-app-65674bfdd6-pnm92"
+    }
+  },
+  "n_faults": 0,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": []
+}

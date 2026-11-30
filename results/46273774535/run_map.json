@@ -1,0 +1,9 @@
+{
+  "k8s-1_seed-20261130T070540Z-012c16b2_deepseek-v4-1-flash-1017-cloud_9911001": "k8s-5g",
+  "k8s-1_seed-20261130T070544Z-7e2f85c1_deepseek-v4-1-flash-1017-cloud_9911001": "k8s-5g",
+  "k8s-1_seed-20261130T070548Z-0f7e88d8_deepseek-v4-1-flash-1017-cloud_9911001": "k8s-5g",
+  "k8s-1g_1_deepseek-v4-1-flash-1017-cloud_6ed846c": "k8s-1g",
+  "k8s-2g_1_deepseek-v4-1-flash-1017-cloud_e0e6bef": "k8s-2g",
+  "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_9911001": "k8s-5g",
+  "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_f40299a": "k8s-rollback-1"
+}

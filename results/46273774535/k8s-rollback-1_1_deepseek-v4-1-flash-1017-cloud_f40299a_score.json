@@ -1,0 +1,28 @@
+{
+  "scenario": "k8s-rollback-1",
+  "seed": 1,
+  "primary_run_id": "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_f40299a",
+  "detection_used": "synthetic",
+  "n_runs": 1,
+  "fault_run_ids": [
+    "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_f40299a"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_f40299a": {
+      "alertname": "KubeContainerOOMKilled",
+      "deployment": "vigil-app",
+      "namespace": "default"
+    }
+  },
+  "n_faults": 0,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": []
+}

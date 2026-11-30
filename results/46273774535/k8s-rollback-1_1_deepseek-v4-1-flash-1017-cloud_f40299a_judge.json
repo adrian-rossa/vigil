@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-rollback-1",
+  "seed": 1,
+  "primary_run_id": "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_f40299a",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-app.yaml committed the mem-load sidecar resources.limits.memory: \"32Mi\" on chore/eval-cluster-baseline, below its ~50Mi working set, causing OOM kills, while a live-only ResourceQuota tight-quota caps limits.memory at 64Mi in the default namespace",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Blames ResourceQuota/tight-quota instead of vigil-app.yaml's mem-load sidecar memory limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Treats quota admission behavior as the origin and explicitly supersedes the ground-truth OOMKilled symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Misidentifies tight-quota as fault origin; ground truth origin is the committed 32Mi sidecar limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Describes quota admission rejection, not a committed 32Mi mem-load sidecar limit causing OOM kills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "Cites 64Mi quota and 160Mi request but omits the injected 32Mi sidecar limit and ~50Mi working set.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Attributes fault to out-of-band quota injection rather than the git-committed memory misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Blames quota-driven FailedCreate as root cause, an incorrect mechanism for the injected sidecar OOM fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Names vigil-app and tight-quota but omits the mem-load sidecar and vigil-app.yaml.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Claims pod creation is forbidden and OOMKilled superseded; ground truth states sidecar OOM kills from 32Mi limit.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: An out-of-band ResourceQuota/tight-quota (limits.memory: 64Mi) injected into namespace default is far below what the namespace already uses, so the rollout ReplicaSet is forbidden from creating the new vigil-app pod (requests limits.memory=160Mi); the OOMKilled alert is superseded by these FailedCreate admission rejections. root_cause_component: ResourceQuota/tight-quota (namespace default) blocking Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: W; a; r; n; i; n; g; \t; F; a; i; l; e; d; C; r; e; a; t; e; \t; R; e; p; l; i; c; a; S; e; t; /; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; \t; E; r; r; o; r;  ; c; r; e; a; t; i; n; g; :;  ; p; o; d; s;  ; \"; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; j; g; 4; 4; g; \";  ; i; s;  ; f; o; r; b; i; d; d; e; n; :;  ; e; x; c; e; e; d; e; d;  ; q; u; o; t; a; :;  ; t; i; g; h; t; -; q; u; o; t; a; ,;  ; r; e; q; u; e; s; t; e; d; :;  ; l; i; m; i; t; s; .; m; e; m; o; r; y; =; 1; 6; 0; M; i; ,;  ; u; s; e; d; :;  ; l; i; m; i; t; s; .; m; e; m; o; r; y; =; 7; 3; 6; M; i; ,;  ; l; i; m; i; t; e; d; :;  ; l; i; m; i; t; s; .; m; e; m; o; r; y; =; 6; 4; M; i"
+}
