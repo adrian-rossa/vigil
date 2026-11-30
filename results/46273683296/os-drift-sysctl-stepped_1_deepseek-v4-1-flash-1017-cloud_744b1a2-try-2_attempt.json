@@ -1,0 +1,42 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 1,
+  "primary_run_id": "os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_744b1a2-try-2",
+  "detection_used": "synthetic",
+  "inject_s": 0.12,
+  "n_runs": 2,
+  "run_ids": [
+    "os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_744b1a2",
+    "os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_744b1a2-try-2"
+  ],
+  "gaps_s": [
+    491.0
+  ],
+  "injected_at": "2026-11-29T17:55:33Z",
+  "traffic": {
+    "profile": [
+      50,
+      200,
+      50
+    ],
+    "duration_s": 643.066,
+    "total_requests": 63002,
+    "ok_2xx": 6,
+    "errors": 62996,
+    "http_errors": 43252,
+    "transport_errors": 0,
+    "last_error": "HTTP 504",
+    "error_rate": 0.9999,
+    "p50_ms": 2009.65,
+    "p95_ms": 2018.73,
+    "p99_ms": 2055.99
+  },
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

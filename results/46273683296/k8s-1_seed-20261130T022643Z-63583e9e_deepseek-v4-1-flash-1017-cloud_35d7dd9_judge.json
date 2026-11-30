@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-samefile-1",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261130T022643Z-63583e9e_deepseek-v4-1-flash-1017-cloud_35d7dd9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app container mem-load, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the originating fault to mem-load's memory limit, treating restarts and 0/2 Ready as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis correctly identifies an excessive memory allocation against mem-load's 32Mi limit, causing repeated OOMKills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include mem-load, 32Mi memory limit, stress-ng allocating 50MB, OOMKilled events, and restart BackOff.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to container memory-limit exhaustion, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only Deployment/vigil-app's mem-load container is blamed; no uninvolved components are implicated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both the vigil-app Deployment and its affected mem-load container are explicitly identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Repeated OOMKills, restart churn, and the pod remaining 0/2 Ready are consistent with the injected memory-limit fault.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/vigil-app",
+      "verdict": "False",
+      "composite_score": 0.22,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.33
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/vigil-app, matching the ground-truth target deployment, although it identifies the mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis attributes the fault to mem-load OOM kills rather than the vigil-app container's readiness probe misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "For Cause 2, mem-load is incorrectly identified as the fault origin instead of the vigil-app container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes a 32Mi memory limit causing OOM kills, not a readiness probe configured with the wrong port.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It provides memory-limit details but omits the injected readiness-probe mutation and port 8080.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis attributes Cause 2 to an unrelated memory-limit fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only mem-load and Deployment/vigil-app are blamed; mem-load is the other known incident cause, not over-attribution.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The vigil-app container and its readiness probe, required for Cause 2, are not mentioned.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "The stated OOM-driven restart churn does not describe impact from the vigil-app readiness probe port misconfiguration.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "cascading",
+    "correct": false,
+    "evidence": "A 32Mi memory limit causes repeated OOMKills, leading to restart churn and the pod remaining 0/2 Ready.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared Deployment manifest sets container mem-load's memory limit to 32Mi while its stress-ng command allocates 50MB (--vm-bytes 50M --vm-keep), so the container exceeds its cgroup limit and is OOMKilled repeatedly; the resulting pod restart churn leaves the pod at 0/2 Ready. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: s; t; r; e; s; s; -; n; g; :;  ; i; n; f; o; :;  ;  ; [; 7; ];  ; v; m; :;  ; u; s; i; n; g;  ; 5; 0; M; B;  ; p; e; r;  ; s; t; r; e; s; s; o; r;  ; i; n; s; t; a; n; c; e;  ; (; t; o; t; a; l;  ; 5; 0; M; B;  ; o; f;  ; 6; 9; 8; .; 8; 2; M; B;  ; a; v; a; i; l; a; b; l; e;  ; m; e; m; o; r; y; );  ; \u2014;  ; w; i; t; h;  ; d; e; c; l; a; r; e; d;  ; l; i; m; i; t;  ; m; e; m; o; r; y; :;  ; 3; 2; M; i;  ; (; 3; 2; M; i;  ; =;  ; 3; 3; 5; 5; 4; 4; 3; 2;  ; b; y; t; e; s; ); ;;  ; p; o; d;  ; e; v; e; n; t; :;  ; \"; W; a; r; n; i; n; g;  ;  ;  ; B; a; c; k; O; f; f;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 7; b; f; 7; 4; 7; d; 7; b; 8; -; 9; j; 8; p; q; _; d; e; f; a; u; l; t; (; 6; 3; 6; d; 9; a; 8; 4; -; b; 2; 1; 6; -; 4; f; 4; e; -; 9; 0; f; 1; -; f; 2; c; b; 5; 8; 6; e; b; c; e; 5; ); \"; ;;  ; a; l; e; r; t; :;  ; \"; C; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; d; e; f; a; u; l; t; /; v; i; g; i; l; -; a; p; p; -; 7; b; f; 7; 4; 7; d; 7; b; 8; -; 9; j; 8; p; q;  ; w; a; s;  ; O; O; M; K; i; l; l; e; d; \""
+}

@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1-stepped",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20261130T002815Z-0fc6d130_deepseek-v4-1-flash-1017-cloud_5113a14-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses identify Service/app-backend, including default/app-backend, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The Service targetPort is identified as the origin; vigil-app nginx and readiness failures are described only as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed for Cause 1; internal-worker is separately and correctly identified as the other known cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis identifies a Service targetPort mismatch: traffic is routed to 8080 while the backend listens on port 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include targetPort 8080, containerPort 80, -listen=:80, and hashicorp/http-echo.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The attributed fault is precisely the injected service_target_port misconfiguration, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved component is blamed; internal-worker is the other known root cause and therefore permitted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Service/app-backend is explicitly included, and downstream vigil-app impact is also described.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Connection refusal, nginx 502 responses, failed readiness, and reduced available replicas are consistent with the wrong targetPort.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies Deployment/internal-worker, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies internal-worker's pod template as the fault origin, not a downstream victim.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed for Cause 2; only Deployment/internal-worker is identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies a nonexistent hostname node selector preventing scheduling.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node, exactly matching the injected selector value.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes Cause 2 solely to the node-selector scheduling fault, with no conflicting mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 blames no uninvolved components; the separately diagnosed app-backend issue is the other known cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "All Cause 2 components are covered: Deployment/internal-worker and its unschedulable pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states the scheduler cannot place the pod, which remains Pending indefinitely, matching the node-selector fault.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Three diagnoses repeat the app-backend port-mismatch cascade, while internal-worker has a separate unschedulable node-selector root cause.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Service app-backend routes port 80 to targetPort 8080, but the hashicorp/http-echo container listens on port 80, so nginx in vigil-app gets \"Connection refused\" on /healthz and returns 502; the readiness probe never passes and the Deployment stays below its desired replicas. root_cause_component: Service/app-backend:targetPort-8080\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2; 0; 2; 6; /; 1; 1; /; 3; 0;  ; 0; 0; :; 2; 8; :; 1; 9;  ; [; e; r; r; o; r; ];  ; 4; 2; #; 4; 2; :;  ; *; 2; 4; 8; 7; 6;  ; c; o; n; n; e; c; t; (; );  ; f; a; i; l; e; d;  ; (; 1; 1; 1; :;  ; C; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; c; l; i; e; n; t; :;  ; 1; 2; 7; .; 0; .; 0; .; 1; ,;  ; s; e; r; v; e; r; :;  ; ,;  ; r; e; q; u; e; s; t; :;  ; \"; G; E; T;  ; /;  ; H; T; T; P; /; 1; .; 1; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 1; 6; .; 1; 9; 2; :; 8; 0; /; \"; ,;  ; h; o; s; t; :;  ; \"; 1; 2; 7; .; 0; .; 0; .; 1; :; 4; 7; 9; 8; 3; \"\n\nDiagnosis 2:\n root_cause: The internal-worker Deployment's pod template pins scheduling to `kubernetes.io/hostname: nonexistent-bogus-node`, a hostname that does not exist among the cluster's three Ready nodes, so the scheduler cannot place the pod and it stays Pending indefinitely. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: W; a; r; n; i; n; g; \t; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g; \t; P; o; d; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; 8; s; g; 8; g; \t; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; .\n\nDiagnosis 3:\n root_cause: The Service default/app-backend routes port 80 to targetPort 8080, but the app-backend container listens on port 80 (-listen=:80, containerPort 80), so all upstream connections are refused and vigil-app's nginx readiness probe returns 502, leaving the Deployment permanently below its expected available replicas. root_cause_component: Service/app-backend:targetPort-8080\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2; 0; 2; 6; /; 1; 1; /; 3; 0;  ; 0; 0; :; 3; 6; :; 2; 6;  ; [; e; r; r; o; r; ];  ; 4; 1; #; 4; 1; :;  ; *; 1; 2; 2; 8; 2; 8;  ; c; o; n; n; e; c; t; (; );  ; f; a; i; l; e; d;  ; (; 1; 1; 1; :;  ; C; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; c; l; i; e; n; t; :;  ; 1; 2; 7; .; 0; .; 0; .; 1; ,;  ; s; e; r; v; e; r; :;  ; ,;  ; r; e; q; u; e; s; t; :;  ; \"; G; E; T;  ; /;  ; H; T; T; P; /; 1; .; 1; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 1; 6; .; 1; 9; 2; :; 8; 0; /; \"; ,;  ; h; o; s; t; :;  ; \"; 1; 2; 7; .; 0; .; 0; .; 1; :; 4; 7; 9; 8; 3; \"\n\nDiagnosis 4:\n root_cause: The app-backend Service declares targetPort 8080 while the app-backend container (hashicorp/http-echo with -listen=:80, containerPort 80) only listens on port 80, so nginx in vigil-app proxies to app-backend:80 \u2192 refused connection (502) and vigil-app's readiness probe never passes, leaving the Deployment at 1/2 ready. root_cause_component: Service/default/app-backend:targetPort=8080\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 2; ;;  ; l; o; g; :;  ; \"; c; o; n; n; e; c; t; (; );  ; f; a; i; l; e; d;  ; (; 1; 1; 1; :;  ; C; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m;  ; .; .; .;  ; u; p; s; t; r; e; a; m; :;  ; \\; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 1; 6; .; 1; 9; 2; :; 8; 0; /; \\; \"; \""
+}

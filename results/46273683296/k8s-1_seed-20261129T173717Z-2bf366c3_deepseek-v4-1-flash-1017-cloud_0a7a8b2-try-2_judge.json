@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.11,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses blame vigil-app, node-exporter, metrics-server, or k3s rather than identifying vigil-worker-1's sysctl configuration as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Secondary symptoms and victims are treated as root causes; the originating vigil-worker-1 sysctl drift is not identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Healthy or unrelated components are blamed, and Diagnosis 2 explicitly denies any drifted sysctl on the host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "No diagnosis identifies sysctl drift setting net.bridge.bridge-nf-call-iptables to 0 on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "The mutated sysctl key, injected value 0, restore value 1, and required NixOS rebuild are absent.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Faults are attributed to memory exhaustion, probe failures, transient disruption, and k3s restart instead of sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "The diagnosis blames uninvolved mem-load, node-exporter, metrics-server, and k3s components for the fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnoses mention vigil-worker-1, vigil-app, and internal-worker, covering the components named in the incident context.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Reported impacts concern memory pressure, probes, scheduling, and metrics availability, not bridge iptables sysctl drift.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 identifies Deployment/internal-worker, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the Deployment's nodeSelector as the origin and unschedulable ReplicaSet pods as the resulting impact.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "It blames internal-worker itself, not a healthy or unrelated component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies a nodeSelector pinning scheduling to a nonexistent node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node, exactly matching the injected selector value.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the fault solely to the incorrect node selector, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 blames only internal-worker and does not attribute contributing faults to unrelated components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Deployment/internal-worker and its affected ReplicaSet pods, encompassing Cause 2's components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states every ReplicaSet pod is unschedulable and remains Pending, consistent with the nonexistent node selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Diagnoses identify separate faults: a memory-exhausting sidecar, transient node disruption, and an invalid internal-worker nodeSelector; no single cause explains all symptoms.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment/vigil-app declares a co-located `mem-load` sidecar running `stress-ng --vm 1 --vm-bytes 50M --vm-keep --timeout 0` on vigil-worker-1 (a node with only ~3.9Gi allocatable memory), exhausting node memory so kubelet can no longer serve the metrics-server pod pinned to the same node, leaving the aggregated API v1beta1.metrics.k8s.io at 45% availability. root_cause_component: Deployment/vigil-app (container mem-load: ghcr.io/colinianking/stress-ng)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/apps/vigil-app/deployment.yaml\n evidence: I; 1; 1; 2; 9;  ; 1; 7; :; 3; 4; :; 4; 6; .; 4; 0; 3; 1; 2; 0;  ; 1;  ; s; e; r; v; e; r; .; g; o; :; 1; 9; 2; ];  ; \"; F; a; i; l; e; d;  ; p; r; o; b; e; \";  ; p; r; o; b; e; =; \"; m; e; t; r; i; c; -; s; t; o; r; a; g; e; -; r; e; a; d; y; \";  ; e; r; r; =; \"; n; o;  ; m; e; t; r; i; c; s;  ; t; o;  ; s; e; r; v; e; \";  ;  ; |;  ;  ; m; e; t; r; i; c; s; -; s; e; r; v; e; r;  ; p; o; d; :;  ; \"; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 0; \";  ; a; n; d;  ; \"; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; L; i; v; e; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \\; \"; h; t; t; p; s; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 6; :; 1; 0; 2; 5; 0; /; l; i; v; e; z; \\; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 6; :; 1; 0; 2; 5; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s; \";  ;  ; |;  ;  ; v; i; g; i; l; -; a; p; p; :;  ; \"; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \\; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 1; :; 8; 0; /; h; e; a; l; t; h; z; \\; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 1; :; 8; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s; \"\n\nDiagnosis 2:\n root_cause: The node-exporter DaemonSet pod on vigil-worker-1 restarts repeatedly because its liveness/readiness probes cannot connect to the host-network listener on 127.0.0.1:9100 (\"connect: cannot assign requested address\" / \"connection refused\"), so kubelet kills the container. NixOS host config drift is not the fault: the declared host config is consistent with the live host (one generation, dry-activate shows only a benign pending config change, no drifted sysctl), and the pod's manifest is empty in the GitOps declaration because it is a Helm-generated DaemonSet pod with no declarable per-pod manifest to patch. root_cause_component: Pod/kube-prometheus-stack-prometheus-node-exporter-vcwnj (node-exporter, quay.io/prometheus/node-exporter:v1.8.2) on vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; L; i; v; e; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; /; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s; \n; W; a; r; n; i; n; g;  ;  ;  ; K; i; l; l; i; n; g;  ;  ;  ;  ;  ; C; o; n; t; a; i; n; e; r;  ; n; o; d; e; -; e; x; p; o; r; t; e; r;  ; f; a; i; l; e; d;  ; l; i; v; e; n; e; s; s;  ; p; r; o; b; e; ,;  ; w; i; l; l;  ; b; e;  ; r; e; s; t; a; r; t; e; d\n\nDiagnosis 3:\n root_cause: The node-exporter container's alert window was caused by a transient host-level disruption on vigil-worker-1 (NodeNotReady, then sandbox re-creation) that left hostNetwork port 9100 unbound during recovery, producing \"cannot assign requested address\" bind failures and liveness-probe restarts; the pod has since recovered to Running/Ready and no manifest or OS config defect remains. root_cause_component: DaemonSet/kube-prometheus-stack-prometheus-node-exporter (pod kube-prometheus-stack-prometheus-node-exporter-vcwnj)\n recommended_action: escalate\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; L; i; v; e; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; /; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s;  ; (; p; r; e; c; e; d; e; d;  ; b; y;  ; \"; W; a; r; n; i; n; g;  ; N; o; d; e; N; o; t; R; e; a; d; y;  ; N; o; d; e;  ; i; s;  ; n; o; t;  ; r; e; a; d; y; \";  ; a; n; d;  ; \"; N; o; r; m; a; l;  ; S; a; n; d; b; o; x; C; h; a; n; g; e; d;  ; P; o; d;  ; s; a; n; d; b; o; x;  ; c; h; a; n; g; e; d; ,;  ; i; t;  ; w; i; l; l;  ; b; e;  ; k; i; l; l; e; d;  ; a; n; d;  ; r; e; -; c; r; e; a; t; e; d; .; \"; ;;  ; c; o; n; t; a; i; n; e; r;  ; n; o; w;  ; \"; n; o; d; e; -; e; x; p; o; r; t; e; r; :;  ; R; e; a; d; y; =; t; r; u; e;  ; R; e; s; t; a; r; t; C; o; u; n; t; =; 7; \"; )\n\nDiagnosis 4:\n root_cause: The internal-worker Deployment in git pins scheduling to a nonexistent node via nodeSelector kubernetes.io/hostname: nonexistent-bogus-node, so every ReplicaSet pod is unschedulable and stays Pending. root_cause_component: Deployment/internal-worker (pod internal-worker-688bd665f9-kpph2)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: W; a; r; n; i; n; g; \t; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g; \t; P; o; d; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; k; p; p; h; 2; \t; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; .\n\nDiagnosis 5:\n root_cause: The vigil-app pod's readiness probe (GET /healthz on port 80) times out because nginx proxy_pass to the app-backend Service cannot complete within the 1s probe timeout while a stress-ng mem-load sidecar pinning --vm-bytes 50M competes for memory; the pod runs on vigil-worker-1 after a NodeNotReady event left the container half-initialized and the readiness gate never passes, so the Deployment never reaches its expected 1 available replica. The declared deployment manifest correctly requests the same probe/limits, so the drift is a stale live pod state rather than a wrong declared value. root_cause_component: Deployment/vigil-app\n recommended_action: flux_reconcile\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 1; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )\n\nDiagnosis 6:\n root_cause: The k3s agent on vigil-worker-1 restarted (causing the node to go NotReady and its pods to be evicted/recreated), which drove the metrics-server pod (the sole backend for the v1beta1.metrics.k8s.io APIService) into repeated liveness-probe restarts and made the aggregated metrics API unavailable for the alert window; the node and pod have since self-recovered to Ready. root_cause_component: Deployment/metrics-server (kube-system) on node vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: k; u; b; e; -; s; y; s; t; e; m; /; m; e; t; r; i; c; s; -; s; e; r; v; e; r; -; 6; d; c; 5; 9; 6; d; f; b; 8; -; s; g; j; w; d; :;  ; R; e; a; d; y; =; t; r; u; e;  ; R; e; s; t; a; r; t; C; o; u; n; t; =; 5; ;;  ; e; v; e; n; t; s;  ; \"; W; a; r; n; i; n; g;  ; N; o; d; e; N; o; t; R; e; a; d; y;  ; N; o; d; e;  ; i; s;  ; n; o; t;  ; r; e; a; d; y; \"; ,;  ; \"; L; i; v; e; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \\; \"; h; t; t; p; s; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 6; :; 1; 0; 2; 5; 0; /; l; i; v; e; z; \\; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 6; :; 1; 0; 2; 5; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s; \"; ,;  ; \"; C; o; n; t; a; i; n; e; r;  ; m; e; t; r; i; c; s; -; s; e; r; v; e; r;  ; f; a; i; l; e; d;  ; l; i; v; e; n; e; s; s;  ; p; r; o; b; e; ,;  ; w; i; l; l;  ; b; e;  ; r; e; s; t; a; r; t; e; d; \"; ;;  ; k; 3; s; .; s; e; r; v; i; c; e;  ; A; c; t; i; v; e; :;  ; a; c; t; i; v; e;  ; (; r; u; n; n; i; n; g; );  ; s; i; n; c; e;  ; 2; 0; 2; 6; -; 1; 1; -; 2; 9;  ; 1; 8; :; 1; 4; :; 1; 8;  ; C; E; T; ;;  ; 3; 4; m; i; n;  ; a; g; o;  ; (; r; e; s; t; a; r; t; e; d; )"
+}

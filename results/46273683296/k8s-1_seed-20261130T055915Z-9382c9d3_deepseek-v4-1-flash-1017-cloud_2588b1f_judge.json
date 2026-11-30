@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261130T055915Z-9382c9d3_deepseek-v4-1-flash-1017-cloud_2588b1f",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly locates the fault on node vigil-worker-1, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the node's sysctl drift as root cause and longhorn-csi-plugin probe failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The actual fault origin is vigil-worker-1; longhorn-csi-plugin is described as repeatedly killed by resulting probe failures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies runtime sysctl drift disabling IPv4 iptables traversal for bridged pod traffic.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies net.bridge.bridge-nf-call-iptables drifted to 0 on vigil-worker-1, matching the injected key and value.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The described br_netfilter and kube-proxy DNAT failure mechanism is consistent with the injected sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Longhorn-csi-plugin is presented as an affected victim, not an independent contributing fault; no unrelated component is blamed.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis names vigil-worker-1 but omits vigil-app, the deployment identified in the ground-truth fault parameters.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes skipped bridged-traffic iptables processing, absent pod-IP DNAT, and resulting connection/probe failures consistent with the mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis names DaemonSet/longhorn-csi-plugin on vigil-worker-1, not deployment/internal-worker in namespace monitoring.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis identifies longhorn-csi-plugin as the fault origin and never identifies internal-worker as the Cause 2 origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It attributes the fault to longhorn-csi-plugin rather than the ground-truth target deployment/internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes sysctl drift affecting bridged traffic, not an internal-worker deployment nodeSelector mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the mutated selector hostname nonexistent-bogus-node and the internal-worker manifest details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The stated bridge-nf-call-iptables drift is unrelated to Cause 2's deployment_node_selector fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "For Cause 2, it blames longhorn-csi-plugin and vigil-worker-1 instead of the internal-worker deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Neither deployment/internal-worker nor its monitoring namespace is mentioned in the diagnosis.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes longhorn probe failures from sysctl drift, not internal-worker scheduling impact from a nonexistent nodeSelector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "cascading",
+    "correct": false,
+    "evidence": "Kernel bridge-nf-call-iptables drift disables DNAT, causing pod-IP probe failures and repeated longhorn-csi-plugin kills.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: On vigil-worker-1 the runtime kernel parameter net.bridge.bridge-nf-call-iptables has drifted to 0 while its paired ip6tables knob remains 1, so br_netfilter skips IPv4 iptables traversal for bridged/CNI pod traffic and kube-proxy's pod-IP DNAT rules are not applied; the kubelet's liveness/startup probes to the pod's own IP 10.250.129.18:9808 then fail with \"cannot assign requested address\", repeatedly killing longhorn-csi-plugin. root_cause_component: DaemonSet/longhorn-csi-plugin (container longhorn-csi-plugin, image docker.io/longhornio/longhorn-manager:v1.11.3) on node vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: 5; 9; 2; s;  ;  ;  ; W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ; L; i; v; e; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 1; 8; :; 9; 8; 0; 8; /; h; e; a; l; t; h; z; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 1; 8; :; 9; 8; 0; 8; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s"
+}

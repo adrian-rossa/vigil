@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 1,
+  "primary_run_id": "os-drift-sysctl_1_deepseek-v4-1-flash-1017-cloud_744b1a2-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 identifies runtime sysctl drift on node hosts, with evidence explicitly naming vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies host sysctl drift as the origin and node-exporter connection failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The root-cause narrative blames node-host kernel sysctl drift, not the listening node-exporter process.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 explicitly identifies runtime kernel sysctl drift leaving bridge netfilter sysctls disabled.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Evidence states net.bridge.bridge-nf-call-iptables = 0 on vigil-worker-1, matching the injected key, value, and host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The matching diagnosis attributes the failure to bridge-netfilter sysctl drift, consistent with the ground-truth fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 treats node-exporter as an affected endpoint rather than the source of the sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers the affected node hosts and explicitly includes vigil-worker-1 in its supporting evidence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes host networking refusing pod-endpoint connections and unreachable node-exporter targets, consistent with broken pod networking.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load sidecar (stress-ng --vm 1 --vm-bytes 50M --vm-keep) has a memory limit of 96Mi, so its resident working set plus overhead saturates the pod's memory cgroup and thrashes the shared pod; the nginx sidecar's readiness probe uses timeoutSeconds:1, tighter than its own 2s proxy budget, so /healthz requests time out before the (healthy, microsecond-latency) app-backend response returns \u2014 leaving the pod 1/2 ready and the Deployment permanently short of its replica count. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 5; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )\n\nDiagnosis 2:\n root_cause: The vigil-app Deployment ships a declared `mem-load` sidecar running `stress-ng --vm 1 --vm-bytes 50M --vm-keep --timeout 0` (memory pressure pinned indefinitely) inside the same pod, which starves the co-located nginx container and makes the `/healthz` readiness probe time out, leaving both replicas Running 1/2 (KubePodNotReady). root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 5; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; );  ;  ; \u2014;  ; w; i; t; h;  ; m; e; m; -; l; o; a; d;  ; l; o; g; :;  ; \"; s; t; r; e; s; s; -; n; g; :;  ; i; n; f; o; :;  ;  ; [; 1; ];  ; s; e; t; t; i; n; g;  ; t; o;  ; a;  ; i; n; f; i; n; i; t; e;  ; r; u; n;  ; p; e; r;  ; s; t; r; e; s; s; o; r; \";  ; /;  ; \"; d; i; s; p; a; t; c; h; i; n; g;  ; h; o; g; s; :;  ; 1;  ; v; m; \"\n\nDiagnosis 3:\n root_cause: Runtime kernel sysctl drift on the node hosts left bridge netfilter sysctls disabled, so the host network stack refuses connections to the node-exporter pod endpoints while the exporter process itself is listening, making 2 of 3 node-exporter targets unreachable (TargetDown). root_cause_component: Pod/kube-prometheus-stack-prometheus-node-exporter-vcwnj\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; /; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d;  ;  ;  ; \u2014;  ; v; e; r; s; u; s;  ; c; o; n; t; a; i; n; e; r;  ; l; o; g; :;  ; t; s; =; 2; 0; 2; 6; -; 1; 1; -; 2; 9; T; 1; 6; :; 4; 8; :; 2; 8; .; 1; 2; 6; Z;  ; c; a; l; l; e; r; =; t; l; s; _; c; o; n; f; i; g; .; g; o; :; 3; 1; 3;  ; l; e; v; e; l; =; i; n; f; o;  ; m; s; g; =; \"; L; i; s; t; e; n; i; n; g;  ; o; n; \";  ; a; d; d; r; e; s; s; =; [; :; :; ]; :; 9; 1; 0; 0;  ; ;;  ; l; i; v; e;  ; n; e; t; .; b; r; i; d; g; e; .; b; r; i; d; g; e; -; n; f; -; c; a; l; l; -; i; p; t; a; b; l; e; s;  ; =;  ; 0;  ; o; n;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1\n\nDiagnosis 4:\n root_cause: Deployment default/vigil-app's rollout stalled on revision 4, a pod template lacking the mem-load sidecar whose nginx readiness probe on /healthz timed out; revision 5, which matches the declared manifest, has since rolled out successfully and the Deployment is now 1/1 Available, so the alert reflects a transient rollout regression that has already self-resolved. root_cause_component: Deployment/vigil-app (revision 4, ReplicaSet vigil-app-547ff7879d)\n recommended_action: escalate\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; l; d; n; d; n;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 1; 9; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; );  ; \u2014;  ; a; n; d;  ; r; o; l; l; o; u; t; _; s; t; a; t; u; s;  ; n; o; w;  ; r; e; p; o; r; t; s;  ; s; p; e; c; R; e; p; l; i; c; a; s; :; 1; ,;  ; r; e; a; d; y; R; e; p; l; i; c; a; s; :; 1; ,;  ; a; v; a; i; l; a; b; l; e; R; e; p; l; i; c; a; s; :; 1;  ; w; i; t; h;  ; c; o; n; d; i; t; i; o; n;  ; P; r; o; g; r; e; s; s; i; n; g; /; T; r; u; e;  ; r; e; a; s; o; n;  ; N; e; w; R; e; p; l; i; c; a; S; e; t; A; v; a; i; l; a; b; l; e\n\nDiagnosis 5:\n root_cause: PostgreSQL primary runs under the Bitnami chart default CPU limit of 150m with a 100m request, and the declared HelmRelease in git sets no primary.resources override, so normal PostgreSQL checkpoint/autovacuum bursts are CFS-throttled 31.47%; the cluster is not drifted from git, so this is a capacity-policy decision rather than a reconcilable drift. root_cause_component: Deployment/postgresql (StatefulSet postgresql-0, container postgresql, image registry-1.docker.io/bitnami/postgresql:latest, limits.cpu=150m)\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: 3; 1; .; 4; 7; %;  ; t; h; r; o; t; t; l; i; n; g;  ; o; f;  ; C; P; U;  ; i; n;  ; n; a; m; e; s; p; a; c; e;  ; d; e; f; a; u; l; t;  ; f; o; r;  ; c; o; n; t; a; i; n; e; r;  ; p; o; s; t; g; r; e; s; q; l;  ; i; n;  ; p; o; d;  ; p; o; s; t; g; r; e; s; q; l; -; 0; .\n\nDiagnosis 6:\n root_cause: The k3s agent on vigil-worker-1 is crash-looping and reconnecting to the API server (systemd shows k3s active only ~2s, journal re-shows the startup sequence each probe, API recovering RECOVERING*->ACTIVE), so the kubelet never holds a lease and the node goes NotReady \u2014 a host OS runtime service failure, not a workload or manifest fault. root_cause_component: k3s.service on vigil-worker-1 (kubelet/k3s-agent)\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: k; 3; s; [; 6; 1; 9; ]; :;  ; t; i; m; e; =; \"; 2; 0; 2; 6; -; 1; 1; -; 2; 9; T; 1; 8; :; 1; 4; :; 2; 0; +; 0; 1; :; 0; 0; \";  ; l; e; v; e; l; =; i; n; f; o;  ; m; s; g; =; \"; S; e; r; v; e; r;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 0; :; 6; 4; 4; 3; @; R; E; C; O; V; E; R; I; N; G; *; -; >; A; C; T; I; V; E;  ; f; r; o; m;  ; s; u; c; c; e; s; s; f; u; l;  ; h; e; a; l; t; h;  ; c; h; e; c; k; \";  ; \u2014;  ; w; i; t; h;  ; k; 3; s; .; s; e; r; v; i; c; e;  ; \"; A; c; t; i; v; e; :;  ; a; c; t; i; v; e;  ; (; r; u; n; n; i; n; g; );  ; s; i; n; c; e;  ; S; u; n;  ; 2; 0; 2; 6; -; 1; 1; -; 2; 9;  ; 1; 8; :; 1; 4; :; 1; 8;  ; C; E; T; ;;  ; 2; s;  ; a; g; o; \";  ; a; n; d;  ; n; o; d; e;  ; R; e; a; d; y; :;  ; U; n; k; n; o; w; n; ,;  ; T; a; i; n; t; s; :;  ; n; o; d; e; .; k; u; b; e; r; n; e; t; e; s; .; i; o; /; u; n; r; e; a; c; h; a; b; l; e; =; :; N; o; S; c; h; e; d; u; l; e; /; N; o; E; x; e; c; u; t; e"
+}

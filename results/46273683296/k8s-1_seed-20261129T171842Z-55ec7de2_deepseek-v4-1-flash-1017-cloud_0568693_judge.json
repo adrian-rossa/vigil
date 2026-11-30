@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261129T171842Z-55ec7de2_deepseek-v4-1-flash-1017-cloud_0568693",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.11,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis names Deployment/internal-worker, not the ground-truth fault origin vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis identifies only the separate internal-worker scheduling fault and does not identify vigil-worker-1 as Cause 1's origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "For Cause 1, the diagnosis blames internal-worker instead of the specified vigil-worker-1 component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes a nonexistent nodeSelector, not sysctl drift setting net.bridge.bridge-nf-call-iptables to 0.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It provides hostname nonexistent-bogus-node but omits the sysctl key, mutated value 0, and target host vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnosed deployment node-selector fault does not characterize Cause 1's injected sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Internal-worker is the other known incident cause, so mentioning it is not over-attribution under the grading instructions.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis omits vigil-worker-1, the required target component for Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes pod scheduling failure from nodeSelector mismatch, not impact from bridge-nf-call-iptables being set to 0.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/internal-worker, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies the deployment's nodeSelector as the origin, not a downstream scheduling victim.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies the injected deployment nodeSelector misconfiguration causing unschedulable pods.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node and the exact manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The described fault type matches the ground truth without unrelated mechanisms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only Deployment/internal-worker is blamed; no uninvolved components are attributed fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Deployment/internal-worker, the sole component for Cause 2, is explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis states the new ReplicaSet's pod cannot schedule because no node matches the selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "single",
+    "correct": false,
+    "evidence": "One root cause: internal-worker Deployment's nonexistent nodeSelector hostname prevents its new ReplicaSet pod from scheduling.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment internal-worker declares template.spec.nodeSelector kubernetes.io/hostname: nonexistent-bogus-node in git, a hostname that does not exist in the cluster, so the new ReplicaSet's pod cannot be scheduled on any node. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: W; a; r; n; i; n; g; \t; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g; \t; P; o; d; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; b; g; 6; d; f; \t; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; ."
+}

@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 1,
+  "primary_run_id": "os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_744b1a2-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.45,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 explicitly identifies node-level networking degradation on vigil-worker-1, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 treats vigil-worker-1 networking as the origin and app-backend unreachability and readiness failures as downstream effects.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 1 blames Deployment/vigil-app probe and memory configuration; both diagnoses label Deployment/vigil-app as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "The diagnosis claims probe proxying, memory fragility, or ephemeral-port exhaustion, not runtime sysctl drift of bridge-nf-call-iptables.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It never mentions net.bridge.bridge-nf-call-iptables, its incorrect value 0, required value 1, or runtime mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Ephemeral-port/socket exhaustion and probe or memory misconfiguration are unrelated fault types that conflict with the injected sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It additionally blames nginx probe design, app-backend, a memory-burner sidecar, memory limits, and socket exhaustion without ground-truth support.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 includes vigil-worker-1 and describes resulting application networking and readiness impact; no other ground-truth component is listed.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The described upstream unreachability, connection failures, and NotReady pods are consistent with broken pod networking, despite the wrong mechanism.",
+          "confidence": "Medium"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app container's readiness probe is not a local health check \u2014 the nginx template proxies /healthz to the external app-backend Service with a 1s timeout, so the probe fails whenever that upstream stalls, while a memory-burner sidecar plus a tight 128Mi limit on the nginx container make the pod memory-fragile. root_cause_component: Deployment/vigil-app (container vigil-app, image nginx:stable)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 1; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; );  ; \u2014;  ; a; n; d;  ; i; n; -; c; o; n; t; a; i; n; e; r;  ; l; o; g; :;  ; 2; 0; 2; 6; /; 1; 1; /; 2; 9;  ; 1; 7; :; 5; 7; :; 4; 6;  ; [; e; r; r; o; r; ];  ; 4; 2; #; 4; 2; :;  ; *; 5; 5; 6; 1; 7;  ; u; p; s; t; r; e; a; m;  ; t; i; m; e; d;  ; o; u; t;  ; (; 1; 1; 0; :;  ; C; o; n; n; e; c; t; i; o; n;  ; t; i; m; e; d;  ; o; u; t; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; r; e; q; u; e; s; t; :;  ; \"; G; E; T;  ; /;  ; H; T; T; P; /; 1; .; 1; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 8; 0; .; 1; 2; :; 8; 0; /; \"\n\nDiagnosis 2:\n root_cause: Node-level networking degradation on vigil-worker-1 (ephemeral-port/socket exhaustion) makes the app-backend upstream unreachable, so the vigil-app nginx readiness probe on /healthz proxies upstream and returns 504, leaving vigil-app pods NotReady despite a healthy container image and sufficient memory. root_cause_component: Deployment/vigil-app (upstream Service/app-backend on node vigil-worker-1)\n recommended_action: escalate\n manifest_path: \n evidence: [; e; r; r; o; r; ];  ; 4; 2; #; 4; 2; :;  ; *; 5; 9;  ; u; p; s; t; r; e; a; m;  ; t; i; m; e; d;  ; o; u; t;  ; (; 1; 1; 0; :;  ; C; o; n; n; e; c; t; i; o; n;  ; t; i; m; e; d;  ; o; u; t; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; c; l; i; e; n; t; :;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 1; ,;  ; s; e; r; v; e; r; :;  ; ,;  ; r; e; q; u; e; s; t; :;  ; \"; G; E; T;  ; /; h; e; a; l; t; h; z;  ; H; T; T; P; /; 1; .; 1; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 8; 0; .; 1; 2; :; 8; 0; /; h; e; a; l; t; h; z; \"; ,;  ; h; o; s; t; :;  ; \"; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 3; 9; :; 8; 0; \";  ; |;  ; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 1; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 1; :; 8; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s"
+}

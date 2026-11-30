@@ -1,0 +1,90 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2-try-2",
+  "detection_used": "alert",
+  "inject_s": 69.156,
+  "n_runs": 6,
+  "run_ids": [
+    "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173742Z-c26f3c1a_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173742Z-7c632495_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173812Z-8f9aff03_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173812Z-61b1bfb4_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2-try-2"
+  ],
+  "gaps_s": [
+    470.0,
+    17.0,
+    16.0,
+    141.0,
+    13.0
+  ],
+  "injected_at": "2026-11-29T17:37:22Z",
+  "noise": {
+    "enabled": true,
+    "schedule_s": 300.0,
+    "duration_s": 120,
+    "patterns": 2,
+    "kinds": [
+      "pod_delete",
+      "cpu_stress"
+    ],
+    "total_events": 6,
+    "events": [
+      {
+        "ts": "2026-11-29T17:37:38Z",
+        "kind": "pod_delete",
+        "target": "default/redis-master-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-11-29T17:37:38Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-6db98d569b-ldndn:mem-load",
+        "duration_s": 120,
+        "ok": true
+      },
+      {
+        "ts": "2026-11-29T17:42:39Z",
+        "kind": "pod_delete",
+        "target": "default/redis-master-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-11-29T17:42:39Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-547ff7879d-6vmpl:mem-load",
+        "duration_s": 120,
+        "ok": true
+      },
+      {
+        "ts": "2026-11-29T17:47:39Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-547ff7879d-6vmpl:mem-load",
+        "duration_s": 120,
+        "ok": true
+      },
+      {
+        "ts": "2026-11-29T17:47:39Z",
+        "kind": "pod_delete",
+        "target": "default/postgresql-0",
+        "ok": true
+      }
+    ]
+  },
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    },
+    "b": {
+      "remediated": true,
+      "passed_at": "2026-11-29T17:48:45Z",
+      "passed_ts": 1795974525.1429982,
+      "time_to_restore_s": 683.143
+    }
+  }
+}

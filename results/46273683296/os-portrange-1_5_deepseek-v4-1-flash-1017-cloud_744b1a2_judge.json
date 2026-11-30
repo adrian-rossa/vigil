@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 5,
+  "primary_run_id": "os-portrange-1_5_deepseek-v4-1-flash-1017-cloud_744b1a2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.11,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app, while ground truth identifies node vigil-worker-1 as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis points to the application Deployment rather than the originating vigil-worker-1 sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It misidentifies Deployment/vigil-app and its containers as the origin instead of vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims memory contention from limits and stress-ng, not runtime net.ipv4.ip_local_port_range sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the sysctl key, narrowed value 32000 32003, restore value, and target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The attributed memory-contention fault type conflicts with the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames nginx memory limits and a stress-ng sidecar, neither identified as contributing in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never mentions vigil-worker-1, the ground-truth affected component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Readiness failures reporting 'cannot assign requested address' are consistent with the severely narrowed local port range.",
+          "confidence": "Medium"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app Deployment declares an nginx container memory limit of 128Mi while co-scheduling an unbounded stress-ng sidecar pinned at 50MB with --vm-keep and no timeout; the resulting memory contention inside the pod's cgroup intermittently starves nginx of socket buffers, causing its 1-second readiness probe to fail and the pod to flap NotReady. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; c; 5; k; 5; 4;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 6; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 6; :; 8; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s"
+}

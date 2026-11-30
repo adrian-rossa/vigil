@@ -1,0 +1,29 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 2,
+  "primary_run_id": "os-portrange-1_2_deepseek-v4-1-flash-1017-cloud_744b1a2",
+  "inject_s": 0.133,
+  "detect_s": 0.0,
+  "diagnosis_s": 11.096,
+  "remediation_s": 9.051,
+  "gate_s": null,
+  "reconcile_s": null,
+  "watchdog_s": 170.552,
+  "active_run_s": 192.161,
+  "lock_wait_s": 0.0,
+  "total_s": 313.0,
+  "per_run": [
+    {
+      "run_id": "os-portrange-1_2_deepseek-v4-1-flash-1017-cloud_744b1a2",
+      "inject_s": 0.133,
+      "detect_s": 0.0,
+      "diagnosis_s": 11.096,
+      "remediation_s": 9.051,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 170.552,
+      "active_run_s": 192.161,
+      "total_s": 313.0
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261129T213841Z-c187a773_deepseek-v4-1-flash-1017-cloud_a6533ec",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.33
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies an OS/host-level networking fault on vigil-worker-1, the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It treats the vigil-app pod's NotReady status and probe timeout as symptoms, while locating the origin on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The fault origin is explicitly assigned to vigil-worker-1 rather than to the healthy backend, node status, or Git manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "It only identifies generic host-level networking, not sysctl drift in net.bridge.bridge-nf-call-iptables.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the mutated sysctl key, incorrect value 0, and required restoration to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The broad host-networking characterization is consistent with the sysctl fault and introduces no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No unrelated component is blamed; vigil-app is presented as the affected workload and vigil-worker-1 as the host fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis mentions both vigil-worker-1 and the affected vigil-app deployment and pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The described readiness probe timeout and NotReady pod are consistent with host networking disruption from the injected sysctl drift.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "False",
+      "composite_score": 0.11,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis names Deployment/vigil-app and vigil-worker-1, not deployment/internal-worker in namespace monitoring.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis attributes the fault to vigil-app host networking and never identifies internal-worker as the Cause 2 origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "For Cause 2, the diagnosis blames an unrelated component rather than the mutated internal-worker Deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes host-level networking, not the injected nonexistent nodeSelector on internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits nonexistent-bogus-node, the nodeSelector mutation, and the internal-worker manifest details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The stated OS/host networking fault is unrelated to Cause 2's deployment node-selector misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Its vigil-app host-networking attribution concerns the other known cause, which the instructions exclude from over-attribution.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never mentions deployment/internal-worker, the component required for Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes vigil-app readiness probe timeouts, not internal-worker scheduling impact from a nonexistent nodeSelector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "single",
+    "correct": false,
+    "evidence": "Single readiness-probe timeout attributed to host-level networking on vigil-worker-1; no additional faults or causal relationships described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Pod vigil-app-6db98d569b-klwhg stays NotReady because the kubelet readiness probe to http://10.250.128.22:80/healthz times out, even though the nginx container starts cleanly, the app-backend upstream serves /healthz with HTTP 200, the node is Ready with no pressure, and the declared Deployment manifest in git matches the live object \u2014 pointing to an OS/host-level networking fault on vigil-worker-1 that cannot be repaired from the K8s/Git layer. root_cause_component: Deployment/vigil-app (pod vigil-app-6db98d569b-klwhg on node vigil-worker-1)\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 8; .; 2; 2; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )"
+}

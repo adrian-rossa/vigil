@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "os-portrange-1_1_deepseek-v4-1-flash-1017-cloud_744b1a2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.56,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names Node/vigil-worker-1, matching the ground-truth target_component vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis attributes the originating problem to vigil-worker-1 and treats pod readiness loss as a consequence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "It does not blame a different healthy component; the named node matches the specified fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims transient NodeNotReady, not runtime sysctl drift narrowing net.ipv4.ip_local_port_range.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the sysctl key, mutated range 32000 32003, and restore value 32768 60999.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "It attributes the incident to an unrelated transient node-readiness fault and explicitly denies reproducible drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No additional component is blamed; pods are described only as briefly losing readiness.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, vigil-worker-1, is explicitly included in the diagnosis.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes recovered transient readiness with no remaining fault, inconsistent with persistent port-range narrowing under stepped load.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Transient NodeNotReady on vigil-worker-1 (~17:12 UTC) caused its pods to briefly lose readiness; the node has since recovered (Ready, fresh kubelet lease, k3s active since 18:14) and all default-namespace pods are Running/Ready, leaving no reproducible fault or drift to remediate. root_cause_component: Node/vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: W; a; r; n; i; n; g; \t; N; o; d; e; N; o; t; R; e; a; d; y; \t; N; o; d; e; /; v; i; g; i; l; -; w; o; r; k; e; r; -; 1; \t; N; o; d; e;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; s; t; a; t; u; s;  ; i; s;  ; n; o; w; :;  ; N; o; d; e; N; o; t; R; e; a; d; y; \t; 1; 0; 4; 9; s"
+}

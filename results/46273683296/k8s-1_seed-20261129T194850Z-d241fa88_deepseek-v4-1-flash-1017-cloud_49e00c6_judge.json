@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261129T194850Z-d241fa88_deepseek-v4-1-flash-1017-cloud_49e00c6",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-app's mem-load memory limit as the origin, with OOM kills and restarts as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is blamed; only Deployment/vigil-app container mem-load is identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies an insufficient container memory limit causing cgroup exhaustion and kernel OOM kills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies mem-load, the 32Mi memory limit, and stress-ng requesting 50M, matching the injected values and workload.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the failure solely to the memory-limit mismatch and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No additional components are blamed beyond the ground-truth deployment and mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both Deployment/vigil-app and container mem-load, the complete ground-truth fault scope, are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Repeated mem-load OOM kills and BackOff restarts are consistent with a 32Mi limit below its roughly 50Mi working set.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment vigil-app's mem-load container runs stress-ng with --vm-bytes 50M while its declared memory limit is only 32Mi, so the cgroup limit is exceeded and the kernel OOM-kills the container on every start. root_cause_component: Deployment/vigil-app (container mem-load)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; B; a; c; k; O; f; f;  ;  ;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; d; 4; w; r; b;  ;  ;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; d; 4; w; r; b; _; d; e; f; a; u; l; t; (; a; f; 7; 0; 2; a; 9; 7; -; 8; 0; 8; b; -; 4; c; 7; b; -; 9; 1; 6; 2; -; 4; b; b; a; d; 8; 5; 9; 1; c; 0; c; )"
+}

@@ -1,0 +1,27 @@
+{
+  "scenario": "k8s-pair-samefile-1",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261129T183920Z-08e5a5ec_deepseek-v4-1-flash-1017-cloud_0533441",
+  "detection_used": "alert",
+  "inject_s": 68.963,
+  "n_runs": 1,
+  "run_ids": [
+    "k8s-1_seed-20261129T183920Z-08e5a5ec_deepseek-v4-1-flash-1017-cloud_0533441"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-11-29T18:39:16Z",
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    },
+    "b": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

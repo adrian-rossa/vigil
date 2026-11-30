@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 5,
+  "primary_run_id": "os-drift-sysctl_5_deepseek-v4-1-flash-1017-cloud_744b1a2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses blame Deployment/vigil-app probes and nginx configuration, not the ground-truth fault origin vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnoses identify downstream application symptoms as root causes instead of the worker node's sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Deployment/vigil-app and its nginx configuration are blamed, while the actual origin is vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Readiness timeout mismatch and nginx startup errors are alleged; neither matches runtime sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "No mention of net.bridge.bridge-nf-call-iptables, its mutation to 0, or restoration to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly attributed to probe and nginx configuration problems rather than node sysctl misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "The diagnoses blame vigil-app readiness probes, nginx configuration, Deployment, and ConfigMap, none identified as ground-truth contributors.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Although vigil-worker-1 appears incidentally in Diagnosis 2, neither diagnosis identifies its sysctl setting as the affected component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Described impacts are readiness failures and nginx startup exits, not broken pod networking caused by disabled bridge iptables.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app readiness probe's timeoutSeconds (1s) is shorter than the nginx config's proxy_connect_timeout/proxy_read_timeout (2s), so the /healthz probe deterministically times out even when the upstream app-backend is healthy, leaving the pod 1/2 Ready and the Deployment short of its expected ready replicas. root_cause_component: Deployment/vigil-app (readinessProbe timeoutSeconds vs vigil-app-nginx-config proxy timeouts)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; c; 5; k; 5; 4;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 6; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )\n\nDiagnosis 2:\n root_cause: The vigil-app nginx container exits at startup on a config-render error and never becomes ready; live pods on vigil-worker-1 diverge from the correct declared Deployment/ConfigMap (the app-backend Service and the declared env/ConfigMap are correct in git), so the fix is a Flux reconcile restoring declared state. root_cause_component: Deployment/vigil-app\n recommended_action: flux_reconcile\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: 2; 0; 2; 6; /; 1; 1; /; 3; 0;  ; 0; 5; :; 1; 7; :; 2; 0;  ; [; e; m; e; r; g; ];  ; 1; #; 1; :;  ; h; o; s; t;  ; n; o; t;  ; f; o; u; n; d;  ; i; n;  ; u; p; s; t; r; e; a; m;  ; \"; a; p; p; -; b; a; c; k; e; n; d; \";  ; i; n;  ; /; e; t; c; /; n; g; i; n; x; /; c; o; n; f; .; d; /; d; e; f; a; u; l; t; .; c; o; n; f; :; 4; \n; n; g; i; n; x; :;  ; [; e; m; e; r; g; ];  ; h; o; s; t;  ; n; o; t;  ; f; o; u; n; d;  ; i; n;  ; u; p; s; t; r; e; a; m;  ; \"; a; p; p; -; b; a; c; k; e; n; d; \";  ; i; n;  ; /; e; t; c; /; n; g; i; n; x; /; c; o; n; f; .; d; /; d; e; f; a; u; l; t; .; c; o; n; f; :; 4"
+}

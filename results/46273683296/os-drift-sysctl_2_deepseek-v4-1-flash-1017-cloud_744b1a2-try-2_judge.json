@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 2,
+  "primary_run_id": "os-drift-sysctl_2_deepseek-v4-1-flash-1017-cloud_744b1a2-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses blame vigil-app, node-exporter, or postgresql; none identifies vigil-worker-1's runtime sysctl configuration as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis points to downstream probe failures and unrelated services rather than the originating vigil-worker-1 sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Multiple healthy or uninvolved components are blamed, including postgresql, node-exporter, nginx, and a mem-load sidecar.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "No diagnosis identifies runtime sysctl drift or disabling net.bridge.bridge-nf-call-iptables; proposed mechanisms are probes, memory, firewall, CPU, and DNS.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never states the mutated key net.bridge.bridge-nf-call-iptables, its incorrect value 0, or required restoration to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is attributed to unrelated probe, sidecar, firewall, CPU-throttling, and DNS mechanisms instead of sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "The diagnosis over-attributes blame to vigil-app, postgresql, node-exporter, nginx, DNS, and a sidecar absent from the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Vigil-worker-1 appears only in unrelated sidecar, firewall, or DNS claims; its actual sysctl fault and pod-networking impact are omitted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Reported impacts are readiness timeouts, scrape failure, and CPU throttling, not broken pod networking caused by disabled bridge iptables filtering.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app nginx /healthz location proxies to app-backend with proxy_connect_timeout/proxy_read_timeout of 2s, which exceeds the readiness probe's 1s timeout (timeoutSeconds defaulted, absent from the git manifest), so kubelet aborts the probe with context deadline exceeded before nginx can respond, leaving the container Ready=false and the Deployment permanently short of available replicas. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 8; .; 5; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )\n\nDiagnosis 2:\n root_cause: The vigil-app Deployment's declared pod template includes a stress-ng `mem-load` sidecar (--vm 1 --vm-bytes 50M --vm-keep --timeout 0) pinned to vigil-worker-1, which saturates memory and causes the nginx `vigil-app` container's readiness probe to time out \u2014 the sidecar is present in git, so the declared manifest itself is faulty. root_cause_component: Deployment/vigil-app:mem-load-sidecar\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 6; 7; 9; d; 9; 7; c; d; 6; -; t; t; x; n; c;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 4;  ; ;;  ; a; n; d;  ; n; g; i; n; x;  ; l; o; g; :;  ; 2; 0; 2; 6; /; 1; 1; /; 2; 9;  ; 2; 1; :; 0; 6; :; 3; 0;  ; [; e; r; r; o; r; ];  ; 4; 2; #; 4; 2; :;  ; *; 9; 5;  ; u; p; s; t; r; e; a; m;  ; t; i; m; e; d;  ; o; u; t;  ; (; 1; 1; 0; :;  ; C; o; n; n; e; c; t; i; o; n;  ; t; i; m; e; d;  ; o; u; t; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m;  ; .; .; .;  ; r; e; q; u; e; s; t; :;  ; \"; G; E; T;  ; /; h; e; a; l; t; h; z;  ; H; T; T; P; /; 1; .; 1; \"\n\nDiagnosis 3:\n root_cause: The NixOS host firewall on the worker nodes omits TCP port 9100 from networking.firewall.allowedTCPPorts, so Prometheus cannot scrape the node-exporter target (host port 9100), leaving it DOWN while the exporter container itself runs healthy. root_cause_component: kube-prometheus-stack-prometheus-node-exporter (host: vigil-worker-1 / vigil-worker-2)\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; /; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d;  ;  ; (; w; o; r; k; e; r; -; 1;  ; p; o; d;  ; k; u; b; e; -; p; r; o; m; e; t; h; e; u; s; -; s; t; a; c; k; -; p; r; o; m; e; t; h; e; u; s; -; n; o; d; e; -; e; x; p; o; r; t; e; r; -; 2; h; x; r; 6; ,;  ; n; o; d; e; -; e; x; p; o; r; t; e; r;  ; c; o; n; t; a; i; n; e; r;  ; R; e; a; d; y; =; t; r; u; e; ); ;;  ; d; e; c; l; a; r; e; d;  ; c; o; n; f; i; g; :;  ; n; e; t; w; o; r; k; i; n; g; .; f; i; r; e; w; a; l; l; .; a; l; l; o; w; e; d; T; C; P; P; o; r; t; s;  ; =;  ; [;  ; 2; 2;  ; 1; 0; 2; 5; 0;  ; ];  ; w; i; t; h;  ; n; e; t; .; i; p; v; 4; .; c; o; n; f; .; a; l; l; .; r; o; u; t; e; _; l; o; c; a; l; n; e; t;  ; =;  ; 1;  ; a; n; d;  ; f; i; r; e; w; a; l; l; .; s; e; r; v; i; c; e;  ; a; c; t; i; v; e\n\nDiagnosis 4:\n root_cause: The declared (and live) vigil-app Pod template co-locates a `mem-load` stress-ng sidecar that pins 50MB of anonymous memory behind a 96Mi limit on the same node as the nginx front end, starving the nginx container (128Mi limit) so its /healthz request to app-backend exceeds the 1s/2s proxy timeouts; the readiness probe never passes and the new ReplicaSet (revision 5) has 0 ready replicas, leaving the Deployment below its expected replica count. root_cause_component: Deployment/vigil-app (mem-load stress-ng sidecar constraining the vigil-app nginx container)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; k; l; w; h; g;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 8; .; 2; 2; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; );  ; \u2014;  ; w; i; t; h;  ; c; o; n; t; a; i; n; e; r; S; t; a; t; e;  ; `; v; i; g; i; l; -; a; p; p; :;  ; R; e; a; d; y; =; f; a; l; s; e;  ; R; e; s; t; a; r; t; C; o; u; n; t; =; 0; `;  ; a; n; d;  ; `; s; t; r; e; s; s; -; n; g; :;  ; i; n; f; o; :;  ; [; 7; ];  ; v; m; :;  ; u; s; i; n; g;  ; 5; 0; M; B;  ; p; e; r;  ; s; t; r; e; s; s; o; r;  ; i; n; s; t; a; n; c; e; `\n\nDiagnosis 5:\n root_cause: The postgresql StatefulSet container is limited to the Bitnami chart default of 150m CPU because the HelmRelease values never declare a CPU limit or request, causing sustained CPU CFS throttling (36.92%) under normal query load. root_cause_component: StatefulSet/postgresql (container postgresql, cpu limit 150m via HelmRelease/postgresql values)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: \"; 3; 6; .; 9; 2; %;  ; t; h; r; o; t; t; l; i; n; g;  ; o; f;  ; C; P; U;  ; i; n;  ; n; a; m; e; s; p; a; c; e;  ; d; e; f; a; u; l; t;  ; f; o; r;  ; c; o; n; t; a; i; n; e; r;  ; p; o; s; t; g; r; e; s; q; l;  ; i; n;  ; p; o; d;  ; p; o; s; t; g; r; e; s; q; l; -; 0; .; \";  ; \u2014;  ; l; i; v; e;  ; S; t; a; t; e; f; u; l; S; e; t;  ; p; o; d;  ; s; p; e; c;  ; s; h; o; w; s;  ; r; e; s; o; u; r; c; e; s; .; l; i; m; i; t; s; .; c; p; u; :;  ; 1; 5; 0; m;  ; a; n; d;  ; r; e; s; o; u; r; c; e; s; .; r; e; q; u; e; s; t; s; .; c; p; u; :;  ; 1; 0; 0; m; ,;  ; w; h; i; l; e;  ; t; h; e;  ; d; e; c; l; a; r; e; d;  ; H; e; l; m; R; e; l; e; a; s; e;  ; v; a; l; u; e; s;  ; c; o; n; t; a; i; n;  ; o; n; l; y;  ; a; u; t; h; ,;  ; p; r; i; m; a; r; y; .; n; o; d; e; S; e; l; e; c; t; o; r; ,;  ; a; n; d;  ; p; r; i; m; a; r; y; .; p; e; r; s; i; s; t; e; n; c; e;  ; w; i; t; h;  ; n; o;  ; r; e; s; o; u; r; c; e; s;  ; b; l; o; c; k; .\n\nDiagnosis 6:\n root_cause: vigil-app's nginx readiness probe times out on /healthz because its upstream target (REQUIRED_API_BASE=http://app-backend) is unreachable \u2014 the Deployment sets no dnsPolicy/dnsConfig, and the node's k3s resolver hits the \"Nameserver limits exceeded\" truncation so the app-backend short name is not resolved, leaving the pod permanently 0/1 Ready. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 8; .; 2; 2; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )"
+}

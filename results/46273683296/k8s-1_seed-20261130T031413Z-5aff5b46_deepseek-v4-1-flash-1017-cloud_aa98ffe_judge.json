@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261130T031413Z-5aff5b46_deepseek-v4-1-flash-1017-cloud_aa98ffe",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app and its mem-load container, matching the ground-truth target component and container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis attributes the fault directly to mem-load's memory limit, not to a downstream or cascading failure point.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin; only Deployment/vigil-app:mem-load is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies an insufficient container memory limit causing repeated OOMKills, matching the injected container_memory_limit mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis specifies the 32Mi memory limit and 50M stress-ng allocation, matching the mutated limit and approximate working set.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to memory-limit-induced OOMKills and introduces no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only the vigil-app mem-load container is blamed; no uninvolved components are identified as contributing causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes Deployment/vigil-app and mem-load, covering all components identified in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Repeated OOMKills and container restarts are consistent with a 32Mi limit below mem-load's approximately 50Mi working set.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container in Deployment/vigil-app is declared in git to run stress-ng with --vm-bytes 50M while its own memory limit is only 32Mi, so the container requests more memory than its cgroup allows and is repeatedly OOMKilled. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: s; t; r; e; s; s; -; n; g; :;  ; i; n; f; o; :;  ;  ; [; 7; ];  ; v; m; :;  ; u; s; i; n; g;  ; 5; 0; M; B;  ; p; e; r;  ; s; t; r; e; s; s; o; r;  ; i; n; s; t; a; n; c; e;  ; (; t; o; t; a; l;  ; 5; 0; M; B;  ; o; f;  ; 7; 7; 5; .; 5; 6; M; B;  ; a; v; a; i; l; a; b; l; e;  ; m; e; m; o; r; y; );  ;  ; -; -;  ; w; i; t; h;  ; c; o; n; t; a; i; n; e; r;  ; s; p; e; c;  ; r; e; s; o; u; r; c; e; s; .; l; i; m; i; t; s; .; m; e; m; o; r; y; :;  ; 3; 2; M; i; ,;  ; a; n; d;  ; p; o; d;  ; e; v; e; n; t; :;  ; \"; W; a; r; n; i; n; g;  ;  ;  ; B; a; c; k; O; f; f;  ;  ;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; q; z; c; z; n; _; d; e; f; a; u; l; t; (; 2; f; 9; 3; 8; 5; 9; 2; -; 6; 2; c; 9; -; 4; 4; 1; c; -; a; e; 5; 7; -; 1; 7; 2; 5; 5; 8; 7; d; e; a; a; f; ); \""
+}

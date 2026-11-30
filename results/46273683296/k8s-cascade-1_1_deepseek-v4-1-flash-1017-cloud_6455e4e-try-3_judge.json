@@ -1,0 +1,97 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 1,
+  "primary_run_id": "k8s-cascade-1_1_deepseek-v4-1-flash-1017-cloud_6455e4e-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses identify ConfigMap/vigil-app-nginx-config, including ConfigMap/default/vigil-app-nginx-config, matching the ground-truth target component and namespace.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The ConfigMap is identified as the fault origin, while Deployment/vigil-app and its container are described as downstream victims experiencing startup failures and restarts.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The prevailing diagnosis blames the faulty nginx ConfigMap, not a healthy component; the incorrect nodeSelector alternative does not displace the repeatedly confirmed root cause.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis identifies an invalid nginx directive in the ConfigMap template, causing nginx configuration parsing or validation failure and vigil-app CrashLoopBackOff.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly names the mutated directive `invalid_directive on;`, its server-block location, and the exact ConfigMap manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The supported diagnosis consistently attributes the failure to nginx bad configuration, matching the injected fault type rather than an unrelated mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The ConfigMap is blamed as origin; vigil-app is only identified as the affected deployment and container, consistent with the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both ConfigMap/vigil-app-nginx-config and the affected Deployment/vigil-app, including its vigil-app container, are explicitly mentioned.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The stated impact is nginx startup failure followed by vigil-app container exits, restart back-off, and CrashLoopBackOff, matching the ground truth.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "cascading",
+    "predicted": "cascading",
+    "correct": true,
+    "evidence": "Invalid nginx directive in ConfigMap causes startup failure, container crashes, CrashLoopBackOff, and readiness probe failures.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The `vigil-app-nginx-config` ConfigMap declares an invalid nginx directive (`invalid_directive on;`) in its `default.conf.template`, causing nginx to abort at startup with an emerg error and container `vigil-app` to enter a restart/back-off loop. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2; 0; 2; 6; /; 1; 1; /; 2; 9;  ; 1; 5; :; 2; 5; :; 4; 7;  ; [; e; m; e; r; g; ];  ; 1; #; 1; :;  ; u; n; k; n; o; w; n;  ; d; i; r; e; c; t; i; v; e;  ; \"; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e; \";  ; i; n;  ; /; e; t; c; /; n; g; i; n; x; /; c; o; n; f; .; d; /; d; e; f; a; u; l; t; .; c; o; n; f; :; 2; \n; n; g; i; n; x; :;  ; [; e; m; e; r; g; ];  ; u; n; k; n; o; w; n;  ; d; i; r; e; c; t; i; v; e;  ; \"; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e; \";  ; i; n;  ; /; e; t; c; /; n; g; i; n; x; /; c; o; n; f; .; d; /; d; e; f; a; u; l; t; .; c; o; n; f; :; 2\n\nDiagnosis 2:\n root_cause: The ConfigMap vigil-app-nginx-config declares an invalid nginx directive (\"invalid_directive on;\") inside the server block, so nginx fails to parse its config at startup, never binds port 80, and the vigil-app container exits and crash-loops; the bad directive is committed in git, not just mutated in-cluster. root_cause_component: ConfigMap/vigil-app-nginx-config (container vigil-app, image nginx:stable) in Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: W; a; r; n; i; n; g;  ; B; a; c; k; O; f; f;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 5; 4; f; c; 7; 9; d; f; -; n; p; f; l; g;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; v; i; g; i; l; -; a; p; p;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 5; 4; f; c; 7; 9; d; f; -; n; p; f; l; g; _; d; e; f; a; u; l; t; (; 9; 8; 2; 7; b; 6; a; 0; -; 4; c; b; 6; -; 4; 4; e; 1; -; 9; 3; c; 6; -; 9; 6; 1; f; 9; f; c; 9; c; 6; a; a; );  ; 4; 3; 2; s;  ;  ; |;  ;  ; C; o; n; f; i; g; M; a; p;  ; v; i; g; i; l; -; a; p; p; -; n; g; i; n; x; -; c; o; n; f; i; g;  ; d; a; t; a;  ; d; e; f; a; u; l; t; .; c; o; n; f; .; t; e; m; p; l; a; t; e; :;  ; \"; s; e; r; v; e; r;  ; {; \\; n;  ;  ;  ;  ;  ; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e;  ; o; n; ;; \\; n;  ;  ;  ;  ; l; i; s; t; e; n;  ; 8; 0; ;;  ; .; .; .; \";  ;  ; |;  ;  ; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 7; b; f; 7; 4; 7; d; 7; b; 8; -; r; z; q; 9; q;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 2; :; 8; 0; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 2; :; 8; 0; 8; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d\n\nDiagnosis 3:\n root_cause: Deployment vigil-app's previous revision (rev 5, ReplicaSet vigil-app-5c699c5c85) carried an out-of-band nodeSelector kubernetes.io/hostname=nonexistent-bogus-node, leaving its pods permanently Pending (unschedulable) and driving the container-waiting alert; git already declares the correct value vigil-worker-1 and Flux has since reconciled a healthy revision 12. root_cause_component: Deployment/vigil-app (ReplicaSet vigil-app-5c699c5c85, revision 5)\n recommended_action: flux_reconcile\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 5; c; 6; 9; 9; c; 5; c; 8; 5; -; f; q; n; g; b;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; .\n\nDiagnosis 4:\n root_cause: The declared nginx template in ConfigMap/vigil-app-nginx-config contains a syntactically invalid directive `invalid_directive on;`, which nginx rejects on startup, sending the vigil-app container into CrashLoopBackOff on every restart. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: l; i; v; e;  ; C; o; n; f; i; g; M; a; p;  ; d; a; t; a; :;  ; \"; s; e; r; v; e; r;  ; {; \\; n;  ;  ;  ;  ;  ; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e;  ; o; n; ;; \\; n;  ;  ;  ;  ; l; i; s; t; e; n;  ; 8; 0; ;; \";  ; \u2014;  ; a; n; d;  ; g; i; t;  ; m; a; n; i; f; e; s; t;  ; i; n; f; r; a; /; o; v; e; r; l; a; y; s; /; h; e; t; z; n; e; r; /; k; u; b; e; r; n; e; t; e; s; /; c; l; u; s; t; e; r; s; /; h; e; t; z; n; e; r; /; a; p; p; s; /; v; i; g; i; l; -; a; p; p; -; n; g; i; n; x; -; c; o; n; f; i; g; .; y; a; m; l;  ; d; e; c; l; a; r; e; s;  ; t; h; e;  ; s; a; m; e;  ; i; d; e; n; t; i; c; a; l;  ; s; t; r; i; n; g;  ; \"; s; e; r; v; e; r;  ; {; \\; \\; n;  ;  ;  ;  ;  ; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e;  ; o; n; ;; \\; \\; n;  ;  ;  ;  ; l; i; s; t; e; n;  ; 8; 0; ;; \"; ,;  ; c; o; n; f; i; r; m; i; n; g;  ; l; i; v; e;  ; =; =;  ; d; e; c; l; a; r; e; d;  ; =; =;  ; t; h; e;  ; f; a; u; l; t; y;  ; v; a; l; u; e; .;  ; K; u; s; t; o; m; i; z; a; t; i; o; n;  ; c; l; u; s; t; e; r; -; a; p; p; s;  ; r; e; c; o; n; c; i; l; e; d;  ; t; o;  ; t; h; a; t;  ; s; a; m; e;  ; r; e; v; i; s; i; o; n;  ; (; s; h; a; 1; :; a; a; 5; 3; a; e; e; 8; ); ,;  ; s; o;  ; n; o;  ; l; i; v; e; -; o; n; l; y;  ; d; r; i; f; t;  ; r; e; m; a; i; n; s; .\n\nDiagnosis 5:\n root_cause: The Flux-managed ConfigMap vigil-app-nginx-config declares an invalid nginx directive (`invalid_directive on;`) at the top of the templated server block, which makes the nginx entrypoint fail config validation and crash the vigil-app container; git remains wrong even though the currently running pod (vigil-app-6db98d569b-2gv6v) was created from a template that does not exercise the crash path, so the alerting pod vigil-app-654fc79df-npflg is gone but the latent defect persists in declared state. root_cause_component: ConfigMap/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: W; a; r; n; i; n; g; \t; B; a; c; k; O; f; f; \t; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 5; 4; f; c; 7; 9; d; f; -; n; p; f; l; g; \t; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; v; i; g; i; l; -; a; p; p;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 5; 4; f; c; 7; 9; d; f; -; n; p; f; l; g; _; d; e; f; a; u; l; t; (; 9; 8; 2; 7; b; 6; a; 0; -; 4; c; b; 6; -; 4; 4; e; 1; -; 9; 3; c; 6; -; 9; 6; 1; f; 9; f; c; 9; c; 6; a; a; );  ; -;  ; a; n; d;  ; t; h; e;  ; d; e; c; l; a; r; e; d;  ; C; o; n; f; i; g; M; a; p;  ; d; a; t; a;  ; s; t; i; l; l;  ; r; e; a; d; s;  ; \"; s; e; r; v; e; r;  ; {; \\; n;  ;  ;  ;  ;  ; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e;  ; o; n; ;; \\; n;  ;  ;  ;  ; l; i; s; t; e; n;  ; 8; 0; ;; \"\n\nDiagnosis 6:\n root_cause: The nginx config template in ConfigMap vigil-app-nginx-config contains an invalid nginx directive `invalid_directive on;` inside the `server {}` block, causing the nginx container to fail at startup/reload and the pod to enter CrashLoopBackOff; the same bad value is present in both git and the live cluster, so it must be corrected in git. root_cause_component: ConfigMap/default/vigil-app-nginx-config (mounted into Deployment/vigil-app container vigil-app)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: C; o; n; f; i; g; M; a; p;  ; d; a; t; a; :;  ; \"; s; e; r; v; e; r;  ; {; \\; n;  ;  ;  ;  ;  ; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e;  ; o; n; ;; \\; n;  ;  ;  ;  ; l; i; s; t; e; n;  ; 8; 0; ;; \";  ; (; i; d; e; n; t; i; c; a; l;  ; i; n;  ; l; i; v; e;  ; c; l; u; s; t; e; r;  ; a; n; d;  ; g; i; t; );  ; \u2014;  ; n; g; i; n; x;  ; r; e; j; e; c; t; s;  ; t; h; e;  ; u; n; k; n; o; w; n;  ; d; i; r; e; c; t; i; v; e; ,;  ; a; n; d;  ; t; h; e;  ; p; o; d;  ; e; v; e; n; t; s;  ; s; h; o; w;  ; \"; W; a; r; n; i; n; g;  ; B; a; c; k; O; f; f;  ; P; o; d; /; .; .; .;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; v; i; g; i; l; -; a; p; p; \";  ; a; n; d;  ; \"; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; .; .; .;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 2; \"; ."
+}

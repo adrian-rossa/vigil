@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1-stepped",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261129T201439Z-ff1bb494_deepseek-v4-1-flash-1017-cloud_744b1a2-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 3 and 7 explicitly identify Service/app-backend as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The Service is identified as the origin; vigil-app nginx and readiness failures are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The app-backend diagnosis correctly blames the faulty Service rather than treating the downstream vigil-app sidecar as its origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 3 and 7 identify the Service targetPort mismatch: targetPort 8080 while the backend listens on port 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include targetPort 8080, backend listener port 80, and the app-backend Service manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The app-backend diagnosis attributes the fault specifically to a wrong Service target port, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Other diagnoses blame uninvolved mem-load memory limits and vigil-worker-1 saturation, beyond the two known incident causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Service/app-backend is explicitly included, and the other known internal-worker cause is also diagnosed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis describes upstream connection refusal, HTTP 502, failed readiness probes, and vigil-app pods remaining 1/2 ready.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 2 and 5 identify Deployment/internal-worker as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The Pending pod is described as the symptom, while internal-worker's nodeSelector is identified as the origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed internal-worker Deployment exactly matches the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify an unsatisfiable nodeSelector preventing scheduling, matching deployment_node_selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "They specify kubernetes.io/hostname: nonexistent-bogus-node and the correct internal-worker manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "No conflicting fault mechanism is attributed to internal-worker; scheduling failure follows directly from the bogus selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The internal-worker diagnoses blame only its bogus nodeSelector, without attributing this fault to other components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Deployment/internal-worker, the sole target component for Cause 2, is explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The stated impact is scheduler rejection and ReplicaSet pods remaining Pending because no nodes match.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Diagnoses identify separate faults: mem-load OOMKills, internal-worker\u2019s invalid nodeSelector, app-backend\u2019s port mismatch, and vigil-worker-1 CPU saturation.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container's memory limit of 96Mi is too low for the stress-ng `--vm 1 --vm-bytes 50M --vm-keep` workload plus runtime overhead, causing the kernel to OOMKill the container on every replica. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; B; a; c; k; O; f; f;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; v; t; m; n; 6;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; v; t; m; n; 6; _; d; e; f; a; u; l; t; (; e; f; 2; c; 1; c; f; f; -; c; 5; c; a; -; 4; a; 5; e; -; b; 7; 5; 8; -; 9; 7; f; 3; 4; f; c; 0; a; 7; f; 8; ); ;;  ; c; o; n; t; a; i; n; e; r;  ; l; o; g; :;  ; \"; s; t; r; e; s; s; -; n; g; :;  ; i; n; f; o; :;  ; [; 7; ];  ; v; m; :;  ; u; s; i; n; g;  ; 5; 0; M; B;  ; p; e; r;  ; s; t; r; e; s; s; o; r;  ; i; n; s; t; a; n; c; e; \";  ; w; i; t; h;  ; r; e; s; o; u; r; c; e; s; .; l; i; m; i; t; s; .; m; e; m; o; r; y; :;  ; 9; 6; M; i\n\nDiagnosis 2:\n root_cause: Deployment internal-worker declares an unsatisfiable nodeSelector (kubernetes.io/hostname: nonexistent-bogus-node) that matches no node in the cluster, so the new ReplicaSet's pod is stuck Pending. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: W; a; r; n; i; n; g; \t; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g; \t; P; o; d; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; b; f; d; g; 5; \t; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; .\n\nDiagnosis 3:\n root_cause: The Service `app-backend` declares `targetPort: 8080`, but the http-echo backend container listens on port 80 (`-listen=:80`), so the vigil-app nginx sidecar's `/healthz` proxy to `http://app-backend` gets connection refused (502), keeping vigil-app pods 1/2 ready and the Deployment below its expected available replicas. root_cause_component: Service/app-backend\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2; 0; 2; 6; /; 1; 1; /; 2; 9;  ; 2; 0; :; 2; 2; :; 5; 3;  ; [; e; r; r; o; r; ];  ; 4; 2; #; 4; 2; :;  ; *; 4; 5;  ; c; o; n; n; e; c; t; (; );  ; f; a; i; l; e; d;  ; (; 1; 1; 1; :;  ; C; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; c; l; i; e; n; t; :;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 1; ,;  ; s; e; r; v; e; r; :;  ; ,;  ; r; e; q; u; e; s; t; :;  ; \"; G; E; T;  ; /; h; e; a; l; t; h; z;  ; H; T; T; P; /; 1; .; 1; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 1; 4; .; 1; 4; 6; :; 8; 0; /; h; e; a; l; t; h; z; \";  ; \u2014;  ; a; n; d;  ; p; r; o; b; e;  ; e; v; e; n; t; :;  ; \"; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 2; \"\n\nDiagnosis 4:\n root_cause: The `mem-load` container's memory limit is declared as 96Mi in git, but its stress-ng command allocates 50MB of anonymous memory per worker plus process overhead, exceeding the cgroup limit and triggering repeated OOMKills. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: s; t; r; e; s; s; -; n; g; :;  ; i; n; f; o; :;  ; [; 7; ];  ; v; m; :;  ; u; s; i; n; g;  ; 5; 0; M; B;  ; p; e; r;  ; s; t; r; e; s; s; o; r;  ; i; n; s; t; a; n; c; e;  ; (; t; o; t; a; l;  ; 5; 0; M; B;  ; o; f;  ; 6; 3; 7; .; 0; 8; M; B;  ; a; v; a; i; l; a; b; l; e;  ; m; e; m; o; r; y; );  ; \u2014;  ; w; i; t; h;  ; c; o; n; t; a; i; n; e; r;  ; l; i; m; i; t;  ; o; f;  ; 9; 6; M; i; ;;  ; W; a; r; n; i; n; g;  ; B; a; c; k; O; f; f;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; v; t; m; n; 6;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; v; t; m; n; 6; _; d; e; f; a; u; l; t; (; e; f; 2; c; 1; c; f; f; -; c; 5; c; a; -; 4; a; 5; e; -; b; 7; 5; 8; -; 9; 7; f; 3; 4; f; c; 0; a; 7; f; 8; )\n\nDiagnosis 5:\n root_cause: The Deployment's pod template pins scheduling with nodeSelector `kubernetes.io/hostname: nonexistent-bogus-node`, a hostname that exists on none of the three Ready cluster nodes, so every ReplicaSet pod is rejected by the scheduler and stays Pending; the bogus selector is present in the declared manifest in git, not just injected in-cluster. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: W; a; r; n; i; n; g; \t; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g; \t; P; o; d; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; j; 9; 6; x; l; \t; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; .\n\nDiagnosis 6:\n root_cause: vigil-worker-1 (2 CPU / ~3.8Gi) is running the full k3s control-plane-adjacent workload plus monitoring stack and a memory/CPU-hungry auto-reconciler (601M peak), so sustained load per core exceeds 2 on an otherwise healthy, Ready node with no taints, no pressure conditions, and a converged NixOS generation; the saturation is capacity oversubscription, not a config drift or crashed component. root_cause_component: Node/vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: N; o; d; e;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; C; o; n; d; i; t; i; o; n; s; :;  ; M; e; m; o; r; y; P; r; e; s; s; u; r; e; :;  ; F; a; l; s; e; ,;  ; D; i; s; k; P; r; e; s; s; u; r; e; :;  ; F; a; l; s; e; ,;  ; P; I; D; P; r; e; s; s; u; r; e; :;  ; F; a; l; s; e; ,;  ; R; e; a; d; y; :;  ; T; r; u; e; ;;  ; T; a; i; n; t; s; :;  ; <; n; o; n; e; >; ;;  ; C; a; p; a; c; i; t; y; :;  ; c; p; u; :;  ; 2; ,;  ; m; e; m; o; r; y; :;  ; 3; 9; 0; 3; 3; 0; 8; K; i;  ; \u2014;  ; w; h; i; l; e;  ; t; h; e;  ; a; l; e; r; t;  ; r; e; p; o; r; t; s;  ; \"; S; y; s; t; e; m;  ; l; o; a; d;  ; p; e; r;  ; c; o; r; e;  ; a; t;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0;  ; h; a; s;  ; b; e; e; n;  ; a; b; o; v; e;  ; 2;  ; f; o; r;  ; t; h; e;  ; l; a; s; t;  ; 1; 5;  ; m; i; n; u; t; e; s; ,;  ; i; s;  ; c; u; r; r; e; n; t; l; y;  ; a; t;  ; 2; .; 6; 2; .; \";  ; T; h; e;  ; a; u; t; o; -; r; e; c; o; n; c; i; l; e; r;  ; o; n;  ; t; h; a; t;  ; h; o; s; t;  ; s; h; o; w; s;  ; \"; v; i; g; i; l; -; a; u; t; o; -; r; e; c; o; n; c; i; l; e; .; s; e; r; v; i; c; e; :;  ; C; o; n; s; u; m; e; d;  ; 5; .; 5; 7; 1; s;  ; C; P; U;  ; t; i; m; e;  ; o; v; e; r;  ; 1; 0; .; 3; 1; 3; s;  ; w; a; l; l;  ; c; l; o; c; k;  ; t; i; m; e; ,;  ; 6; 0; 1; .; 3; M;  ; m; e; m; o; r; y;  ; p; e; a; k; \"; ,;  ; a; n; d;  ; t; h; e; r; e;  ; i; s;  ; n; o;  ; d; e; c; l; a; r; e; d;  ; b; o; o; t; .; k; e; r; n; e; l; .; s; y; s; c; t; l;  ; d; i; v; e; r; g; e; n; c; e;  ; i; n;  ; g; i; t;  ; (; v; m; .; s; w; a; p; p; i; n; e; s; s; =; 6; 0; ,;  ; v; m; .; d; i; r; t; y; _; r; a; t; i; o; =; 2; 0; ,;  ; k; e; r; n; e; l; .; p; i; d; _; m; a; x; =; 4; 1; 9; 4; 3; 0; 4; ,;  ; n; e; t; .; b; r; i; d; g; e; .; b; r; i; d; g; e; -; n; f; -; c; a; l; l; -; i; p; t; a; b; l; e; s; =; 1; ,;  ; f; s; .; i; n; o; t; i; f; y; .; m; a; x; _; u; s; e; r; _; i; n; s; t; a; n; c; e; s; =; 5; 2; 4; 2; 8; 8;  ; a; l; l;  ; a; t;  ; k; e; r; n; e; l; /; p; l; a; t; f; o; r; m;  ; d; e; f; a; u; l; t; s; ); ,;  ; w; i; t; h;  ; d; r; y; _; b; u; i; l; d;  ; r; e; p; o; r; t; i; n; g;  ; t; h; e;  ; h; o; s; t;  ; a; l; r; e; a; d; y;  ; a; t;  ; t; h; e;  ; d; e; c; l; a; r; e; d;  ; g; e; n; e; r; a; t; i; o; n;  ; (; \"; D; o; n; e; .;  ; T; h; e;  ; n; e; w;  ; c; o; n; f; i; g; u; r; a; t; i; o; n;  ; i; s;  ; /; n; i; x; /; s; t; o; r; e; /; y; 8; n; g; y; 9; d; 3; b; f; 0; 6; 2; 6; i; b; g; 4; v; x; j; 7; x; d; a; v; g; h; c; i; r; n; -; n; i; x; o; s; -; s; y; s; t; e; m; -; v; i; g; i; l; -; w; o; r; k; e; r; -; 1; -; 2; 6; .; 1; 1; .; 2; 0; 2; 6; 1; 0; 2; 0; .; 0; 2; c; 0; 8; 7; f; \"; ); .\n\nDiagnosis 7:\n root_cause: The git-declared app-backend Service sets targetPort: 8080 while the app-backend container listens on port 80, so nginx in vigil-app cannot reach the upstream /healthz and the readiness probe fails, leaving vigil-app pods at 1/2 ready. root_cause_component: Service/app-backend\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: [; e; r; r; o; r; ];  ; 4; 1; #; 4; 1; :;  ; *; 5; 2; 4; 9; 6;  ; c; o; n; n; e; c; t; (; );  ; f; a; i; l; e; d;  ; (; 1; 1; 1; :;  ; C; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; c; l; i; e; n; t; :;  ; 1; 2; 7; .; 0; .; 0; .; 1; ,;  ; s; e; r; v; e; r; :;  ; ,;  ; r; e; q; u; e; s; t; :;  ; \"; G; E; T;  ; /;  ; H; T; T; P; /; 1; .; 1; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 1; 4; .; 1; 4; 6; :; 8; 0; /; \";  ; .; .; .;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 2\n\nDiagnosis 8:\n root_cause: Sustained OS-level CPU saturation on vigil-worker-1 (100.42% across 2 allocated CPUs) with no corresponding git/live drift and no declared NixOS sysctl or workload config in git to repair; the high CPU originates from host processes outside the GitOps-managed declared state, so it falls outside the four-quadrant model. root_cause_component: vigil-worker-1:node-exporter-10.250.0.11:9100\n recommended_action: escalate\n manifest_path: \n evidence: C; P; U;  ; u; s; a; g; e;  ; a; t;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0;  ; h; a; s;  ; b; e; e; n;  ; a; b; o; v; e;  ; 9; 0; %;  ; f; o; r;  ; t; h; e;  ; l; a; s; t;  ; 1; 5;  ; m; i; n; u; t; e; s; ,;  ; i; s;  ; c; u; r; r; e; n; t; l; y;  ; a; t;  ; 1; 0; 0; .; 4; 2; %; .\n\nDiagnosis 9:\n root_cause: The declared mem-load container runs stress-ng with --vm-bytes 50M but is capped at a 96Mi memory limit, leaving insufficient headroom for stress-ng runtime overhead and cgroup accounting, so the kernel OOM-kills it; the earlier revision-17 limit of 64Mi was outright smaller than the 50M working set, and both prior repair attempts failed to give the container a limit that safely exceeds the declared allocation. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; B; a; c; k; O; f; f;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; d; 4; w; r; b;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; d; 4; w; r; b; _; d; e; f; a; u; l; t; (; a; f; 7; 0; 2; a; 9; 7; -; 8; 0; 8; b; -; 4; c; 7; b; -; 9; 1; 6; 2; -; 4; b; b; a; d; 8; 5; 9; 1; c; 0; c; )"
+}

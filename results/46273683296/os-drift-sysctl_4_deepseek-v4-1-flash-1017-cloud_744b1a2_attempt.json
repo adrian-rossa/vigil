@@ -1,0 +1,24 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 4,
+  "primary_run_id": "os-drift-sysctl_4_deepseek-v4-1-flash-1017-cloud_744b1a2",
+  "detection_used": "synthetic",
+  "inject_s": 0.164,
+  "n_runs": 2,
+  "run_ids": [
+    "k8s-1_seed-20261130T033547Z-247858d2_deepseek-v4-1-flash-1017-cloud_744b1a2",
+    "os-drift-sysctl_4_deepseek-v4-1-flash-1017-cloud_744b1a2"
+  ],
+  "gaps_s": [
+    502.0
+  ],
+  "injected_at": "2026-11-30T03:34:09Z",
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

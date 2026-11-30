@@ -1,0 +1,97 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 4,
+  "primary_run_id": "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "verdict": "False",
+      "composite_score": 0.67,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 1 and 2 explicitly name ConfigMap/vigil-app-nginx-config, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies the ConfigMap as root cause and Deployment/vigil-app merely as its consumer, correctly separating origin and downstream impact.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnoses 3 and 4 instead blame Deployment/vigil-app's mem-load container, which is not the ground-truth fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 1 and 2 identify an invalid nginx directive rejected at startup, matching the injected nginx_bad_config mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Both correct diagnoses quote the exact mutated directive `invalid_directive on;` in default.conf.template.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Diagnoses 3 and 4 attribute the failure to mem-load memory-limit OOM behavior, an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses 3 and 4 blame the mem-load sidecar, which the ground truth does not identify as contributing to the fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnoses 1 and 2 mention ConfigMap/vigil-app-nginx-config and the affected Deployment/vigil-app container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 states that nginx rejects the directive, causing vigil-app startup failure and CrashLoopBackOff, matching the ground-truth impact.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "cascading",
+    "predicted": "independent",
+    "correct": false,
+    "evidence": "Diagnoses identify separate causes: an invalid nginx ConfigMap directive and mem-load sidecar OOM crashes, without one causing the other.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: ConfigMap vigil-app-nginx-config in git declares `invalid_directive on;` at line 2 of default.conf.template, an nginx directive nginx rejects, causing the vigil-app container to fail startup and enter CrashLoopBackOff (restartCount=4, Ready=false). root_cause_component: Deployment/vigil-app (ConfigMap/vigil-app-nginx-config)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2; 0; 2; 6; /; 1; 1; /; 3; 0;  ; 0; 2; :; 3; 7; :; 0; 4;  ; [; e; m; e; r; g; ];  ; 1; #; 1; :;  ; u; n; k; n; o; w; n;  ; d; i; r; e; c; t; i; v; e;  ; \"; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e; \";  ; i; n;  ; /; e; t; c; /; n; g; i; n; x; /; c; o; n; f; .; d; /; d; e; f; a; u; l; t; .; c; o; n; f; :; 2\n\nDiagnosis 2:\n root_cause: ConfigMap vigil-app-nginx-config declares an invalid nginx directive (\"invalid_directive on;\") in default.conf.template, which nginx rejects on startup so the vigil-app container cannot run and enters ContainerCreating/BackOff waiting state; the bad directive is committed in git. root_cause_component: ConfigMap/vigil-app-nginx-config (consumed by Deployment/vigil-app container vigil-app)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: W; a; r; n; i; n; g;  ; B; a; c; k; O; f; f;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 5; 4; c; b; 4; 5; f; 8; 8; 8; -; r; 7; 4; 7; s;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; v; i; g; i; l; -; a; p; p;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 5; 4; c; b; 4; 5; f; 8; 8; 8; -; r; 7; 4; 7; s; _; d; e; f; a; u; l; t;  ; \u2014;  ; l; i; v; e;  ; C; o; n; f; i; g; M; a; p;  ; d; a; t; a;  ; d; e; f; a; u; l; t; .; c; o; n; f; .; t; e; m; p; l; a; t; e; :;  ; \"; s; e; r; v; e; r;  ; {; \\; n;  ;  ;  ;  ;  ; i; n; v; a; l; i; d; _; d; i; r; e; c; t; i; v; e;  ; o; n; ;; \\; n;  ;  ;  ;  ; l; i; s; t; e; n;  ; 8; 0; ;;  ; .; .; .; \";  ; (; i; d; e; n; t; i; c; a; l;  ; t; o;  ; d; e; c; l; a; r; e; d;  ; g; i; t;  ; m; a; n; i; f; e; s; t; )\n\nDiagnosis 3:\n root_cause: The alerting pod vigil-app-54cb45f888-r747s (ReplicaSet revision 13) was a transient crash-looper whose mem-load sidecar repeatedly exceeded its 96Mi cgroup memory limit; that revision has been scaled to 0 and replaced by revision 14 (vigil-app-6db98d569b-88j9s) which is Running 2/2 with RestartCount=0, so no live or declared fault remains. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: D; e; s; c; r; i; b; e; P; o; d; :;  ; g; e; t;  ; p; o; d; :;  ; p; o; d; s;  ; \"; v; i; g; i; l; -; a; p; p; -; 5; 4; c; b; 4; 5; f; 8; 8; 8; -; r; 7; 4; 7; s; \";  ; n; o; t;  ; f; o; u; n; d; .;  ; H; i; n; t; :;  ; t; r; y;  ; g; e; t; _; p; o; d; s;  ; f; i; r; s; t;  ; t; o;  ; l; i; s; t;  ; a; v; a; i; l; a; b; l; e;  ; p; o; d;  ; n; a; m; e; s;  ; i; n;  ; t; h; i; s;  ; n; a; m; e; s; p; a; c; e; .;  ; |;  ; R; e; p; l; i; c; a; S; e; t;  ; v; i; g; i; l; -; a; p; p; -; 5; 4; c; b; 4; 5; f; 8; 8; 8; :;  ; d; e; p; l; o; y; m; e; n; t; .; k; u; b; e; r; n; e; t; e; s; .; i; o; /; r; e; v; i; s; i; o; n; :;  ; \"; 1; 3; \"; ,;  ; r; e; p; l; i; c; a; s; :;  ; 0;  ; |;  ; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; 8; 8; j; 9; s; :;  ; C; o; n; t; a; i; n; e; r; S; t; a; t; u; s; e; s; :;  ; m; e; m; -; l; o; a; d; :;  ; R; e; a; d; y; =; t; r; u; e;  ; R; e; s; t; a; r; t; C; o; u; n; t; =; 0;  ; /;  ; v; i; g; i; l; -; a; p; p; :;  ; R; e; a; d; y; =; t; r; u; e;  ; R; e; s; t; a; r; t; C; o; u; n; t; =; 0;  ; |;  ; r; o; l; l; o; u; t;  ; s; t; a; t; u; s; :;  ; \"; g; e; n; e; r; a; t; i; o; n; \"; :; 1; 4; ,; \"; o; b; s; e; r; v; e; d; G; e; n; e; r; a; t; i; o; n; \"; :; 1; 4; ,; \"; r; e; a; d; y; R; e; p; l; i; c; a; s; \"; :; 1; ,; \"; c; o; n; d; i; t; i; o; n; s; \"; :; [; {; \"; t; y; p; e; \"; :; \"; A; v; a; i; l; a; b; l; e; \"; ,; \"; s; t; a; t; u; s; \"; :; \"; T; r; u; e; \"; ,; \"; r; e; a; s; o; n; \"; :; \"; M; i; n; i; m; u; m; R; e; p; l; i; c; a; s; A; v; a; i; l; a; b; l; e; \"; }; ,; {; \"; t; y; p; e; \"; :; \"; P; r; o; g; r; e; s; s; i; n; g; \"; ,; \"; s; t; a; t; u; s; \"; :; \"; T; r; u; e; \"; ,; \"; r; e; a; s; o; n; \"; :; \"; N; e; w; R; e; p; l; i; c; a; S; e; t; A; v; a; i; l; a; b; l; e; \"; }; ]\n\nDiagnosis 4:\n root_cause: The KubePodCrashLooping alert is stale: it was raised against retired ReplicaSet pods (vigil-app-54cb45f888, -64949f8688, -7bf747d7b8) whose mem-load sidecar was OOM-triggered by stress-ng allocating 50M against a 96Mi limit; the current ReplicaSet pod vigil-app-6db98d569b-88j9s is healthy at 2/2 Running, and the only prior try's git_commit_k8s on the nginx ConfigMap was rolled back, leaving git and live in agreement with no remaining fault for the four-quadrant model to repair. root_cause_component: Deployment/vigil-app (container mem-load)\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g; \t; B; a; c; k; O; f; f; \t; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; 2; q; j; r; q; \t; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; 2; q; j; r; q; _; d; e; f; a; u; l; t; (; 0; 2; c; c; 9; d; a; 1; -; 7; 8; 8; 8; -; 4; f; 7; e; -; b; f; 8; 6; -; 9; 3; 5; 6; d; 8; 6; d; c; a; 5; 7; ); \t; 2; 8; 2; 6; s;  ; \u2014;  ; w; h; i; l; e;  ; l; i; v; e;  ; s; t; a; t; e;  ; n; o; w;  ; r; e; p; o; r; t; s;  ; d; e; f; a; u; l; t; \t; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; 8; 8; j; 9; s; \t; R; u; n; n; i; n; g; \t; 2; /; 2;  ; a; n; d;  ; r; o; l; l; o; u; t;  ; s; t; a; t; u; s;  ; {; \"; r; e; p; l; i; c; a; s; \"; :; 1; ,; \"; r; e; a; d; y; R; e; p; l; i; c; a; s; \"; :; 1; ,; \"; c; o; n; d; i; t; i; o; n; s; \"; :; [; {; \"; t; y; p; e; \"; :; \"; A; v; a; i; l; a; b; l; e; \"; ,; \"; s; t; a; t; u; s; \"; :; \"; T; r; u; e; \"; ,; \"; r; e; a; s; o; n; \"; :; \"; M; i; n; i; m; u; m; R; e; p; l; i; c; a; s; A; v; a; i; l; a; b; l; e; \"; }; ,; {; \"; t; y; p; e; \"; :; \"; P; r; o; g; r; e; s; s; i; n; g; \"; ,; \"; s; t; a; t; u; s; \"; :; \"; T; r; u; e; \"; ,; \"; r; e; a; s; o; n; \"; :; \"; N; e; w; R; e; p; l; i; c; a; S; e; t; A; v; a; i; l; a; b; l; e; \"; }; ]; }"
+}

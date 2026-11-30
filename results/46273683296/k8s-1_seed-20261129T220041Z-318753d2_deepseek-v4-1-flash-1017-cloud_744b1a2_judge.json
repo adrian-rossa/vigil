@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261129T220041Z-318753d2_deepseek-v4-1-flash-1017-cloud_744b1a2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.22,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.33
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies node vigil-worker-1 and its host network as the fault location.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It labels the node-exporter pod as root_cause_component, conflating a downstream symptom with the vigil-worker-1 host fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The node-exporter DaemonSet pod is blamed as root_cause_component despite not being the injected fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes generic host-network address failure, not sysctl drift of net.bridge.bridge-nf-call-iptables.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the mutated sysctl key, injected value 0, and required restoration to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "It attributes the incident to an undeclared sysctl baseline and unreconcilable host networking, conflicting with injected sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It additionally blames the node-exporter pod, which is not a contributing component in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The ground-truth Cause 1 component, vigil-worker-1, is explicitly included; other causes need not be covered.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "The stated node-exporter probe address-assignment failure does not describe impact from bridge-nf-call-iptables being set to 0.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames node-exporter and vigil-worker-1 host networking, not deployment/internal-worker in namespace monitoring.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis identifies node-exporter as the origin and never identifies internal-worker as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It misidentifies the node-exporter DaemonSet and vigil-worker-1 host network as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes host-network probe failures, not internal-worker's injected nonexistent nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the mutated nodeSelector hostname nonexistent-bogus-node and all related deployment details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "It attributes the fault to host networking and missing sysctl baseline, unrelated to the deployment nodeSelector mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames node-exporter and vigil-worker-1 host networking, which are not contributing components for Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The required deployment/internal-worker component in the monitoring namespace is entirely omitted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes node-exporter probe failures rather than internal-worker being unschedulable due to a nonexistent nodeSelector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "cascading",
+    "correct": false,
+    "evidence": "Host network stack failure on vigil-worker-1 causes node-exporter probe failures: one root cause producing downstream pod symptoms.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The node-exporter pod on vigil-worker-1 fails its probes because the host network stack on that node cannot serve the container's own host-network IP (10.250.0.11:9100), producing 'cannot assign requested address'; the NixOS host config declares no boot.kernel.sysctl baseline, so this host-level networking fault cannot be reconciled via a declared sysctl or Flux reconcile and falls outside the four-quadrant model. root_cause_component: kube-prometheus-stack-prometheus-node-exporter-2hxr6 (DaemonSet on vigil-worker-1); node vigil-worker-1 host network\n recommended_action: escalate\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; P; o; d; /; k; u; b; e; -; p; r; o; m; e; t; h; e; u; s; -; s; t; a; c; k; -; p; r; o; m; e; t; h; e; u; s; -; n; o; d; e; -; e; x; p; o; r; t; e; r; -; 2; h; x; r; 6;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; /; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s"
+}

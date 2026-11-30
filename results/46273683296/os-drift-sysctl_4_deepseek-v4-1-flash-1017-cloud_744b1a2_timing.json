@@ -1,0 +1,41 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 4,
+  "primary_run_id": "os-drift-sysctl_4_deepseek-v4-1-flash-1017-cloud_744b1a2",
+  "inject_s": 0.164,
+  "detect_s": 9.633,
+  "diagnosis_s": 37.812,
+  "remediation_s": 13.88,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 320.587,
+  "active_run_s": 516.541,
+  "lock_wait_s": 502.0,
+  "total_s": 614.0,
+  "per_run": [
+    {
+      "run_id": "k8s-1_seed-20261130T033547Z-247858d2_deepseek-v4-1-flash-1017-cloud_744b1a2",
+      "inject_s": 0.164,
+      "detect_s": 9.633,
+      "diagnosis_s": 26.64,
+      "remediation_s": 13.88,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 320.587,
+      "active_run_s": 501.915,
+      "total_s": 461.0
+    },
+    {
+      "run_id": "os-drift-sysctl_4_deepseek-v4-1-flash-1017-cloud_744b1a2",
+      "inject_s": 0.0,
+      "detect_s": 479.675,
+      "diagnosis_s": 11.172,
+      "remediation_s": 0.0,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 0.0,
+      "active_run_s": 14.626,
+      "total_s": 614.0
+    }
+  ]
+}

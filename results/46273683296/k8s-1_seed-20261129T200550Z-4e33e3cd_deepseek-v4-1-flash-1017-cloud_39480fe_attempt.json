@@ -1,0 +1,39 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261129T200550Z-4e33e3cd_deepseek-v4-1-flash-1017-cloud_39480fe",
+  "detection_used": "alert",
+  "inject_s": 68.785,
+  "n_runs": 1,
+  "run_ids": [
+    "k8s-1_seed-20261129T200550Z-4e33e3cd_deepseek-v4-1-flash-1017-cloud_39480fe"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-11-29T20:05:54Z",
+  "traffic": {
+    "profile": [
+      50,
+      200,
+      50
+    ],
+    "duration_s": 377.369,
+    "total_requests": 39751,
+    "ok_2xx": 39749,
+    "errors": 2,
+    "http_errors": 0,
+    "transport_errors": 2,
+    "last_error": "ConnectError: All connection attempts failed",
+    "error_rate": 0.0001,
+    "p50_ms": 7.17,
+    "p95_ms": 12.51,
+    "p99_ms": 22.8
+  },
+  "probe_results": {
+    "a": {
+      "remediated": true,
+      "passed_at": "2026-11-29T20:12:00Z",
+      "passed_ts": 1795983120.3170197,
+      "time_to_restore_s": 366.317
+    }
+  }
+}

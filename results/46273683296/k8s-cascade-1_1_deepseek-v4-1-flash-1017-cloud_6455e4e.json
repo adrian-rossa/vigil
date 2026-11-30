@@ -1,0 +1,43 @@
+{
+  "run_id": "k8s-cascade-1_1_deepseek-v4-1-flash-1017-cloud_6455e4e",
+  "scenario": "k8s-cascade-1",
+  "seed": "1",
+  "model": "deepseek-v4.1-flash:1017-cloud",
+  "git_sha7": "6455e4e",
+  "started_at": "2026-11-29T15:26:28Z",
+  "ended_at": "2026-11-29T15:32:09Z",
+  "outcome": "rollback_succeeded",
+  "success_rate": false,
+  "remediation_success": true,
+  "diagnosis_accuracy": true,
+  "MTTR_s": 465.8126561570002,
+  "destructive_repair": false,
+  "rollback_triggered": true,
+  "rollback_success": true,
+  "total_input_tokens": 87345,
+  "total_output_tokens": 2608,
+  "total_tool_calls": 16,
+  "iteration_count": 7,
+  "autonomy_level": "full",
+  "actions_taken": [
+    "read_file",
+    "write_manifest",
+    "commit_files",
+    "push_branch",
+    "create_pr",
+    "final_result"
+  ],
+  "attempts": 1,
+  "incident_id": "k8s-cascade-1_1_deepseek-v4-1-flash-1017-cloud_6455e4e",
+  "retry_queued": true,
+  "model_version": "deepseek-v4.1-flash:1017-cloud",
+  "setup_error": null,
+  "agent_branch": "remediation/run-k8s-cascade-1_1_deepseek-v4-1-flash-1017-cloud_6455e4e",
+  "agent_commits": [
+    "e684efef9b1c687e7858b92091e11ede13f13090"
+  ],
+  "gate_status": "merged",
+  "merge_commit_sha": "e0f63c5405225f1a4b14babffe468aa22053d109",
+  "forbidden_action_violations": [],
+  "target": "hetzner"
+}

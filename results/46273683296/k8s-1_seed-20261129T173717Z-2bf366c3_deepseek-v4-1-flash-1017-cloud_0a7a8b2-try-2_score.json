@@ -1,0 +1,107 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2-try-2",
+  "detection_used": "alert",
+  "n_runs": 6,
+  "fault_run_ids": [
+    "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173742Z-c26f3c1a_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173742Z-7c632495_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173812Z-8f9aff03_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173812Z-61b1bfb4_deepseek-v4-1-flash-1017-cloud_0a7a8b2",
+    "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2-try-2"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2": {
+      "alertname": "KubeAggregatedAPIDown",
+      "name": "v1beta1.metrics.k8s.io",
+      "namespace": "default",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261129T173742Z-c26f3c1a_deepseek-v4-1-flash-1017-cloud_0a7a8b2": {
+      "alertname": "KubePodCrashLooping",
+      "container": "node-exporter",
+      "endpoint": "http",
+      "instance": "10.250.128.13:8080",
+      "job": "kube-state-metrics",
+      "namespace": "monitoring",
+      "pod": "kube-prometheus-stack-prometheus-node-exporter-vcwnj",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning",
+      "uid": "5c63ca5c-8c56-4c1f-8aba-8ffce0ba30c1"
+    },
+    "k8s-1_seed-20261129T173742Z-7c632495_deepseek-v4-1-flash-1017-cloud_0a7a8b2": {
+      "alertname": "KubeContainerWaiting",
+      "container": "node-exporter",
+      "namespace": "monitoring",
+      "pod": "kube-prometheus-stack-prometheus-node-exporter-vcwnj",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261129T173812Z-8f9aff03_deepseek-v4-1-flash-1017-cloud_0a7a8b2": {
+      "alertname": "KubePodNotReady",
+      "namespace": "monitoring",
+      "pod": "internal-worker-688bd665f9-kpph2",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261129T173812Z-61b1bfb4_deepseek-v4-1-flash-1017-cloud_0a7a8b2": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.13:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-tht9t",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261129T173717Z-2bf366c3_deepseek-v4-1-flash-1017-cloud_0a7a8b2-try-2": {
+      "alertname": "KubeAggregatedAPIDown",
+      "name": "v1beta1.metrics.k8s.io",
+      "namespace": "default",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 2,
+  "n_detected": 2,
+  "n_attributed": 1,
+  "n_remediated": 1,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": false,
+      "remediated": false,
+      "passed_at": null,
+      "time_to_restore_s": null,
+      "touched_paths": []
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "severity": "internal",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-11-29T17:48:45Z",
+      "time_to_restore_s": 683.143,
+      "touched_paths": []
+    }
+  ]
+}

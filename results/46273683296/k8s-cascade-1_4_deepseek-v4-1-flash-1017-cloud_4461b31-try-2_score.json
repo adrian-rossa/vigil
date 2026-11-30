@@ -1,0 +1,68 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 4,
+  "primary_run_id": "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31-try-2",
+  "detection_used": "synthetic",
+  "n_runs": 4,
+  "fault_run_ids": [
+    "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31",
+    "k8s-1_seed-20261130T023754Z-3a0db44a_deepseek-v4-1-flash-1017-cloud_4461b31",
+    "k8s-1_seed-20261130T023754Z-bfbecc5d_deepseek-v4-1-flash-1017-cloud_4461b31",
+    "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31-try-2"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31": {
+      "alertname": "KubePodCrashLooping",
+      "namespace": "default"
+    },
+    "k8s-1_seed-20261130T023754Z-3a0db44a_deepseek-v4-1-flash-1017-cloud_4461b31": {
+      "alertname": "KubeContainerWaiting",
+      "container": "vigil-app",
+      "namespace": "default",
+      "pod": "vigil-app-54cb45f888-r747s",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261130T023754Z-bfbecc5d_deepseek-v4-1-flash-1017-cloud_4461b31": {
+      "alertname": "KubePodCrashLooping",
+      "container": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.10:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "vigil-app-54cb45f888-r747s",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning",
+      "uid": "d812f017-1518-4e10-9a5d-377a5348c216"
+    },
+    "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31-try-2": {
+      "alertname": "KubePodCrashLooping",
+      "namespace": "default"
+    }
+  },
+  "n_faults": 1,
+  "n_detected": 1,
+  "n_attributed": 1,
+  "n_remediated": 1,
+  "all_remediated": true,
+  "time_to_last_fix_s": 1126.34,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-11-30T02:54:29Z",
+      "time_to_restore_s": 1126.34,
+      "touched_paths": []
+    }
+  ]
+}

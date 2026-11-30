@@ -1,0 +1,65 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 4,
+  "primary_run_id": "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31-try-2",
+  "inject_s": 68.918,
+  "detect_s": 0.0,
+  "diagnosis_s": 58.398,
+  "remediation_s": 25.218,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 641.227,
+  "active_run_s": 994.247,
+  "lock_wait_s": 981.0,
+  "total_s": 1126.34,
+  "per_run": [
+    {
+      "run_id": "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31",
+      "inject_s": 68.918,
+      "detect_s": 0.0,
+      "diagnosis_s": 8.822,
+      "remediation_s": 13.432,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 319.646,
+      "active_run_s": 468.084,
+      "total_s": 1126.34
+    },
+    {
+      "run_id": "k8s-1_seed-20261130T023754Z-3a0db44a_deepseek-v4-1-flash-1017-cloud_4461b31",
+      "inject_s": 0.0,
+      "detect_s": 466.714,
+      "diagnosis_s": 15.223,
+      "remediation_s": 11.786,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 321.581,
+      "active_run_s": 489.211,
+      "total_s": 1126.34
+    },
+    {
+      "run_id": "k8s-1_seed-20261130T023754Z-bfbecc5d_deepseek-v4-1-flash-1017-cloud_4461b31",
+      "inject_s": 0.0,
+      "detect_s": 956.714,
+      "diagnosis_s": 21.911,
+      "remediation_s": 0.0,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 0.0,
+      "active_run_s": 23.092,
+      "total_s": 1126.34
+    },
+    {
+      "run_id": "k8s-cascade-1_4_deepseek-v4-1-flash-1017-cloud_4461b31-try-2",
+      "inject_s": 0.0,
+      "detect_s": 980.181,
+      "diagnosis_s": 12.442,
+      "remediation_s": 0.0,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 0.0,
+      "active_run_s": 13.86,
+      "total_s": 1126.34
+    }
+  ]
+}
