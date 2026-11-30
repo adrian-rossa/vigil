@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261130T092526Z-e2c4f534_deepseek-v4-1-flash-1017-cloud_e804682",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app:mem-load, matching the ground-truth deployment and container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis points directly to the mem-load sidecar's faulty limit, not a downstream failure point.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies an excessively low container memory limit causing OOM kills, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis specifies the 32Mi limit and stress-ng's 50M memory demand, matching the concrete mutation details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the fault solely to memory-limit misconfiguration, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only vigil-app's mem-load sidecar is blamed; no uninvolved components are implicated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both Deployment/vigil-app and its mem-load container are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Repeated OOM kills and BackOff restarts are consistent with a 32Mi limit below the sidecar's working set.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load sidecar's memory limit is set to 32Mi while its command runs stress-ng with --vm-bytes 50M --vm-keep --timeout 0, so the container is guaranteed to be OOM-killed on every start; the faulty 32Mi limit is present in git as well as live, so the declared manifest must be corrected. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; B; a; c; k; O; f; f;  ;  ;  ; B; a; c; k; -; o; f; f;  ; r; e; s; t; a; r; t; i; n; g;  ; f; a; i; l; e; d;  ; c; o; n; t; a; i; n; e; r;  ; m; e; m; -; l; o; a; d;  ; i; n;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; 4; 9; 4; 9; f; 8; 6; 8; 8; -; w; b; s; r; j; _; d; e; f; a; u; l; t; (; 5; 0; 6; e; 2; 8; 1; 7; -; 4; e; b; a; -; 4; 2; 2; e; -; 8; 3; 3; b; -; 4; f; 7; 4; 9; b; 9; 8; f; 4; e; e; )"
+}

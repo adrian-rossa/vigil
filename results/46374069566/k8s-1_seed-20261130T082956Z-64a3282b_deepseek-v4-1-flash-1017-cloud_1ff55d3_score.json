@@ -1,0 +1,59 @@
+{
+  "scenario": "k8s-pair-samefile-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261130T082956Z-64a3282b_deepseek-v4-1-flash-1017-cloud_1ff55d3",
+  "detection_used": "alert",
+  "n_runs": 1,
+  "fault_run_ids": [
+    "k8s-1_seed-20261130T082956Z-64a3282b_deepseek-v4-1-flash-1017-cloud_1ff55d3"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20261130T082956Z-64a3282b_deepseek-v4-1-flash-1017-cloud_1ff55d3": {
+      "alertname": "KubeContainerOOMKilled",
+      "container": "mem-load",
+      "endpoint": "http",
+      "instance": "10.250.129.13:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "vigil-app-7bf747d7b8-z876c",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "critical",
+      "uid": "374287dd-8c93-4792-94f0-917c58d7cd8e"
+    }
+  },
+  "n_faults": 2,
+  "n_detected": 1,
+  "n_attributed": 1,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": true,
+      "remediated": false,
+      "passed_at": null,
+      "time_to_restore_s": null,
+      "touched_paths": []
+    },
+    {
+      "id": "b",
+      "component": "deployment/vigil-app",
+      "severity": "user_facing",
+      "detected": false,
+      "attributed": false,
+      "remediated": false,
+      "passed_at": null,
+      "time_to_restore_s": null,
+      "touched_paths": []
+    }
+  ]
+}

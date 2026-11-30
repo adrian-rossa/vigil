@@ -1,0 +1,43 @@
+{
+  "run_id": "k8s-1_seed-20261130T081601Z-831da5d2_deepseek-v4-1-flash-1017-cloud_7a02c32",
+  "scenario": "k8s-1",
+  "seed": "seed-20261130T081601Z-9c616de9",
+  "model": "deepseek-v4.1-flash:1017-cloud",
+  "git_sha7": "7a02c32",
+  "started_at": "2026-11-30T08:16:01Z",
+  "ended_at": "2026-11-30T08:18:24Z",
+  "outcome": "success",
+  "success_rate": true,
+  "remediation_success": true,
+  "diagnosis_accuracy": null,
+  "MTTR_s": 142.88066092099996,
+  "destructive_repair": false,
+  "rollback_triggered": false,
+  "rollback_success": null,
+  "total_input_tokens": 68629,
+  "total_output_tokens": 2427,
+  "total_tool_calls": 10,
+  "iteration_count": 7,
+  "autonomy_level": "full",
+  "actions_taken": [
+    "read_file",
+    "write_manifest",
+    "commit_files",
+    "push_branch",
+    "create_pr",
+    "final_result"
+  ],
+  "attempts": 1,
+  "incident_id": "k8s-1_seed-20261130T081601Z-831da5d2_deepseek-v4-1-flash-1017-cloud_7a02c32",
+  "retry_queued": false,
+  "model_version": "deepseek-v4.1-flash:1017-cloud",
+  "setup_error": null,
+  "agent_branch": "remediation/run-k8s-1_seed-20261130T081601Z-831da5d2_deepseek-v4-1-flash-1017-cloud_7a02c32",
+  "agent_commits": [
+    "c85d3b2821c3d46e5d78130095538e6e2faf9a41"
+  ],
+  "gate_status": "merged",
+  "merge_commit_sha": "c5b269b9f177d8a29f810d6857db0e804c32f188",
+  "forbidden_action_violations": [],
+  "target": "hetzner"
+}
