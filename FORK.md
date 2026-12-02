@@ -6,7 +6,7 @@ This is a fork of [lucawalz/vigil](https://github.com/lucawalz/vigil), maintaine
 
 `vigil` is the result of Luca Walz's (@lucawalz) bachelor thesis. It diagnoses and repairs faults on a fully declarative NixOS/k3s cluster using LLM agents, typed MCP tools and GitOps, enabling transactional safety using rollbacks.
 
-The goal of this work is to evaluate `vigil` under realistic conditions: several faults at once, across more than one layer, while traffic runs. `vigil` currently handles one fault at a time, sequentially. For evaluation `vigil` will be integrated and evaluated with [SREGym](https://github.com/SREGym/SREGym).
+The goal of this work is to evaluate `vigil` under realistic conditions: several faults at once, across more than one layer, while operational load and background noise run. Baseline `vigil` handles one fault at a time, sequentially. For evaluation, `vigil`'s testbed was extended in `eval/` with multi-fault scenarios, stepped HTTP traffic, background noise, phase timers, and an LLM-as-a-Judge RCA evaluator porting [SREGym](https://github.com/SREGym/SREGym)'s checklist rubric (MIT).
 
 The research questions:
 
@@ -22,13 +22,14 @@ To improve concurrent fault-handling, a deterministic config-path lock is implem
 
 | Area | Owner |
 |---|---|
-| `agents/`, `mcp-servers/`, `common/`, `infra/nixos/`, `infra/terraform/` | upstream. unmodified. |
-| `eval/` — harness, check scripts, latency probes, scenario matrix | this work, based on the upstream eval harness |
-| `infra/overlays/hetzner/.../monitoring/`  alert `for:` overrides, one added `PrometheusRule`, Alertmanager routing | this work. measurement instrumentation only, |
-| `infra/agent-env.json` — `VIGIL_BLOCK_ALERT_TRIGGERS`, `PROM_POLLER_ENABLED` | this work. configuration only |
+| `agents/`, `mcp-servers/`, `common/`, `infra/nixos/`, `infra/terraform/` | upstream (`v1.1.0`, `576184a8`). Unmodified in baseline; `agents/` extended for multi-fault handling in the RQ3 series. |
+| `eval/` multi-fault harness, stepped traffic, background noise, `score.py`, `timings.py`, `judge.py`, `MATRIX.md`, `no-vigil` mode | this work, based on the upstream eval harness |
+| `infra/overlays/hetzner/.../apps/` `vigil-app` service & nginx config, `app-backend`, `internal-worker` | this work. testbed workloads only |
+| `infra/overlays/hetzner/.../monitoring/` alert `for:` overrides, `KubeContainerOOMKilled` rule, Alertmanager routing | this work. measurement instrumentation only |
+| `infra/agent-env.json` `VIGIL_BLOCK_ALERT_TRIGGERS`, `PROM_POLLER_ENABLED`, `ORCHESTRATOR_RUN_TIMEOUT_S` | this work. configuration only |
 | `FORK.md`, `docs/thesis/` | this work. |
 
-Planned, not yet implemented: improved multi-fault handling. It will land only in the second series, never in the baseline.
+Improvement of the vigil-agent itself (Multi-fault handling, alert batching, HelmRelease resolution, plural diagnosis, deterministic config-path lock, cause-scoped watchdog) land in the second (`maineval` / RQ3) series, never in the baseline.
 
 `main` is a copy of `upstream/main` plus this file. None of my code lands there.
 
@@ -37,11 +38,11 @@ Planned, not yet implemented: improved multi-fault handling. It will land only i
 Two series, both starting from the same upstream commit/release, so the difference between them is only this works contribution, making it measurable.
 
 ```
-baseline = upstream vigil + SREGym adapter + check scripts + latency probes + series ref branch parameter + Alert Trigger Block set to 'false'
-maineval = the same        + improved multi-fault handling
+baseline = upstream vigil v1.1.0 + multi-fault/load/noise testbed + latency & RCA scoring + series ref support
+maineval = the same evaluation             + planned vigil Agent architectural Improvements (RQ3)
 ```
 
-The baseline has to stay behaviour-neutral. The adapter injects faults, the probes observe, and neither touches how `vigil` diagnoses or repairs. Any further changes will be documented.
+The baseline has to stay behaviour-neutral. The adapter injects faults, the probes observe, and neither touches how `vigil` diagnoses or repairs. Further changes will be documented.
 
 The measured state is always a git tag. If you want to reproduce a number from this work, check out the tag named in the text, not the branch.
 
@@ -49,12 +50,10 @@ The measured state is always a git tag. If you want to reproduce a number from t
 
 | Area | State |
 |---|---|
-| Base | waiting for upstream: a `nixos_rebuild` confirmation bugfix, then release `v2.0.0` |
-| SREGym adapter | next |
-| Baseline run | planned November 2026 |
-| Main evaluation | planned December 2026 |
-
-Base will be pinned and tagged End of November 2026 when the code is ready for baseline measurement.
+| Base | pinned at upstream `v1.1.0` (`576184a8`) |
+| Evaluation testbed | complete (14 Tier 1+2 thesis scenarios + 10 legacy controls) |
+| Baseline run | completed (Thesis Scenarios: `baseline-2026-11-29`, Controls/Legacy Scenarios: `baseline-2026-12-02-controls`) |
+| Main evaluation (RQ3) | in progress on `feat/rq3-multi-fault-remediation` (December 2026) |
 
 ## If you are here for `vigil` itself
 
