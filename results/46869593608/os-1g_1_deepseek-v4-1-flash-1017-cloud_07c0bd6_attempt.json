@@ -1,0 +1,36 @@
+{
+  "scenario": "os-1g",
+  "seed": 1,
+  "primary_run_id": "os-1g_1_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+  "detection_used": "synthetic",
+  "inject_s": 4.558,
+  "n_runs": 12,
+  "run_ids": [
+    "k8s-1_seed-20261202T115007Z-76ad3b36_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-afc5589b_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-b801a728_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-ee66ab6b_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-63adc274_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-7188ced7_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-f2f25be2_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-6ea56c4b_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-12f9aa72_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-ff158b74_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "k8s-1_seed-20261202T115149Z-c7355c1d_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+    "os-1g_1_deepseek-v4-1-flash-1017-cloud_07c0bd6"
+  ],
+  "gaps_s": [
+    357.0,
+    2.0,
+    1.0,
+    1.0,
+    203.0,
+    62.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "injected_at": "2026-12-02T11:49:03Z"
+}

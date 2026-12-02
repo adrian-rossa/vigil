@@ -1,0 +1,27 @@
+{
+  "scenario": "os-1",
+  "seed": 1,
+  "primary_run_id": "os-1_1_deepseek-v4-1-flash-1017-cloud_595e4b6",
+  "detection_used": "synthetic",
+  "n_runs": 1,
+  "fault_run_ids": [
+    "os-1_1_deepseek-v4-1-flash-1017-cloud_595e4b6"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "os-1_1_deepseek-v4-1-flash-1017-cloud_595e4b6": {
+      "alertname": "KubeNodeNotReady",
+      "node": "vigil-worker-1"
+    }
+  },
+  "n_faults": 0,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": []
+}

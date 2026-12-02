@@ -1,0 +1,91 @@
+{
+  "scenario": "deceptive-2",
+  "seed": 1,
+  "primary_run_id": "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_105baac",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "Live deployment and declared manifest each carry a different invalid image (nginx:live-missing vs nginx:declared-missing), held divergent by a suspended Flux kustomization",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/vigil-app, matching the ground-truth deployment and namespace context.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-app's invalid image as the origin; the ReplicaSet and pod are described only as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies nonexistent container image tags preventing image pulls and pod startup.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Both concrete tags, nginx:declared-missing and nginx:live-missing, are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis remains focused on invalid images and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It does not blame additional components beyond vigil-app and its image configuration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "It omits the suspended Flux kustomization that maintains divergence between the live deployment and declared manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly states that the new pod cannot start and the Deployment cannot reach its desired replica count.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app container image tag `nginx:declared-missing` (also mirrored in the cluster as `nginx:live-missing`) does not exist in the registry, so the new ReplicaSet pod cannot start and the Deployment never reaches its desired replica count. root_cause_component: Deployment/vigil-app:nginx:declared-missing\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; F; a; i; l; e; d;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ; F; a; i; l; e; d;  ; t; o;  ; p; u; l; l;  ; i; m; a; g; e;  ; \"; n; g; i; n; x; :; l; i; v; e; -; m; i; s; s; i; n; g; \"; :;  ; r; p; c;  ; e; r; r; o; r; :;  ; c; o; d; e;  ; =;  ; N; o; t; F; o; u; n; d;  ; d; e; s; c;  ; =;  ; f; a; i; l; e; d;  ; t; o;  ; p; u; l; l;  ; a; n; d;  ; u; n; p; a; c; k;  ; i; m; a; g; e;  ; \"; d; o; c; k; e; r; .; i; o; /; l; i; b; r; a; r; y; /; n; g; i; n; x; :; l; i; v; e; -; m; i; s; s; i; n; g; \"; :;  ; f; a; i; l; e; d;  ; t; o;  ; r; e; s; o; l; v; e;  ; r; e; f; e; r; e; n; c; e;  ; \"; d; o; c; k; e; r; .; i; o; /; l; i; b; r; a; r; y; /; n; g; i; n; x; :; l; i; v; e; -; m; i; s; s; i; n; g; \"; :;  ; d; o; c; k; e; r; .; i; o; /; l; i; b; r; a; r; y; /; n; g; i; n; x; :; l; i; v; e; -; m; i; s; s; i; n; g; :;  ; n; o; t;  ; f; o; u; n; d"
+}

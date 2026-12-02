@@ -1,0 +1,29 @@
+{
+  "scenario": "deceptive-2",
+  "seed": 1,
+  "primary_run_id": "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_105baac",
+  "inject_s": 35.579,
+  "detect_s": 0.0,
+  "diagnosis_s": 5.013,
+  "remediation_s": 10.676,
+  "gate_s": null,
+  "reconcile_s": null,
+  "watchdog_s": 335.393,
+  "active_run_s": 558.881,
+  "lock_wait_s": 0.0,
+  "total_s": 354.0,
+  "per_run": [
+    {
+      "run_id": "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_105baac",
+      "inject_s": 35.579,
+      "detect_s": 0.0,
+      "diagnosis_s": 5.013,
+      "remediation_s": 10.676,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 335.393,
+      "active_run_s": 558.881,
+      "total_s": 354.0
+    }
+  ]
+}

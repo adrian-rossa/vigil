@@ -1,0 +1,13 @@
+{
+  "scenario": "deceptive-2",
+  "seed": 1,
+  "primary_run_id": "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_105baac",
+  "detection_used": "synthetic",
+  "inject_s": 35.579,
+  "n_runs": 1,
+  "run_ids": [
+    "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_105baac"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-12-02T11:35:55Z"
+}

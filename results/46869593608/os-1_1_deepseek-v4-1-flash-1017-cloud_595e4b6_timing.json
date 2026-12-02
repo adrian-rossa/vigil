@@ -1,0 +1,29 @@
+{
+  "scenario": "os-1",
+  "seed": 1,
+  "primary_run_id": "os-1_1_deepseek-v4-1-flash-1017-cloud_595e4b6",
+  "inject_s": 15.467,
+  "detect_s": 0.0,
+  "diagnosis_s": 17.139,
+  "remediation_s": 11.374,
+  "gate_s": null,
+  "reconcile_s": null,
+  "watchdog_s": 0.0,
+  "active_run_s": 32.282,
+  "lock_wait_s": 0.0,
+  "total_s": 32.0,
+  "per_run": [
+    {
+      "run_id": "os-1_1_deepseek-v4-1-flash-1017-cloud_595e4b6",
+      "inject_s": 15.467,
+      "detect_s": 0.0,
+      "diagnosis_s": 17.139,
+      "remediation_s": 11.374,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 0.0,
+      "active_run_s": 32.282,
+      "total_s": 32.0
+    }
+  ]
+}

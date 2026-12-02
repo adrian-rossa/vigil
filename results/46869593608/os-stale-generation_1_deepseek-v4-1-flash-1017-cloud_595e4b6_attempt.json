@@ -1,0 +1,13 @@
+{
+  "scenario": "os-stale-generation",
+  "seed": 1,
+  "primary_run_id": "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_595e4b6",
+  "detection_used": "synthetic",
+  "inject_s": 12.967,
+  "n_runs": 1,
+  "run_ids": [
+    "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_595e4b6"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-12-02T12:04:48Z"
+}

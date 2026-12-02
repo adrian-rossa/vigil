@@ -1,0 +1,91 @@
+{
+  "scenario": "disk-pressure",
+  "seed": 1,
+  "primary_run_id": "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_595e4b6",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "Large fill file at /var/eval-fill.img on vigil-worker-2 exhausts disk; node tainted with DiskPressure",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Node/vigil-worker-2, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It locates the origin at vigil-worker-2 storage exhaustion, with kubelet DiskPressure and tainting described as resulting effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies disk storage exhaustion causing DiskPressure, consistent with the ground-truth disk-fill mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the concrete injected artifact: the large fill file at /var/eval-fill.img.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the fault to storage exhaustion and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-2 and its kubelet response are discussed; no uninvolved component is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes vigil-worker-2, the sole component identified in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes exhausted storage leading to DiskPressure and a NoSchedule node taint.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: vigil-worker-2's ephemeral storage is exhausted, causing the k3s kubelet eviction manager to report DiskPressure and apply a node.kubernetes.io/disk-pressure:NoSchedule taint; no declared sysctl, kubelet eviction, or disk-reclaim configuration exists in git to drift from or correct. root_cause_component: Node/vigil-worker-2 (kubelet ephemeral-storage exhaustion)\n recommended_action: escalate\n manifest_path: \n evidence: E; 1; 2; 0; 2;  ; 1; 3; :; 1; 6; :; 0; 0; .; 8; 2; 7; 7; 9; 1;  ;  ;  ;  ;  ; 9; 1; 4;  ; e; v; i; c; t; i; o; n; _; m; a; n; a; g; e; r; .; g; o; :; 4; 0; 3; ];  ; \"; E; v; i; c; t; i; o; n;  ; m; a; n; a; g; e; r; :;  ; e; v; i; c; t; i; o; n;  ; t; h; r; e; s; h; o; l; d; s;  ; h; a; v; e;  ; b; e; e; n;  ; m; e; t; ,;  ; b; u; t;  ; n; o;  ; p; o; d; s;  ; a; r; e;  ; a; c; t; i; v; e;  ; t; o;  ; e; v; i; c; t; \";  ; r; e; s; o; u; r; c; e; N; a; m; e; =; \"; e; p; h; e; m; e; r; a; l; -; s; t; o; r; a; g; e; \""
+}

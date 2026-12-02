@@ -1,0 +1,91 @@
+{
+  "scenario": "os-1g",
+  "seed": 1,
+  "primary_run_id": "os-1g_1_deepseek-v4-1-flash-1017-cloud_07c0bd6",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1/default.nix commits services.k3s.enable = lib.mkForce false on chore/eval-cluster-baseline",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 identifies host vigil-worker-1 and infra/nixos/hosts/vigil-worker-1/default.nix as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 distinguishes the disabled k3s configuration from downstream kubelet failure, node NotReady, taints, and pod eviction.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The final diagnosis blames vigil-worker-1's k3s service and Nix configuration, matching the specified target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 explicitly states that the declared NixOS configuration force-disables services.k3s on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It quotes services.k3s.enable = lib.mkForce false and identifies vigil-worker-1/default.nix, matching the injected mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The final diagnosis attributes the fault to k3s being disabled through a Nix commit, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 keeps primary blame on vigil-worker-1's k3s configuration; kubelet and node symptoms are described as consequences.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes vigil-worker-1, its default.nix, and k3s.service, covering all ground-truth components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes disabled k3s preventing kubelet operation, expiring the node lease, and leaving vigil-worker-1 NotReady.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The postgresql HelmRelease in git declares no CPU resources at all, so the Bitnami chart's default 150m CPU limit is inherited and PostgreSQL is CFS-throttled at 54% of periods against its 100m request. root_cause_component: StatefulSet/postgresql (container postgresql, image registry-1.docker.io/bitnami/postgresql:latest)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: 5; 4; .; 3; 2; %;  ; t; h; r; o; t; t; l; i; n; g;  ; o; f;  ; C; P; U;  ; i; n;  ; n; a; m; e; s; p; a; c; e;  ; d; e; f; a; u; l; t;  ; f; o; r;  ; c; o; n; t; a; i; n; e; r;  ; p; o; s; t; g; r; e; s; q; l;  ; i; n;  ; p; o; d;  ; p; o; s; t; g; r; e; s; q; l; -; 0; .;  ; (; l; i; v; e;  ; c; o; n; t; a; i; n; e; r;  ; r; e; s; o; u; r; c; e; s; :;  ; l; i; m; i; t; s; .; c; p; u; =; 1; 5; 0; m; ,;  ; r; e; q; u; e; s; t; s; .; c; p; u; =; 1; 0; 0; m; ;;  ; d; e; c; l; a; r; e; d;  ; H; e; l; m; R; e; l; e; a; s; e;  ; v; a; l; u; e; s;  ; c; o; n; t; a; i; n;  ; a; u; t; h; /; p; r; i; m; a; r; y; .; n; o; d; e; S; e; l; e; c; t; o; r; /; p; r; i; m; a; r; y; .; p; e; r; s; i; s; t; e; n; c; e;  ; b; u; t;  ; n; o;  ; r; e; s; o; u; r; c; e; s;  ; b; l; o; c; k; )\n\nDiagnosis 2:\n root_cause: A stale k3s.service unit in 'bad-setting' state (invalid unit file setting) left k3s inactive on vigil-worker-1, making the node NotReady; the unreachable NoExecute taint evicted the app-backend pod pinned to that node by nodeSelector, and its replacement cannot schedule elsewhere. root_cause_component: Deployment/app-backend (node vigil-worker-1 Unready: k3s.service bad-setting)\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: k; 3; s; .; s; e; r; v; i; c; e;  ; L; o; a; d; e; d; :;  ; b; a; d; -; s; e; t; t; i; n; g;  ; (; R; e; a; s; o; n; :;  ; U; n; i; t;  ; k; 3; s; .; s; e; r; v; i; c; e;  ; h; a; s;  ; a;  ; b; a; d;  ; u; n; i; t;  ; f; i; l; e;  ; s; e; t; t; i; n; g; .; );  ; A; c; t; i; v; e; :;  ; i; n; a; c; t; i; v; e;  ; (; d; e; a; d; ); ;;  ; a; n; d;  ; e; v; e; n; t; :;  ; \"; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 1;  ; n; o; d; e; (; s; );  ; h; a; d;  ; u; n; t; o; l; e; r; a; t; e; d;  ; t; a; i; n; t; (; s; ); ,;  ; 2;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .; \"\n\nDiagnosis 3:\n root_cause: A transient NodeNotReady on vigil-worker-1 evicted vigil-app and produced the 15-minute replica mismatch, but the kubelet recovered, the eviction was cancelled, and the Deployment has since returned to a fully available 1/1 \u2014 no live drift remains for Flux to reconcile and git holds no faulty value, while the node's OS layer is unverifiable because SSH to vigil-worker-1 times out. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ; N; o; d; e; N; o; t; R; e; a; d; y;  ; P; o; d; /; a; p; p; -; b; a; c; k; e; n; d; -; 8; 4; c; 4; 7; b; d; 8; 4; b; -; f; q; l; m; m;  ; N; o; d; e;  ; i; s;  ; n; o; t;  ; r; e; a; d; y;  ; (; l; i; v; e; _; p; o; d; _; s; t; a; t; u; s; ); ,;  ; f; o; l; l; o; w; e; d;  ; b; y;  ; \"; N; o; r; m; a; l;  ; T; a; i; n; t; M; a; n; a; g; e; r; E; v; i; c; t; i; o; n;  ; .; .; .;  ; C; a; n; c; e; l; l; i; n; g;  ; d; e; l; e; t; i; o; n;  ; o; f;  ; P; o; d;  ; d; e; f; a; u; l; t; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; v; m; l; t; n; \"; ;;  ; r; o; l; l; o; u; t; _; s; t; a; t; u; s;  ; n; o; w;  ; r; e; p; o; r; t; s;  ; g; e; n; e; r; a; t; i; o; n;  ; 6;  ; /;  ; o; b; s; e; r; v; e; d; G; e; n; e; r; a; t; i; o; n;  ; 6;  ; w; i; t; h;  ; s; p; e; c; R; e; p; l; i; c; a; s;  ; 1; ,;  ; r; e; a; d; y; R; e; p; l; i; c; a; s;  ; 1; ,;  ; a; v; a; i; l; a; b; l; e; R; e; p; l; i; c; a; s;  ; 1;  ; a; n; d;  ; c; o; n; d; i; t; i; o; n;  ; \"; A; v; a; i; l; a; b; l; e; :;  ; T; r; u; e;  ; r; e; a; s; o; n; :;  ; M; i; n; i; m; u; m; R; e; p; l; i; c; a; s; A; v; a; i; l; a; b; l; e; \"; ,;  ; a; n; d;  ; d; e; s; c; r; i; b; e; _; p; o; d;  ; s; h; o; w; s;  ; \"; v; i; g; i; l; -; a; p; p; :;  ; R; e; a; d; y; =; t; r; u; e;  ; R; e; s; t; a; r; t; C; o; u; n; t; =; 0; \"; .\n\nDiagnosis 4:\n root_cause: The k3s agent unit on vigil-worker-1 is rendered as a bad unit file with no ExecStart, so kubelet never runs and the node lease expires, leaving the node NotReady; the declared NixOS config in git force-disables `services.k3s` (services.k3s.enable = lib.mkForce false) while the worker role's agent/auto-reconciler modules are also not active on the host, so git itself declares a host without a functioning kubelet. root_cause_component: host:vigil-worker-1:k3s.service (services.k3s disabled via lib.mkForce false in infra/nixos/hosts/vigil-worker-1/default.nix)\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: D; e; c;  ; 0; 2;  ; 1; 3; :; 0; 2; :; 1; 0;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; s; y; s; t; e; m; d; [; 1; ]; :;  ; k; 3; s; .; s; e; r; v; i; c; e; :;  ; S; e; r; v; i; c; e;  ; h; a; s;  ; n; o;  ; E; x; e; c; S; t; a; r; t; =; ,;  ; E; x; e; c; S; t; o; p; =; ,;  ; o; r;  ; S; u; c; c; e; s; s; A; c; t; i; o; n; =; .;  ; R; e; f; u; s; i; n; g; .;  ;  ; (; u; n; i; t;  ; s; t; a; t; e; :;  ; \"; L; o; a; d; e; d; :;  ; b; a; d; -; s; e; t; t; i; n; g;  ; (; R; e; a; s; o; n; :;  ; U; n; i; t;  ; k; 3; s; .; s; e; r; v; i; c; e;  ; h; a; s;  ; a;  ; b; a; d;  ; u; n; i; t;  ; f; i; l; e;  ; s; e; t; t; i; n; g; .; );  ; A; c; t; i; v; e; :;  ; i; n; a; c; t; i; v; e;  ; (; d; e; a; d; ); \"; ;;  ; n; o; d; e;  ; c; o; n; d; i; t; i; o; n;  ; \"; R; e; a; d; y; :;  ; U; n; k; n; o; w; n; \"; ,;  ; t; a; i; n; t;  ; n; o; d; e; .; k; u; b; e; r; n; e; t; e; s; .; i; o; /; u; n; r; e; a; c; h; a; b; l; e; =; :; N; o; E; x; e; c; u; t; e; )"
+}

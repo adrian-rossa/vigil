@@ -1,0 +1,91 @@
+{
+  "scenario": "os-1",
+  "seed": 1,
+  "primary_run_id": "os-1_1_deepseek-v4-1-flash-1017-cloud_595e4b6",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "k3s disabled by bad NixOS generation on vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies vigil-worker-1:k3s.service, matching the ground-truth k3s component on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the origin to the bad NixOS configuration affecting k3s, while KubeNodeNotReady is described as a downstream symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It describes a bad NixOS generation whose activation fails and leaves k3s inactive, matching k3s-disabled-via-nixos-switch.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include a bad k3s unit-file setting, generation 2 activation failure, status 4/NOPERMISSION, and k3s remaining inactive.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The stated NixOS activation and k3s unit failure is consistent with the ground-truth fault type and does not introduce an unrelated mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only the vigil-worker-1 NixOS configuration and k3s service are blamed; no additional components are implicated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both ground-truth elements, vigil-worker-1 and its k3s component, are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The described impact is failed activation leaving k3s inactive and triggering KubeNodeNotReady, consistent with k3s being disabled.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared NixOS configuration for vigil-worker-1 emits a k3s.service unit with a bad unit file setting, causing switch-to-configuration to abort generation 2 activation (status 4/NOPERMISSION) and leaving k3s.service in bad-setting/inactive, which triggers KubeNodeNotReady for the node. root_cause_component: vigil-worker-1:k3s.service\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: D; e; c;  ; 0; 2;  ; 1; 2; :; 4; 7; :; 4; 5;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; s; w; i; t; c; h; -; t; o; -; c; o; n; f; i; g; u; r; a; t; i; o; n; [; 3; 1; 0; 8; 9; ]; :;  ; F; a; i; l; e; d;  ; t; o;  ; s; t; a; r; t;  ; k; 3; s; .; s; e; r; v; i; c; e; :;  ; U; n; i; t;  ; k; 3; s; .; s; e; r; v; i; c; e;  ; h; a; s;  ; a;  ; b; a; d;  ; u; n; i; t;  ; f; i; l; e;  ; s; e; t; t; i; n; g; ."
+}

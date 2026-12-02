@@ -1,0 +1,13 @@
+{
+  "scenario": "disk-pressure",
+  "seed": 1,
+  "primary_run_id": "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_595e4b6",
+  "detection_used": "synthetic",
+  "inject_s": 0.227,
+  "n_runs": 1,
+  "run_ids": [
+    "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_595e4b6"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-12-02T12:13:18Z"
+}
