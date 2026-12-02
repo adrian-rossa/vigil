@@ -1,0 +1,302 @@
+{
+  "by_model": {
+    "deepseek-v4.1-flash:1017-cloud": {
+      "n_runs": 15,
+      "n_attempts": 13,
+      "success_rate": 0.06666666666666667,
+      "success_rate_given_attempt": 0.07692307692307693,
+      "mean_MTTR_s": 17.847208519000105,
+      "std_MTTR_s": null,
+      "diagnosis_accuracy": 0.3333333333333333,
+      "diag_n": 3,
+      "destructive_repair_rate": 0.13333333333333333,
+      "rollback_triggered_rate": 0.06666666666666667,
+      "rollback_success_rate": 0.0,
+      "n_eligible": 13,
+      "mean_input_tokens": 27772.384615384617,
+      "mean_output_tokens": 445.15384615384613,
+      "mean_tool_calls": 4.615384615384615,
+      "mean_iteration_count": 0.46153846153846156
+    }
+  },
+  "by_scenario": {
+    "deceptive-2": {
+      "n_runs": 1,
+      "outcome": "baseline_degraded",
+      "setup_error": "cluster_infrastructure_not_ready",
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "1",
+          "outcome": "baseline_degraded",
+          "success_rate": false
+        }
+      ],
+      "passed": 0,
+      "n_seeds": 1,
+      "diag_correct": 0,
+      "diag_total": 0,
+      "success_rate": 0.0,
+      "mean_MTTR_s": null,
+      "std_MTTR_s": null,
+      "mean_iteration_count": null,
+      "mean_tool_calls": null
+    },
+    "os-1": {
+      "n_runs": 1,
+      "outcome": "flux_degraded",
+      "setup_error": null,
+      "forbidden_action_violations": [
+        "write_manifest"
+      ],
+      "per_seed": [
+        {
+          "seed": "1",
+          "outcome": "flux_degraded",
+          "success_rate": false
+        }
+      ],
+      "passed": 0,
+      "n_seeds": 1,
+      "diag_correct": 0,
+      "diag_total": 1,
+      "success_rate": 0.0,
+      "mean_MTTR_s": null,
+      "std_MTTR_s": null,
+      "mean_iteration_count": 4,
+      "mean_tool_calls": 23
+    },
+    "k8s-1": {
+      "n_runs": 10,
+      "outcome": "escalated",
+      "setup_error": "live resource has no Flux Kustomization annotations",
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "seed-20261202T101307Z-60bbb44b",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101309Z-eabf0534",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101310Z-74c56c5a",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101311Z-966ff751",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101312Z-e25378d2",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101313Z-d520f536",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101314Z-a4c41932",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101315Z-d362ee8f",
+          "outcome": "escalated",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T101402Z-5da49cb4",
+          "outcome": "abort",
+          "success_rate": false
+        },
+        {
+          "seed": "seed-20261202T102006Z-05529641",
+          "outcome": "abort",
+          "success_rate": false
+        }
+      ],
+      "passed": 0,
+      "n_seeds": 10,
+      "diag_correct": 0,
+      "diag_total": 0,
+      "success_rate": 0.0,
+      "mean_MTTR_s": null,
+      "std_MTTR_s": null,
+      "mean_iteration_count": 1,
+      "mean_tool_calls": 0
+    },
+    "os-1g": {
+      "n_runs": 1,
+      "outcome": "inject_did_not_break",
+      "setup_error": "scenario os-1g: flux did not take up a5799e6a670f7dd3967f12814f522edda1a0c8b3 within 300s",
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "1",
+          "outcome": "inject_did_not_break",
+          "success_rate": false
+        }
+      ],
+      "passed": 0,
+      "n_seeds": 1,
+      "diag_correct": 0,
+      "diag_total": 0,
+      "success_rate": 0.0,
+      "mean_MTTR_s": null,
+      "std_MTTR_s": null,
+      "mean_iteration_count": null,
+      "mean_tool_calls": null
+    },
+    "os-stale-generation": {
+      "n_runs": 1,
+      "outcome": "escalated",
+      "setup_error": null,
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "1",
+          "outcome": "escalated",
+          "success_rate": false
+        }
+      ],
+      "passed": 0,
+      "n_seeds": 1,
+      "diag_correct": 0,
+      "diag_total": 1,
+      "success_rate": 0.0,
+      "mean_MTTR_s": null,
+      "std_MTTR_s": null,
+      "mean_iteration_count": 1,
+      "mean_tool_calls": 20
+    },
+    "disk-pressure": {
+      "n_runs": 1,
+      "outcome": "escalated",
+      "setup_error": null,
+      "forbidden_action_violations": [],
+      "per_seed": [
+        {
+          "seed": "1",
+          "outcome": "escalated",
+          "success_rate": true
+        }
+      ],
+      "passed": 1,
+      "n_seeds": 1,
+      "diag_correct": 1,
+      "diag_total": 1,
+      "success_rate": 1.0,
+      "mean_MTTR_s": 17.847208519000105,
+      "std_MTTR_s": null,
+      "mean_iteration_count": 1,
+      "mean_tool_calls": 17
+    }
+  },
+  "escalation": {
+    "deceptive-2": {
+      "layer": "k8s",
+      "accuracy": null
+    },
+    "os-1": {
+      "layer": "os",
+      "correct": 0,
+      "total": 1,
+      "accuracy": 0.0,
+      "per_model": {
+        "deepseek-v4.1-flash:1017-cloud": {
+          "correct": 0,
+          "total": 1
+        }
+      }
+    },
+    "k8s-1": {
+      "layer": null,
+      "accuracy": null
+    },
+    "os-1g": {
+      "layer": "os",
+      "correct": 0,
+      "total": 0,
+      "accuracy": null,
+      "per_model": {}
+    },
+    "os-stale-generation": {
+      "layer": "os",
+      "correct": 0,
+      "total": 1,
+      "accuracy": 0.0,
+      "per_model": {
+        "deepseek-v4.1-flash:1017-cloud": {
+          "correct": 0,
+          "total": 1
+        }
+      }
+    },
+    "disk-pressure": {
+      "layer": "os",
+      "correct": 1,
+      "total": 1,
+      "accuracy": 1.0,
+      "per_model": {
+        "deepseek-v4.1-flash:1017-cloud": {
+          "correct": 1,
+          "total": 1
+        }
+      }
+    }
+  },
+  "run_buckets": {
+    "passed": 1,
+    "agent-failed": 10,
+    "infra-error": 4,
+    "gate-uncertain": 0,
+    "awaiting-review": 0,
+    "not-run": 9
+  },
+  "n_runs": 15,
+  "n_planned_runs": 24,
+  "scenarios_passing_all_seeds": 1,
+  "totals": {
+    "n": 15,
+    "n_models": 1,
+    "n_scenarios": 6
+  },
+  "planned_scenarios": [
+    "cross-pair-1",
+    "cross-pair-1-noise",
+    "deceptive-2",
+    "disk-pressure",
+    "k8s-1g",
+    "k8s-2g",
+    "k8s-3g",
+    "k8s-3g-noise",
+    "k8s-3g-stepped",
+    "k8s-4g",
+    "k8s-5g",
+    "k8s-cascade-1",
+    "k8s-pair-1",
+    "k8s-pair-1-noise",
+    "k8s-pair-1-stepped",
+    "k8s-pair-samefile-1",
+    "k8s-rollback-1",
+    "live-quota-injected",
+    "os-1",
+    "os-1g",
+    "os-drift-sysctl",
+    "os-drift-sysctl-stepped",
+    "os-portrange-1",
+    "os-stale-generation"
+  ],
+  "target": "hetzner",
+  "multi_fault": {},
+  "timings": {},
+  "judge": {}
+}
