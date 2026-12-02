@@ -86,8 +86,7 @@ assume Ubuntu paths.
 - Neutral: fault ideas, grading design and the noise schedule still come from SREGym, and are
   cited as such
 
-**Validation Status:** Not started. The K3s-incompatibility claim rests on reading
-`inject_remote_os.py`; it has not been attempted against the cluster.
+**Validation Status:** Confirmed. All Phase 5 baseline and control runs executed natively in `eval/` with SREGym contributing only the RCA rubric (`rca_checklists.yaml`) and noise schedule.
 
 ### Confirmation
 

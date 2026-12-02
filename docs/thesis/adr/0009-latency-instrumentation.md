@@ -139,9 +139,7 @@ is not saved.
 - Neutral: `phases.jsonl` must be collected from the agent host alongside the run records; the
   campaign workflow already rsyncs run files
 
-**Validation Status:** Partially confirmed. The ledger's dual-clock behaviour and the `_phase(...)`
-wrappers are verified by reading the code, as is the fixed-epoch `startsAt`. The `reconcile`
-derivation is a design not yet exercised against a live Kustomization.
+**Validation Status:** Confirmed. `eval/src/eval/timings.py` derives `inject_s`, `detect_s`, `diagnosis_s`, `remediation_s`, `gate_s`, `reconcile_s`, `watchdog_s`, `active_run_s`, `lock_wait_s`, and `total_s` from `*_trace.jsonl` and git. `gate_s` and `reconcile_s` remain `null` (rendered `Unmeasured`) when no PR merges.
 
 ### Confirmation
 

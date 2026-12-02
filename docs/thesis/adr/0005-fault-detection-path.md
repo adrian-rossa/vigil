@@ -103,8 +103,7 @@ It must be the real post time (ADR-0006).
   **one** notification, so a multi-fault scenario must not pair them unless that is the point
 - Neutral: rules live in `infra/`, so they are Flux-managed and survive campaigns
 
-**Validation Status:** Not started. No rule exists; the six above are a design, and none has been
-verified to fire. The fixed-epoch `startsAt` is verified by reading `_build_fault_event`.
+**Validation Status:** Confirmed. `KubeContainerOOMKilled` (`PrometheusRule`), `customRules` (`for: 1m`), `group_by: ['...']`, `send_resolved: false`, `repeat_interval: 12h`, and `PROM_POLLER_ENABLED=false` are deployed and verified. OS faults trigger via `KubePodNotReady` with synthetic fallback.
 
 ### Confirmation
 

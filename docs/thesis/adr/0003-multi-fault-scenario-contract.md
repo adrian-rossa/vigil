@@ -39,7 +39,7 @@ its symptom, which is unanswerable without knowing which was which.
 
 ## Decision Outcome
 
-**#2 and #5.**
+**#2 and #5** (implemented as reusable Python handlers in `eval/src/eval/faults.py`, keeping shell `inject.sh`/`reset.sh` for legacy controls).
 
 ### Schema: an additive, optional `faults:` list
 
@@ -138,9 +138,7 @@ The existing `k8s-1g` already works this way — 20 lines of `sed -i` driven by
   before the fix and passes after it
 - Neutral: `inject_params` becomes a small DSL whose keys need documenting
 
-**Validation Status:** Partially confirmed. `k8s-1g` demonstrates the data-driven pattern. The
-`faults:` list is not yet in `ScenarioDefinition`, so backward compatibility is argued from
-pydantic's defaults rather than measured. No probe has been written.
+**Validation Status:** Confirmed. Both `faults:` multi-fault scenarios and legacy single-fault scenarios run via `eval/src/eval/faults.py` and `eval/src/eval/score.py` with `health_probe` polling.
 
 ### Confirmation
 

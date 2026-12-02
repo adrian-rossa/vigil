@@ -186,10 +186,7 @@ change, so this scenario belongs in the baseline set precisely as the reference 
 - Neutral: `astronomy-shop` is now required by two of the three, which couples the OS scenarios to
   ADR-0004
 
-**Validation Status:** Read, not run. The three mechanisms were read in their source
-(`_patch_sysctl` with `BAD_RANGE = "32000 32003"`; `conntrack_max_cap = 262144` with
-`inject_ratio_threshold = 0.98`; `_description` and `inject_disk_pressure`). The noise constants are
-read from `generators/noise/manager.py`. Nothing has been attempted on K3s or NixOS.
+**Validation Status:** Confirmed for `NoiseRunner` (`pod_delete` + `cpu_stress`), `ip_local_port_range` (`os-portrange-1`), `bridge-nf-call-iptables` (`os-drift-sysctl`, `cross-pair-1`), and `internal-worker` (swapped in for Helm-managed Grafana). `os-eviction-1` (`kubelet` eviction) was deferred to Tier 3.
 
 ### Confirmation
 

@@ -49,7 +49,9 @@ governs, but the inconsistency is worth recording so a reviewer does not read it
 
 ## Decision Outcome
 
-**#4**, with `vigil-app` kept as the control and Podinfo used only as a two-hour Flux smoke test.
+**#4 (design choice), narrowed to #1 (`vigil-app` + `app-backend` + `internal-worker`) for Phase 5.**
+
+**Scope update (2026-11):** `astronomy-shop` and Podinfo were deferred to protect the Dec 24 code freeze. `vigil-app` (with `Service/vigil-app` and `/healthz` proxying to `app-backend`) plus `internal-worker` (`monitoring` namespace, plain Kustomize Deployment replacing Helm-managed Grafana for internal facing service) carry all 14 Tier 1+2 scenarios.
 
 ### Why `astronomy-shop` from upstream
 
@@ -102,8 +104,7 @@ deploying; if it does not fit, add a third worker (~5 €/month) or disable `llm
   needing a git-shaped injector and an alert rule
 - Neutral: the DeathStarBench licence discrepancy must be noted in the thesis, not resolved
 
-**Validation Status:** Not started. Neither app has been deployed to this cluster, and the `cpx22`
-capacity question is open.
+**Validation Status:** Confirmed for `vigil-app`, `app-backend`, and `internal-worker` in Phase 5. `astronomy-shop` and Podinfo remain deferred.
 
 ### Confirmation
 

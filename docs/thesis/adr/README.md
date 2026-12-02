@@ -13,15 +13,15 @@ and have not yet been exercised against the cluster.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-measurement-base-and-ref-selection.md) | Measurement base is upstream `v2.0.0`; measured state is a `series_ref` input plus an annotated tag | Partially confirmed |
-| [0002](0002-testbed-runtime-ownership.md) | vigil's harness owns the runtime; SREGym contributes knowledge only | Not started |
-| [0003](0003-multi-fault-scenario-contract.md) | Additive `faults:` list, one generic `inject.sh`, plus per-fault `health_probe` and `severity` | Partially confirmed |
-| [0004](0004-application-under-test.md) | `astronomy-shop` from upstream; `vigil-app` as control; Podinfo as Flux smoke test | Not started |
-| [0005](0005-fault-detection-path.md) | Real `PrometheusRule`s primary, synthetic payload as a recorded fallback, poller off | Not started |
-| [0006](0006-traffic-and-grading.md) | Locust for realism plus stepped rate for precision; probes for state, rules for mechanics, the pinned judge for semantics | Not started |
-| [0007](0007-noise-and-fault-selection.md) | Noise as an on/off factor on SREGym's schedule, without Chaos Mesh; port three OS faults, one of which is cleaner on NixOS | Not started |
-| [0008](0008-zero-change-baseline.md) | One output-only `RunRecord` patch; teardown by branch reset; characterise the baseline by observation, not from code | Not started |
-| [0009](0009-latency-instrumentation.md) | Derive timings in `eval/`; add no timers to vigil; `gate` and `reconcile` are mandatory | Partially confirmed |
+| [0001](0001-measurement-base-and-ref-selection.md) | Base is upstream `v1.1.0` (`576184a8`); measured state is `series_ref` + annotated tag (`baseline-2026-11-29`) | Confirmed |
+| [0002](0002-testbed-runtime-ownership.md) | `vigil`'s harness owns the runtime; SREGym contributes rubric/fault patterns only | Confirmed |
+| [0003](0003-multi-fault-scenario-contract.md) | Additive `faults:` list, reusable `faults.py` injector, per-fault `health_probe` and `severity` | Confirmed |
+| [0004](0004-application-under-test.md) | `vigil-app` + `app-backend` + `internal-worker` (`astronomy-shop` deferred) | Confirmed |
+| [0005](0005-fault-detection-path.md) | Real `PrometheusRule`s (`for: 1m`, `group_by: ['...']`), synthetic fallback, poller off | Confirmed |
+| [0006](0006-traffic-and-grading.md) | Stepped traffic on `vigil-app` (Locust deferred); probes for state, rules for mechanics, pinned judge (`kimi-k3.1-pro:cloud`) for semantics | Confirmed (κ pending) |
+| [0007](0007-noise-and-fault-selection.md) | Noise factor (`pod_delete` + `cpu_stress`) on SREGym schedule without Chaos Mesh; 2 OS sysctl faults + `internal-worker` | Confirmed |
+| [0008](0008-zero-change-baseline.md) | Zero-change `vigil` baseline (trace-derived RCA, no `RunRecord` patch); teardown by branch reset + orchestrator stop/start | Confirmed |
+| [0009](0009-latency-instrumentation.md) | Derive all timings in `eval/timings.py` from `*_trace.jsonl` and git; `gate_s`/`reconcile_s` null when no PR merges | Confirmed |
 
 ## How the decisions depend on each other
 

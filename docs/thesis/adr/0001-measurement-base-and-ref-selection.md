@@ -35,7 +35,7 @@ keep `main` as a clean mirror of upstream and run campaigns from a separate seri
 **#3**, because it is the only option that both contains the architecture under study and yields a
 citable, immutable reference.
 
-The base is upstream release tag `v2.0.0`, used once it is published. A fork-only workflow input
+The base is upstream `v1.1.0` (`576184a8`), selected instead of waiting for an unpinned `v2.0.0`. A fork-only workflow input
 `series_ref` selects which commit a campaign measures. It defaults to `main`, so upstream
 behaviour is unchanged. The change stays inside `eval/`: campaign cells branch from
 `commits/<series_ref>`, and the reset script resolves `<series_ref>` to a remote branch, tag or
@@ -54,8 +54,7 @@ the branch moves.
 - Neutral: `series_ref` is a fork-only fix for an upstream gap
 - Neutral: the base waits on an upstream release date
 
-**Validation Status:** Partially confirmed. Verified on 2026-11-06 with a campaign run whose
-`series_ref` pointed at a throwaway branch.
+**Validation Status:** Confirmed. Verified in the Phase 5 baseline campaign (`baseline-2026-11-29` for thesis, `baseline-2026-12-02-controls` for controls/legacy scenarios).
 
 ### Confirmation
 

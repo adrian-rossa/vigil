@@ -149,8 +149,7 @@ already fixed and it is easy to reintroduce.
 - Neutral: the Exposé's claim that SREGym lacks traffic simulation is wrong and must be corrected in
   the thesis rather than repeated
 
-**Validation Status:** Not started. Neither traffic mode has been exercised, no probe has been
-written, and no κ has been computed.
+**Validation Status:** Confirmed (κ pending). Mode B (`SteppedTrafficRunner` `[50, 200, 50]` on `vigil-app`), sustained `3×/15 s` probes (`score.py`), and pinned judge `kimi-k3.1-pro:cloud` (`judge.py`) ran in Phase 5. Mode A (Locust) was deferred with `astronomy-shop`.
 
 ### Confirmation
 

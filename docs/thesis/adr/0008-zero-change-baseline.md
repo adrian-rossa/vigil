@@ -198,10 +198,7 @@ destroys its own evidence, and the overwrite is indistinguishable from a dropped
   behaviour under alert bursts
 - Neutral: if upstream adds these fields, drop the patch and switch the adapter over
 
-**Validation Status:** Not started. Neither the fields nor the reset step exist, and the two-fault
-run has not been executed. The quote "sequential single-fault processing" comes from the Exposé. The
-reading of `_RUN_LOCK` as a queue is verified by reading `main.py` and `agent.py`, and has not been
-observed live.
+**Validation Status:** Confirmed. Zero `RunRecord` patch was needed (`judge.py` and `timings.py` read `*_trace.jsonl` directly), `between-scenarios.sh` stops/starts `vigil-orchestrator` around resets, `--no-vigil` confirmed `0.00` self-healing. Baseline Test Run directly observed `_RUN_LOCK` serialization and single-cause blindness.
 
 ### Confirmation
 
