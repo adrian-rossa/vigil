@@ -312,6 +312,8 @@ def _build_user_message(
         f"  live_pod_status:\n"
         f"{fence(context.live_pod_status, 'live_pod_status', nonce)}\n"
         f"  live_services:\n{fence(context.live_services, 'live_services', nonce)}\n"
+        f"  topology_summary:\n"
+        f"{fence(context.topology_summary, 'topology_summary', nonce)}\n"
         f"{admission_block}"
     )
 
