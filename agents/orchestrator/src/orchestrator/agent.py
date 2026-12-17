@@ -33,6 +33,7 @@ from common.provider import build_model
 from common.toolset_guards import CircuitBreakerTripped
 from diagnosis.agent import DIAGNOSIS_REQUEST_LIMIT, run_diagnosis
 from diagnosis.context import (
+    DiagnosisContext,
     ManifestPathUnresolvable,
     ResourceKindUnresolvable,
     build_diagnosis_context,

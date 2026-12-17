@@ -342,6 +342,8 @@ def test_diagnosis_context_required_fields() -> None:
         "live_pod_status",
         "live_admission_objects",
         "live_services",
+        "topology_summary",
+        "topology",
     }
     assert fields["source_branch"].type in (str, "str")
     assert fields["manifest_path"].type in ("str | None", "Optional[str]")
@@ -350,6 +352,7 @@ def test_diagnosis_context_required_fields() -> None:
     assert fields["diff"].type in (str, "str")
     assert fields["live_pod_status"].type in (str, "str")
     assert fields["live_services"].type in (str, "str")
+    assert fields["topology_summary"].type in (str, "str")
 
 
 def test_compute_diff_unified_format() -> None:

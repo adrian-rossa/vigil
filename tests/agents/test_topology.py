@@ -274,3 +274,61 @@ async def test_build_cluster_topology_degrades_gracefully_and_respects_cap() -> 
     capped = format_topology_summary(snap, max_chars=120)
     assert len(capped) <= 120
     assert capped.endswith("...(truncated)")
+
+
+async def test_declared_sysctl_value_preserves_multi_token_range() -> None:
+    from diagnosis.context import declared_sysctl_value
+
+    nix = 'boot.kernel.sysctl = { "net.ipv4.ip_local_port_range" = "32768 60999"; };'
+    assert declared_sysctl_value(nix, "net.ipv4.ip_local_port_range") == "32768 60999"
+
+
+def test_sysctl_recovery_expected_falls_back_to_topology_for_k8s_alert() -> None:
+    from diagnosis.context import DiagnosisContext
+    from diagnosis.models import DiagnosisReport
+    from diagnosis.topology import ClusterTopologySnapshot, SysctlDriftItem
+    from orchestrator.agent import _sysctl_recovery_expected
+
+    drift = SysctlDriftItem(
+        host="vigil-worker-1",
+        key="net.ipv4.ip_local_port_range",
+        declared="32768 60999",
+        live="32000 32003",
+        source_file="infra/nixos/modules/k3s/agent.nix",
+    )
+    snap = ClusterTopologySnapshot(
+        namespace="default",
+        pods=(),
+        services=(),
+        nodes=("vigil-worker-1",),
+        sysctl_drifts=(drift,),
+    )
+    ctx = DiagnosisContext(
+        source_branch="main",
+        manifest_path="apps/vigil-app.yaml",
+        live_yaml="kind: Deployment\n",
+        declared_yaml="kind: Deployment\n",
+        diff="",
+        topology=snap,
+    )
+    report = DiagnosisReport(
+        root_cause="ephemeral port range narrowed on vigil-worker-1",
+        root_cause_component="vigil-worker-1",
+        severity="high",
+        affected_resources=["Deployment/vigil-app (default)", "Node/vigil-worker-1"],
+        evidence="DRIFT vigil-worker-1 net.ipv4.ip_local_port_range",
+        drift_classification="live_only_drift",
+        recommended_action="nixos_rebuild",
+        discovered_sysctl_key="net.ipv4.ip_local_port_range",
+        confidence=0.9,
+    )
+    assert _sysctl_recovery_expected(report, ctx) == "32768 60999"
+
+
+def test_watchdog_parse_sysctl_normalizes_tabs() -> None:
+    from watchdog.agent import _parse_sysctl_value
+
+    assert (
+        _parse_sysctl_value("net.ipv4.ip_local_port_range = 32768\t60999\n")
+        == "32768 60999"
+    )

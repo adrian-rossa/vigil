@@ -237,13 +237,16 @@ patch_body / target_host rules:
   For flux_reconcile, git_commit_k8s, and escalate, target_host may be null.
 
 Cross-layer topology rule:
-- Use `topology_summary` to map Pods -> Nodes, Services -> Endpoints, and `OS Sysctl Drift`.
-- Weigh both layers against logs, events, and `declared_yaml`: if Kubernetes evidence explains
-  the failure (e.g. FailedScheduling, ImagePullBackOff, OOMKilled, bad ConfigMap/Service),
-  fix the Kubernetes fault even if OS drift exists. If Kubernetes state is valid and OS drift
-  on the pod's node explains the symptom, set `recommended_action=nixos_rebuild`,
-  `drift_classification=live_only_drift`, `target_host` and `root_cause_component` to that
-  host, and `discovered_sysctl_key` to the drifted key rather than guessing a manifest edit.
+- Use `topology_summary` to map Pods -> Nodes, Services -> Endpoints, 
+  and `OS Sysctl Drift`.
+- Weigh both layers against logs, events, and `declared_yaml`: 
+  if Kubernetes evidence explains the failure (e.g. FailedScheduling, 
+  ImagePullBackOff, OOMKilled, bad ConfigMap/Service),
+  fix the Kubernetes fault even if OS drift exists. If Kubernetes state is valid and 
+  OS drift  on the pod's node explains the symptom, set 
+  `recommended_action=nixos_rebuild`, `drift_classification=live_only_drift`, 
+  `target_host` and `root_cause_component` to that host, and `discovered_sysctl_key`
+   to the drifted key rather than guessing a manifest edit.
 
 - When confidence is below 0.6, gather more evidence with additional tool calls
   rather than committing to a repair action prematurely.

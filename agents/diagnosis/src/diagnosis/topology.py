@@ -345,7 +345,9 @@ async def build_cluster_topology(
     drifts: list[SysctlDriftItem] = []
     for host in nodes:
         declared_by_key: dict[str, tuple[str, str]] = {}
-        for nix_path in await resolve_host_nix_files(deps, host, source_branch=source_branch):
+        for nix_path in await resolve_host_nix_files(
+            deps, host, source_branch=source_branch
+        ):
             try:
                 nix_res = await call_tool(
                     deps.git_mcp,
