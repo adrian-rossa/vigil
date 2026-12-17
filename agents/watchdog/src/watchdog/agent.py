@@ -285,7 +285,7 @@ def is_workload_healthy(
 
 def _parse_sysctl_value(text: str) -> str:
     _, _, value = text.rpartition("=")
-    return " ".join(value.strip())
+    return " ".join(value.split())
 
 
 def _coerce_tool_text(result: object) -> str:
