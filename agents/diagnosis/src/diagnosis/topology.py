@@ -87,6 +87,16 @@ class ClusterTopologySnapshot:
 def _extract_text(result: object) -> str:
     """Convert an MCP direct_call_tool response into plain string"""
     if isinstance(result, str):
+        stripped = result.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            try:
+                parsed = json.loads(stripped)
+            except json.JSONDecodeError:
+                return result
+            if isinstance(parsed, dict):
+                for key in ("content", "text", "output"):
+                    if key in parsed:
+                        return _extract_text(parsed[key])
         return result
     if isinstance(result, dict):
         for key in ("content", "text", "output"):
