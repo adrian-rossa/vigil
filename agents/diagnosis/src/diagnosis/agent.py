@@ -69,7 +69,7 @@ Available tools:
 Pre-fetched context (DiagnosisContext):
 The user message includes a DiagnosisContext block containing:
   source_branch, manifest_path, live_yaml, declared_yaml, diff,
-  live_pod_status, live_services, live_admission_objects
+  live_pod_status, live_services, topology_summary, live_admission_objects
 These fields were already fetched for this run. Do not call get_resource_yaml to
 re-derive live_yaml; that call has already been made. Use the provided diff to
 determine drift direction.
@@ -98,7 +98,8 @@ Rules:
   ImagePullBackOff are symptoms, not root causes. Trace each symptom to the
   underlying component (wrong image tag, memory limit too low, missing secret, etc.).
 - root_cause_component must be an exact Deployment/Pod/image identifier from kubectl
-  output (e.g., "Deployment/vigil-app"), not a generic description.
+  output (e.g., "Deployment/vigil-app") or NixOS hostname (e.g "vigil-worker-1"),
+  not a generic description.
 - evidence must be a verbatim log line or event quoted from tool output.
 - Use kubectl-mcp tools for follow-up investigation (events, logs, taints, node
   status) as needed.
@@ -144,17 +145,17 @@ alerts - do not rely on it). Set drift_classification=declared_drift and
 recommended_action=git_commit_k8s when the declared manifest contains the wrong value.
 
 OS-level fault rules:
-- The alert labels include a "node" field with the exact hostname (e.g.,
-  "vigil-worker-1"). Use this value verbatim as the hostname argument for ALL
-  nixos-mcp and lookup_os_manifest_path calls. Never use the scenario ID as a host.
+- Use the exact hostname from the alert's "node" label or topology_summary (e.g.,
+  "vigil-worker-1") as the hostname argument for ALL nixos-mcp and
+  lookup_os_manifest_path calls. Never use the scenario ID as a host.
 - When the recommended action is nixos_rebuild or git_commit_nix, set target_host to
-  the hostname from the "node" label.
+  that exact hostname.
 - A runtime kernel parameter whose live value (get_sysctl) diverges from its declared
   boot.kernel.sysctl value in git is live_only_drift; re-activation re-applies the
   declared value, so the action is nixos_rebuild, not escalate.
-- For OS/node faults, enumerate the declared boot.kernel.sysctl entries in the declared
-  config (declared_yaml) and probe each with get_sysctl(host, key) to locate the
-  parameter whose live value diverges from its declared value. When that sysctl drift
+- For OS/node faults, check topology_summary (`OS Sysctl Drift`) first; otherwise
+  enumerate the declared boot.kernel.sysctl entries in declared_yaml and probe each
+  with get_sysctl(host, key) to locate the drifted parameter. When that sysctl drift
   is the root cause and the action is nixos_rebuild, set discovered_sysctl_key to the
   drifted key so recovery can be verified against the declared value. Do not report an
   expected value; the orchestrator derives it from git.
@@ -180,9 +181,11 @@ Metadata-noise filter: when reading the diff, ignore lines whose paths fall unde
     (ii) live_pod_status shows no unhealthy pods AND live_admission_objects shows
     nothing out-of-band AND the named resource is in a healthy state. If the alert
     claims a fault but all cluster indicators look healthy, set
-    recommended_action=escalate. If live_pod_status shows unhealthy pods while the
-    diff is clean, investigate further - do not choose no_drift until you have
-    exhausted live_pod_status and live_admission_objects as evidence sources.
+    recommended_action=escalate. If live_pod_status shows unhealthy pods or 
+    `topology_summary` shows `OS Sysctl Drift` or broken Service endpoins while the
+    K8s diff is clean, investigate further - do not choose no_drift until you have
+    exhausted live_pod_status and live_admission_objects and topology_summary 
+    as evidence sources.
 
 For git_commit_k8s faults, before emitting patch fields:
 1. Use DiagnosisContext.manifest_path as the target path (do not re-derive it).
@@ -232,6 +235,15 @@ patch_body / target_host rules:
   flux_reconcile, nixos_rebuild, and escalate, all patch fields must be null.
 - target_host is required when recommended_action is nixos_rebuild or git_commit_nix.
   For flux_reconcile, git_commit_k8s, and escalate, target_host may be null.
+
+Cross-layer topology rule:
+- Use `topology_summary` to map Pods -> Nodes, Services -> Endpoints, and `OS Sysctl Drift`.
+- Weigh both layers against logs, events, and `declared_yaml`: if Kubernetes evidence explains
+  the failure (e.g. FailedScheduling, ImagePullBackOff, OOMKilled, bad ConfigMap/Service),
+  fix the Kubernetes fault even if OS drift exists. If Kubernetes state is valid and OS drift
+  on the pod's node explains the symptom, set `recommended_action=nixos_rebuild`,
+  `drift_classification=live_only_drift`, `target_host` and `root_cause_component` to that
+  host, and `discovered_sysctl_key` to the drifted key rather than guessing a manifest edit.
 
 - When confidence is below 0.6, gather more evidence with additional tool calls
   rather than committing to a repair action prematurely.
