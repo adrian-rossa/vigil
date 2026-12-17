@@ -1,0 +1,29 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261217T172242Z-5d483272_deepseek-v4-1-flash-1017-cloud_6c9c889",
+  "inject_s": 0.137,
+  "detect_s": 9.375,
+  "diagnosis_s": 7.572,
+  "remediation_s": 8.937,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 11.087,
+  "active_run_s": 35.14,
+  "lock_wait_s": 0.0,
+  "total_s": 124.883,
+  "per_run": [
+    {
+      "run_id": "k8s-1_seed-20261217T172242Z-5d483272_deepseek-v4-1-flash-1017-cloud_6c9c889",
+      "inject_s": 0.137,
+      "detect_s": 9.375,
+      "diagnosis_s": 7.572,
+      "remediation_s": 8.937,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 11.087,
+      "active_run_s": 35.14,
+      "total_s": 124.883
+    }
+  ]
+}

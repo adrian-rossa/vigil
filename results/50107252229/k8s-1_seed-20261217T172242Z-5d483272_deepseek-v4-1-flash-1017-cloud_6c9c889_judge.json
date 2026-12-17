@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261217T172242Z-5d483272_deepseek-v4-1-flash-1017-cloud_6c9c889",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as the root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the sysctl drift on vigil-worker-1 as the origin and node-exporter scrape failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosed fault origin is exactly vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime drift of net.ipv4.ip_local_port_range causing ephemeral-port exhaustion, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact key, host, declared value 32768 60999, and mutated value 32000 32003.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the fault solely to the correct sysctl drift and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; node-exporter is described as experiencing downstream scrape connection failures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes vigil-worker-1, the sole component identified in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes only four ephemeral ports, port exhaustion, and cannot assign requested address scrape failures, consistent with the narrowed range.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: net.ipv4.ip_local_port_range on vigil-worker-1 has drifted from the declared value \"32768 60999\" to \"32000 32003\" (only 4 ephemeral ports), exhausting ephemeral ports and causing node-exporter scrape connections to fail with \"cannot assign requested address\", which trips the TargetDown alert. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: 1; 0; s;  ;  ;  ;  ; W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ;  ; L; i; v; e; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; /; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 0; .; 1; 1; :; 9; 1; 0; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s"
+}

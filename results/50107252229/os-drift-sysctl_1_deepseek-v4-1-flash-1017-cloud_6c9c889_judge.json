@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 1,
+  "primary_run_id": "os-drift-sysctl_1_deepseek-v4-1-flash-1017-cloud_6c9c889",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies vigil-worker-1 as root_cause_component, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the worker sysctl as origin and describes nginx, app-backend, and readiness failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The primary diagnosis blames vigil-worker-1, not a healthy downstream component, for the originating fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime sysctl drift: bridge-nf-call-iptables is live 0 instead of declared 1, breaking iptables-based pod networking.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact key net.bridge.bridge-nf-call-iptables, live value 0, declared value 1, and host vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The primary fault characterization is sysctl drift, consistent with the injected mechanism and values.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Other components are described only as downstream networking and readiness impacts, not additional originating faults.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes vigil-worker-1, the sole originating component specified by the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes broken Service DNAT and pod networking, causing backend inaccessibility, readiness timeouts, and unavailable vigil-app replicas.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The k3s agent on vigil-worker-1 is running with net.bridge.bridge-nf-call-iptables=0 (live) instead of the declared value 1, so kube-proxy iptables DNAT for ClusterIP Services is not applied inside pod netns; nginx in Deployment/vigil-app cannot reach its REQUIRED_API_BASE backend (Service/app-backend) and its /healthz readiness probe times out, leaving the Deployment replica unavailable. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; r; t; v; d; x;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 3; 0; .; 4; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; );  ; \u2014;  ; w; i; t; h;  ; g; e; t; _; s; y; s; c; t; l;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; n; e; t; .; b; r; i; d; g; e; .; b; r; i; d; g; e; -; n; f; -; c; a; l; l; -; i; p; t; a; b; l; e; s;  ; =;  ; 0;  ; w; h; i; l; e;  ; i; n; f; r; a; /; n; i; x; o; s; /; m; o; d; u; l; e; s; /; k; 3; s; /; a; g; e; n; t; .; n; i; x;  ; d; e; c; l; a; r; e; s;  ; b; o; o; t; .; k; e; r; n; e; l; .; s; y; s; c; t; l; .; \"; n; e; t; .; b; r; i; d; g; e; .; b; r; i; d; g; e; -; n; f; -; c; a; l; l; -; i; p; t; a; b; l; e; s; \";  ; =;  ; l; i; b; .; m; k; D; e; f; a; u; l; t;  ; 1\n\nDiagnosis 2:\n root_cause: The vigil-app readinessProbe timeout in git (1s, plus default 1s period budget) is shorter than the nginx proxy_connect_timeout/proxy_read_timeout of 2s used by its /healthz proxy_pass, so nginx-fronted /healthz requests intermittently exceed the probe deadline and the pod is reported NotReady even though app-backend answers in microseconds. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; r; t; v; d; x;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 3; 0; .; 4; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )"
+}
