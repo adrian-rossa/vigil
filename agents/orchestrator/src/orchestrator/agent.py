@@ -862,18 +862,28 @@ def _os_watchdog_check(
     return None, None, None
 
 
-def _sysctl_recovery_expected(report, diagnosis_context) -> str | None:
-    """Derive the Watchdog sysctl pass-value from declarative git truth.
+def _sysctl_recovery_expected(
+    report: DiagnosisReport,
+    diagnosis_context: DiagnosisContext,
+) -> str | None:
+    """Derive the Watchdog sysctl pass-value from topology drifts or git truth.
 
     The agent reports only the drifted key; the orchestrator independently reads
-    the expected value from the declared NixOS config so no scenario-supplied
-    oracle ever reaches diagnosis.
+    the expected value from the topology or declared NixOS config 
+    so no scenario-supplied oracle ever reaches diagnosis.
     """
-    if not report.discovered_sysctl_key:
+    key = report.discovered_sysctl_key
+    if not key:
         return None
-    return declared_sysctl_value(
-        diagnosis_context.declared_yaml, report.discovered_sysctl_key
-    )
+    topology = diagnosis_context.topology
+    if topology is not None:
+        for drift in topology.sysctl_drifts:
+            if drift.key == key and drift.host == report.root_cause_component:
+                return drift.declared
+        for drift in topology.sysctl_drifts:
+            if drift.key == key:
+                return drift.declared
+    return declared_sysctl_value(diagnosis_context.declared_yaml, key)
 
 
 @dataclass(frozen=True)
