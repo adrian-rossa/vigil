@@ -4,12 +4,19 @@ import difflib
 import logging
 import posixpath
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import yaml
 from common.flux_status import coerce_flux_status
 from common.mcp_call import call_tool
+
+from .topology import (
+    ClusterTopologySnapshot,
+    build_cluster_topology,
+    clean_nix_sysctl_expr,
+    format_topology_summary,
+)
 
 if TYPE_CHECKING:
     from orchestrator.models import FaultEvent
@@ -43,6 +50,8 @@ class DiagnosisContext:
     live_pod_status: str = field(default="")
     live_admission_objects: list[AdmissionObject] = field(default_factory=list)
     live_services: str = field(default="")
+    topology_summary: str = field(default="")
+    topology: ClusterTopologySnapshot | None = field(default=None)
 
 
 class ManifestPathUnresolvable(RuntimeError):
@@ -145,7 +154,8 @@ def _declared_sysctl_value(declared_nix: str, key: str) -> str | None:
     match = re.search(r'"' + re.escape(key) + r'"\s*=\s*([^;]+);', declared_nix)
     if not match:
         return None
-    return match.group(1).split()[-1].strip('"')
+    val = clean_nix_sysctl_expr(match.group(1))
+    return val or None
 
 
 _MAX_NIX_IMPORT_DEPTH = 5
@@ -402,6 +412,8 @@ def _extract_k8s_kind_namespace_name(fault: FaultEvent) -> tuple[str, str, str]:
                 return kind, namespace, labels[label]
         if "namespace" in labels and namespace_fallback is None:
             namespace_fallback = namespace
+    if namespace_fallback is None and fault.commonLabels.get("namespace"):
+        namespace_fallback = fault.commonLabels["namespace"]
     if namespace_fallback is not None:
         return "Namespace", namespace_fallback, namespace_fallback
     label_dump = [a.get("labels", {}) for a in fault.alerts]
@@ -999,6 +1011,26 @@ async def _build_workload_context(
     )
 
 
+async def _attach_topology(
+    deps: DiagnosisDeps,
+    ctx: DiagnosisContext,
+    namespace: str,
+    *,
+    extra_hosts: tuple[str, ...] = (),
+) -> DiagnosisContext:
+    snapshot = await build_cluster_topology(
+        deps,
+        namespace,
+        source_branch=ctx.source_branch,
+        extra_hosts=extra_hosts,
+    )
+    return replace(
+        ctx,
+        topology=snapshot,
+        topology_summary=format_topology_summary(snapshot),
+    )
+
+
 async def build_diagnosis_context(
     deps: DiagnosisDeps, fault: FaultEvent
 ) -> DiagnosisContext:
@@ -1006,16 +1038,23 @@ async def build_diagnosis_context(
     target_host = _extract_target_host(fault)
 
     if target_host:
-        return await _build_os_context(deps, fault, source_branch, target_host)
+        ctx = await _build_os_context(deps, fault, source_branch, target_host)
+        fault_ns = fault.commonLabels.get("namespace") or "default"
+        return await _attach_topology(
+            deps, ctx, fault_ns, extra_hosts=(target_host,)
+        )
 
     kind, namespace, name = _extract_k8s_kind_namespace_name(fault)
 
     if kind == "Namespace":
-        return await _build_namespace_context(deps, fault, source_branch, namespace)
+        ctx = await _build_namespace_context(deps, fault, source_branch, namespace)
+        return await _attach_topology(deps, ctx, namespace)
 
     if kind == "Kustomization":
-        return await _build_kustomization_context(deps, source_branch, namespace, name)
+        ctx = await _build_kustomization_context(deps, source_branch, namespace, name)
+        return await _attach_topology(deps, ctx, namespace)
 
-    return await _build_workload_context(
+    ctx = await _build_workload_context(
         deps, fault, source_branch, kind, namespace, name
     )
+    return await _attach_topology(deps, ctx, namespace)
