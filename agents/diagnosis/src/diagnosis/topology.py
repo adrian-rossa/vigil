@@ -109,7 +109,7 @@ def normalize_sysctl_value(raw: str) -> str:
     return " ".join(text.split())
 
 
-def _clean_nix_expr(expr: str) -> str:
+def clean_nix_sysctl_expr(expr: str) -> str:
     """Strip Nix comments, mkDefault/mkForce wrappers, and outer parens"""
     lines = [line.split("#", 1)[0] for line in expr.splitlines()]
     cleaned = " ".join(part.strip() for part in lines if part.strip()).strip()
@@ -126,12 +126,12 @@ def parse_declared_sysctls(nix_text: str) -> dict[str, str]:
         block = block_match.group(1)
         for entry_match in _SYSCTL_ENTRY_RE.finditer(block):
             key = entry_match.group(1)
-            val = _clean_nix_expr(entry_match.group(2))
+            val = clean_nix_sysctl_expr(entry_match.group(2))
             if val:
                 declared[key] = val
     for dotted_match in _SYSCTL_DOTTED_RE.finditer(nix_text):
         key = dotted_match.group(1)
-        val = _clean_nix_expr(dotted_match.group(2))
+        val = clean_nix_sysctl_expr(dotted_match.group(2))
         if val:
             declared[key] = val
     return declared
@@ -275,14 +275,19 @@ def parse_service_target_edges(
     return edges
 
 
-async def resolve_host_nix_files(deps: DiagnosisDeps, host: str) -> list[str]:
+async def resolve_host_nix_files(
+    deps: DiagnosisDeps, 
+    host: str,
+    *,
+    source_branch: str = "main",
+) -> list[str]:
     """Return NixOS config path for a given host from Git using the MCP tool"""
     paths: list[str] = []
     try:
         inv_res = await call_tool(
             deps.git_mcp,
             "read_file",
-            {"path": "infra/inventory.json"},
+            {"branch": source_branch, "path": "infra/inventory.json"},
         )
         inv_data = json.loads(_extract_text(inv_res))
         hosts = inv_data.get("hosts") if isinstance(inv_data, dict) else []
@@ -320,6 +325,7 @@ async def build_cluster_topology(
     deps: DiagnosisDeps,
     namespace: str,
     *,
+    source_branch: str = "main",
     extra_hosts: Sequence[str] = (),
 ) -> ClusterTopologySnapshot:
     """Build a deterministic Pod/Service/Node/OS snapshot for a namespace"""
@@ -339,12 +345,12 @@ async def build_cluster_topology(
     drifts: list[SysctlDriftItem] = []
     for host in nodes:
         declared_by_key: dict[str, tuple[str, str]] = {}
-        for nix_path in await resolve_host_nix_files(deps, host):
+        for nix_path in await resolve_host_nix_files(deps, host, source_branch=source_branch):
             try:
                 nix_res = await call_tool(
                     deps.git_mcp,
                     "read_file",
-                    {"path": nix_path},
+                    {"branch": source_branch, "path": nix_path},
                 )
                 for key, val in parse_declared_sysctls(_extract_text(nix_res)).items():
                     declared_by_key[key] = (val, nix_path)
