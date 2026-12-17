@@ -135,23 +135,6 @@ def test_parse_service_target_edges_counts_ready_and_not_ready_endpoints() -> No
 
 
 async def test_build_cluster_topology_detects_worker_role_sysctl_drift() -> None:
-    pod_yaml = """
-    apiVersion: v1
-    kind: List
-    items:
-      - apiVersion: v1
-        kind: Pod
-        metadata:
-          name: vigil-app-abc
-          namespace: default
-        spec:
-          nodeName: vigil-worker-1
-        status:
-          phase: Running
-          containerStatuses:
-            - name: app
-              ready: true
-    """
     inventory = json.dumps(
         {"hosts": [{"name": "vigil-worker-1", "role": "worker"}]}
     )
@@ -163,17 +146,38 @@ async def test_build_cluster_topology_detects_worker_role_sysctl_drift() -> None
     }
     """
 
+    pods_table = (
+        "NAMESPACE        NAME        STATUS        READY\n"
+        "default        vigil-app-abc        Running        1/2\n"
+    )
+    describe_text = (
+        "Name:      vigil-app-abc\n"
+        "Namespace: default\n"
+        "Node:      vigil-worker-1\n"
+        "Status:    Running\n"
+        "ContainerStatuses:\n"
+        "  vigil-app: Ready=false RestartCount=2\n"
+        "Events:\n"
+        "  5s  Warning  Unhealthy  Readiness probe failed\n"
+    )
+
     async def kubectl_side_effect(tool, args):
-        if tool == "get_resource_yaml" and args["kind"] == "Pod":
-            return {"content": pod_yaml}
-        return {"content": "apiVersion: v1\nkind: List\nitems: []"}
+        if tool == "get_pods":
+            return pods_table
+        if tool == "describe_pod":
+            return describe_text
+        return "apiVersion: v1\nkind: List\nitems: []"
 
     async def git_side_effect(tool, args):
         if tool == "read_file" and args["path"] == "infra/inventory.json":
-            return {"content": inventory}
+            return json.dumps(
+                {"branch": "main", "path": args["path"], "content": inventory}
+            )
         if tool == "read_file" and args["path"] == "infra/nixos/modules/k3s/agent.nix":
-            return {"content": agent_nix}
-        return {"content": "{ }"}
+            return json.dumps(
+                {"branch": "main", "path": args["path"], "content": agent_nix}
+            )
+        return json.dumps({"branch": "main", "path": args["path"], "content": "{ }"})
 
     async def nixos_side_effect(tool, args):
         if tool == "get_sysctl" and args["key"] == "net.ipv4.ip_local_port_range":
@@ -332,3 +336,42 @@ def test_watchdog_parse_sysctl_normalizes_tabs() -> None:
         _parse_sysctl_value("net.ipv4.ip_local_port_range = 32768\t60999\n")
         == "32768 60999"
     )
+
+
+async def test_truncated_service_list_and_get_nodes_fallback() -> None:
+    truncated_svcs = (
+        "apiVersion: v1\nitems:\n"
+        "- apiVersion: v1\n  kind: Service\n"
+        "  metadata:\n    name: app-backend\n    namespace: default\n"
+        "  spec:\n    selector:\n      app: app-backend\n"
+        "    ports:\n    - port: 80\n      targetPort: 80\n"
+        "- apiVersion: v1\n  kind: Service\n  metadata:\n    name: cut-off\n"
+        "[TRUNCATED: 40 lines omitted]"
+    )
+    nodes_table = (
+        "NAME        STATUS        ROLES        AGE\n"
+        "vigil-control-plane-1        Ready        control-plane        24m\n"
+        "vigil-worker-1        Ready        <none>        24m\n"
+    )
+
+    async def kubectl_side_effect(tool, args):
+        if tool == "get_pods":
+            return "NAMESPACE  NAME  STATUS  READY\n"
+        if tool == "get_resource_yaml" and args["kind"] == "Service":
+            return truncated_svcs
+        if tool == "get_nodes":
+            return nodes_table
+        return ""
+
+    async def git_side_effect(tool, args):
+        return json.dumps({"branch": "main", "path": args["path"], "content": "{}"})
+
+    deps = _make_deps(
+        kubectl_side_effect=kubectl_side_effect,
+        git_side_effect=git_side_effect,
+    )
+    snap = await build_cluster_topology(deps, "default")
+
+    assert [s.service_name for s in snap.services] == ["app-backend"]
+    assert snap.nodes == ("vigil-control-plane-1", "vigil-worker-1")
+    assert any("truncated" in w for w in snap.warnings)

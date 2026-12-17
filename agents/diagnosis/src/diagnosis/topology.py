@@ -38,6 +38,9 @@ _NIX_WRAPPER_RE = re.compile(
     r"^(?:(?:lib\.)?mk(?:Default|Force)\s+|(?:lib\.)?mkOverride\s+\d+\s+)"
 )
 
+_READY_RATIO_RE = re.compile(r"^(\d+)/(\d+)$")
+_POD_MAX_DESCRIBE = 12
+
 @dataclass(frozen=True)
 class PodNodeEdge:
     """Scheduling and container health edge from a Pod to its Host node"""
@@ -147,20 +150,27 @@ def parse_declared_sysctls(nix_text: str) -> dict[str, str]:
     return declared
 
 
-def _load_yaml_items(raw_yaml: str, exptected_kind: str) -> list[dict]:
+def _load_yaml_items(
+    raw_yaml: str, 
+    expected_kind: str,
+    warnings: list[str] | None = None,
+) -> list[dict]:
     """Parse a kubectl List or single-resource YAML into a list of item dicts"""
     if not raw_yaml.strip():
         return []
     truncated = "[TRUNCATED:" in raw_yaml
     cleaned = raw_yaml.split("[TRUNCATED:", 1)[0] if truncated else raw_yaml
-    if truncated and warning is not None:
-        warnings.append(f"kubectl {exptected_kind} YAML truncated at 4KB: partial parse")
+    if truncated and warnings is not None:
+        warnings.append(
+            f"kubectl {expected_kind} YAML truncated at 4KB: partial parse"
+        )
     try:
         data = yaml.safe_load(cleaned)
     except yaml.YAMLError:
         recovered: list[dict] = []
         parts = re.split(r"\n-\s+(?=apiVersion:)", cleaned)
-        for chunk in parts[1:]:
+        chunks = parts[1:-1] if truncated else parts[1:]
+        for chunk in chunks:
             try:
                 item = yaml.safe_load(chunk)
             except yaml.YAMLError:
@@ -172,12 +182,13 @@ def _load_yaml_items(raw_yaml: str, exptected_kind: str) -> list[dict]:
         return recovered
     if not isinstance(data, dict):
         return []
-    if data.get("kind") == exptected_kind:
-        return [data]
+    if data.get("kind") == expected_kind:
+        return [] if truncated else [data]
     items = data.get("items")
     if not isinstance(items, list):
         return []
-    return [item for item in items if isinstance(item, dict)]
+    parsed = [item for item in items if isinstance(item, dict)]
+    return parsed[:-1] if truncated and parsed else parsed
 
 
 def parse_pod_node_edges(pod_list_yaml: str, namespace: str) -> list[PodNodeEdge]:
@@ -243,14 +254,99 @@ def parse_pod_node_edges(pod_list_yaml: str, namespace: str) -> list[PodNodeEdge
     return edges
 
 
+def parse_get_pods_table(text: str) -> list[tuple[str, str, bool]]:
+    """Parse kubectl-mcp ``get_pods`` table into ``(pod_name, phase, ready)`` tuples"""
+    rows: list[tuple[str, str, bool]] = []
+    for raw_line in text.splitlines():
+        tokens = raw_line.split()
+        if len(tokens) < 4 or tokens[0].upper() == "NAMESPACE":
+            continue
+        ratio = _READY_RATIO_RE.match(tokens[3])
+        if not ratio:
+            continue
+        num, den = int(ratio.group(1)), int(ratio.group(2))
+        ready = den > 0 and num == den and tokens[2] in {"Running", "Succeeded"}
+        rows.append((tokens[1], tokens[2], ready))
+    rows.sort(key=lambda r: (r[2], r[0]))
+    return rows
+
+
+def parse_describe_pod(
+    text: str,
+    namespace: str,
+    *,
+    fallback_name: str = "",
+) -> PodNodeEdge | None:
+    """Parse kubectl-mcp ``describe_pod`` text into a PodNodeEdge"""
+    name_m = re.search(r"^Name:\s+(\S+)", text, re.MULTILINE)
+    pod_name = name_m.group(1) if name_m else fallback_name
+    if not pod_name:
+        return None
+    ns_m = re.search(r"^Namespace:\s+(\S+)", text, re.MULTILINE)
+    pod_ns = ns_m.group(1) if ns_m else namespace
+
+    node_m = re.search(r"^Node:\s+(\S+)", text, re.MULTILINE)
+    raw_node = node_m.group(1) if node_m else ""
+    node_name = "" if raw_node in {"", "<none>"} else raw_node.split("/", 1)[0]
+
+    status_m = re.search(r"^Status:\s+(\S+)", text, re.MULTILINE)
+    phase = status_m.group(1) if status_m else "Unknown"
+
+    ready_vals = re.findall(r"Ready=(true|false)", text, re.IGNORECASE)
+    ready = bool(ready_vals) and all(v.lower() == "true" for v in ready_vals)
+
+    waiting_reason: str | None = None
+    if not ready and "Events:" in text:
+        events_part = text.split("Events:", 1)[1]
+        warn_reasons = re.findall(
+            r"^\s+\S+\s+Warning\s+(\S+)", events_part, re.MULTILINE
+        )
+        if warn_reasons:
+            waiting_reason = warn_reasons[-1]
+
+    return PodNodeEdge(
+        pod_name=pod_name,
+        namespace=pod_ns,
+        node_name=node_name,
+        owner_kind="",
+        owner_name="",
+        phase=phase,
+        ready=ready,
+        waiting_reason=waiting_reason,
+    )
+
+
+def parse_get_nodes_table(text: str) -> list[str]:
+    """Parse kubectl-mcp ``get_nodes`` table into sorted node names"""
+    nodes: list[str] = []
+    saw_header = False
+    for raw_line in text.splitlines():
+        tokens = raw_line.split()
+        if not tokens:
+            continue
+        if not saw_header:
+            if tokens[0].upper() == "NAME" and "STATUS" in (
+                t.upper() for t in tokens[1:]
+            ):
+                saw_header = True
+            continue
+        nodes.append(tokens[0])
+    return sorted(set(nodes))
+
+
+
 def parse_service_target_edges(
     service_list_yaml: str,
     endpoints_list_yaml: str,
     namespace: str,
+    *,
+    warnings: list[str] | None = None
 ) -> list[ServiceTargetEdge]:
     """Combine Service and Endpoints List YAML into ServiceTargetEdge items"""
     ep_counts: dict[str, tuple[int, int]] = {}
-    for endpoint in _load_yaml_items(endpoints_list_yaml, "Endpoints"):
+    for endpoint in _load_yaml_items(
+        endpoints_list_yaml, "Endpoints", warnings=warnings
+    ):
         name = str((endpoint.get("metadata") or {}).get("name") or "")
         if not name:
             continue
@@ -264,7 +360,7 @@ def parse_service_target_edges(
         ep_counts[name] = (ready_total, not_ready_total)
 
     edges: list[ServiceTargetEdge] = []
-    for svc in _load_yaml_items(service_list_yaml, "Service"):
+    for svc in _load_yaml_items(service_list_yaml, "Service", warnings=warnings):
         meta = svc.get("metadata") or {}
         spec = svc.get("spec") or {}
         name = str(meta.get("name") or "")
@@ -346,6 +442,55 @@ async def _fetch_k8s_list(
         return ""
 
 
+async def _fetch_pod_edges(
+    deps: DiagnosisDeps,
+    namespace: str,
+    warnings: list[str],
+) -> list[PodNodeEdge]:
+    try:
+        pods_res = await call_tool(
+            deps.kubectl_mcp,
+            "get_pods",
+            {"namespace": namespace},
+        )
+        pod_rows = parse_get_pods_table(_extract_text(pods_res))
+    except Exception as exc:
+        warnings.append(f"kubectl get_pods in {namespace} failed: {exc}")
+        return []
+
+    edges: list[PodNodeEdge] = []
+    for pod_name, phase, ready in pod_rows[:_POD_MAX_DESCRIBE]:
+        try:
+            desc_res = await call_tool(
+                deps.kubectl_mcp,
+                "describe_pod",
+                {"namespace": namespace, "name": pod_name},
+            )
+            edge = parse_describe_pod(
+                _extract_text(desc_res), namespace, fallback_name=pod_name
+            )
+            if edge is not None:
+                edges.append(edge)
+                continue
+        except Exception as exc:
+            warnings.append(
+                f"kubectl describe_pod {namespace}/{pod_name} failed: {exc}"
+            )
+        edges.append(
+            PodNodeEdge(
+                pod_name=pod_name,
+                namespace=namespace,
+                node_name="",
+                owner_kind="",
+                owner_name="",
+                phase=phase,
+                ready=ready,
+            )
+        )
+    return edges
+
+
+
 async def build_cluster_topology(
     deps: DiagnosisDeps,
     namespace: str,
@@ -355,16 +500,21 @@ async def build_cluster_topology(
 ) -> ClusterTopologySnapshot:
     """Build a deterministic Pod/Service/Node/OS snapshot for a namespace"""
     warnings: list[str] = []
-
-    pod_yaml = await _fetch_k8s_list(deps, "Pod", namespace, warnings)
+    
+    pods = await _fetch_pod_edges(deps, namespace, warnings)
     svc_yaml = await _fetch_k8s_list(deps, "Service", namespace, warnings)
-    ep_yaml = await _fetch_k8s_list(deps, "Endpoints", namespace, warnings)
-
-    pods = parse_pod_node_edges(pod_yaml, namespace)
-    services = parse_service_target_edges(svc_yaml, ep_yaml, namespace)
+    services = parse_service_target_edges(
+        svc_yaml, "", namespace, warnings=warnings
+    )
 
     node_set = {pod.node_name for pod in pods if pod.node_name}
     node_set.update(host for host in extra_hosts if host)
+    if not node_set:
+        try:
+            nodes_res = await call_tool(deps.kubectl_mcp, "get_nodes", {})
+            node_set.update(parse_get_nodes_table(_extract_text(nodes_res)))
+        except Exception as exc:
+            warnings.append(f"kubectl get_nodes failed: {exc}")
     nodes = tuple(sorted(node_set))
 
     drifts: list[SysctlDriftItem] = []
@@ -440,17 +590,14 @@ def format_topology_summary(
     else:
         lines.append(" - none")
 
-    lines.append("Services -> Endpoints:")
+    lines.append("Services:")
     if snapshot.services:
         for svc in snapshot.services:
             ports = ",".join(svc.ports) or "none"
-            sel = ",".join(f"{key}={value}" for key, value in sorted(
-                svc.selector.items()
-            ))
-            lines.append(
-                f" - {svc.service_name} ports=[{ports}] selector={{{sel}}} "
-                f"ready={svc.ready_endpoints} notReady={svc.not_ready_endpoints}"
+            sel = ",".join(
+                f"{key}={value}" for key, value in sorted(svc.selector.items())
             )
+            lines.append(f" - {svc.service_name} ports=[{ports}] selector={{{sel}}}")
     else:
         lines.append(" - none")
 
