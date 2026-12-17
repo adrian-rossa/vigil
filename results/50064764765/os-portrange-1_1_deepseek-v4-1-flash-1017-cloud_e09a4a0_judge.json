@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "os-portrange-1_1_deepseek-v4-1-flash-1017-cloud_e09a4a0",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component and identifies its live kernel sysctl as faulty.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-1 as the origin and vigil-app/nginx connection failures and pod readiness as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosed origin exactly matches target_component vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime narrowing of net.ipv4.ip_local_port_range, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact sysctl key and mutated value \"32000 32003\", noting only four ephemeral ports remain.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the fault to runtime sysctl drift, with no conflicting or unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; vigil-app and nginx are described as experiencing downstream connection and readiness failures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It mentions vigil-worker-1 as the origin and vigil-app, its pod, and nginx as affected components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes outbound source-port exhaustion causing \"cannot assign requested address\" and vigil-app pod readiness failure.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: vigil-worker-1's live kernel ephemeral port range net.ipv4.ip_local_port_range has been shrunk to \"32000 32003\" (4 ports), exhausting outbound source ports on the pod's node so nginx on vigil-app cannot open its readiness-probe/upstream connections (\"connect: cannot assign requested address\"), leaving the pod 1/2 Ready; topology_summary reports no OS sysctl drift, so this was injected at runtime out-of-band and git config is correct. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; P; o; d; /; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; s; w; d; j; w;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 8; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; d; i; a; l;  ; t; c; p;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 2; 8; :; 8; 0; :;  ; c; o; n; n; e; c; t; :;  ; c; a; n; n; o; t;  ; a; s; s; i; g; n;  ; r; e; q; u; e; s; t; e; d;  ; a; d; d; r; e; s; s"
+}

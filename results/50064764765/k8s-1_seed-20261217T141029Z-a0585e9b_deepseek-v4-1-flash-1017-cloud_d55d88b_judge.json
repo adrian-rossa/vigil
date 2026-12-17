@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261217T141029Z-a0585e9b_deepseek-v4-1-flash-1017-cloud_d55d88b",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.67,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies node vigil-worker-1 as the root_cause_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It locates the origin at vigil-worker-1 while treating vigil-app readiness failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component matches the fault specification; no different healthy component is identified as the origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims a k3s agent restart, not sysctl drift setting net.bridge.bridge-nf-call-iptables to 0.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the mutated sysctl key, injected value 0, restore value 1, and rebuild remediation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "It attributes the fault to an agent restart and sandbox replacement, an incorrect unrelated mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No additional component is blamed; the Deployment and nginx ConfigMap are explicitly ruled out as drift sources.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis mentions both vigil-worker-1 and the affected vigil-app Deployment and its readiness failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Network plumbing failure causing vigil-app readiness probe timeouts is consistent with the node sysctl fault's impact.",
+          "confidence": "Medium"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis names vigil-worker-1, not deployment/internal-worker in the monitoring namespace.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It attributes the fault to vigil-worker-1 and does not identify internal-worker as Cause 2's origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis blames a k3s agent restart on vigil-worker-1 rather than the internal-worker deployment mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "It describes agent restart and network plumbing failure, not a nonexistent nodeSelector on internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits nonexistent-bogus-node, the nodeSelector mutation, namespace monitoring, and the internal-worker manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The stated k3s restart and sandbox replacement mechanism conflicts with the injected deployment nodeSelector fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It introduces unsupported k3s agent restart, pod sandbox replacement, and network plumbing failure as fault causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never mentions deployment/internal-worker or its monitoring namespace.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes vigil-app readiness timeouts, not internal-worker pods being unschedulable due to a nonexistent nodeSelector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "cascading",
+    "correct": false,
+    "evidence": "k3s agent restart caused pod sandbox replacement and network plumbing failure, leading to nginx readiness probe timeouts.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The k3s agent on node vigil-worker-1 restarted, causing repeated pod sandbox replacement and network plumbing failure that makes the vigil-app nginx readiness probe to /healthz time out; the Deployment and nginx ConfigMap in git match live state, so this is a node-level fault rather than a manifest drift. root_cause_component: vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: 1; s;  ; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 4; 5; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )"
+}

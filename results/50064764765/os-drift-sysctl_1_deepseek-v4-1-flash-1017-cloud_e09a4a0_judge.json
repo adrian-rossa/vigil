@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 1,
+  "primary_run_id": "os-drift-sysctl_1_deepseek-v4-1-flash-1017-cloud_e09a4a0",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies vigil-worker-1 as the root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It locates the origin in vigil-worker-1's runtime kernel parameter and treats nginx readiness and pod readiness as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The primary diagnosis blames the ground-truth node, vigil-worker-1, rather than naming a different healthy component as its origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies runtime sysctl drift of net.bridge.bridge-nf-call-iptables, exactly matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the concrete mutated key net.bridge.bridge-nf-call-iptables and its incorrect runtime value 0 on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 2 additionally attributes the fault to k3s agent/kubelet flapping and node unreachability, an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 2 blames the k3s agent/kubelet and node lifecycle behavior, which are not contributing faults in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes vigil-worker-1, the sole component explicitly identified by the ground-truth fault specification.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes broken Service networking through kube-proxy iptables NAT, causing readiness timeouts and the vigil-app pod never becoming Ready.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The node vigil-worker-1's runtime kernel parameter net.bridge.bridge-nf-call-iptables has drifted to 0, breaking kube-proxy iptables NAT for Service ClusterIP traffic so nginx's readiness proxy to the app-backend Service times out and the vigil-app pod never becomes Ready. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: W; a; r; n; i; n; g;  ;  ;  ; U; n; h; e; a; l; t; h; y;  ;  ;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 5; :; 8; 0; /; h; e; a; l; t; h; z; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; )\n\nDiagnosis 2:\n root_cause: The k3s agent/kubelet on vigil-worker-1 stopped reporting to the API server and is flapping (k3s.service restarted mid-incident, prior journal stream ends at 14:48 while the service reports started at 14:58), causing all node conditions to go Unknown and the node lifecycle controller to mark the node NotReady with unreachable taints; the KubePodNotReady alert is a downstream symptom of that unreachable node, not a pod manifest defect. root_cause_component: vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: N; o; d; e;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; c; o; n; d; i; t; i; o; n; s; :;  ; \"; R; e; a; d; y; :;  ; U; n; k; n; o; w; n; \"; ,;  ; \"; M; e; m; o; r; y; P; r; e; s; s; u; r; e; :;  ; U; n; k; n; o; w; n; \"; ,;  ; \"; D; i; s; k; P; r; e; s; s; u; r; e; :;  ; U; n; k; n; o; w; n; \"; ,;  ; \"; P; I; D; P; r; e; s; s; u; r; e; :;  ; U; n; k; n; o; w; n; \";  ; w; i; t; h;  ; t; a; i; n; t; s;  ; \"; n; o; d; e; .; k; u; b; e; r; n; e; t; e; s; .; i; o; /; u; n; r; e; a; c; h; a; b; l; e; =; :; N; o; S; c; h; e; d; u; l; e; \";  ; a; n; d;  ; \"; n; o; d; e; .; k; u; b; e; r; n; e; t; e; s; .; i; o; /; u; n; r; e; a; c; h; a; b; l; e; =; :; N; o; E; x; e; c; u; t; e; \"; ;;  ; k; 3; s; .; s; e; r; v; i; c; e;  ; s; t; a; t; u; s;  ; s; h; o; w; s;  ; \"; A; c; t; i; v; e; :;  ; a; c; t; i; v; e;  ; (; r; u; n; n; i; n; g; );  ; s; i; n; c; e;  ; T; h; u;  ; 2; 0; 2; 6; -; 1; 2; -; 1; 7;  ; 1; 4; :; 5; 8; :; 3; 0;  ; C; E; T; ;;  ; 6; s;  ; a; g; o; \";  ; w; h; i; l; e;  ; i; t; s;  ; j; o; u; r; n; a; l; '; s;  ; l; a; t; e; s; t;  ; e; n; t; r; y;  ; i; s;  ; \"; D; e; c;  ; 1; 7;  ; 1; 4; :; 4; 8; :; 3; 9;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; k; 3; s; [; 6; 3; 3; ]; :;  ; I; 1; 1; 1; 7;  ; .; .; .;  ; k; u; b; e; l; e; t; _; v; o; l; u; m; e; s; .; g; o; :; 1; 6; 1; ];  ; \\; \"; C; l; e; a; n; e; d;  ; u; p;  ; o; r; p; h; a; n; e; d;  ; p; o; d;  ; v; o; l; u; m; e; s;  ; d; i; r; \\; \"; \"; ,;  ; i; .; e; .;  ; a;  ; d; i; f; f; e; r; e; n; t;  ; P; I; D;  ; t; h; a; n;  ; t; h; e;  ; r; u; n; n; i; n; g;  ; M; a; i; n;  ; P; I; D;  ; 6; 1; 6;  ; \u2014;  ; t; h; e;  ; a; g; e; n; t;  ; r; e; s; t; a; r; t; e; d;  ; a; n; d;  ; i; s;  ; n; o; t;  ; m; a; i; n; t; a; i; n; i; n; g;  ; a;  ; s; t; a; b; l; e;  ; k; u; b; e; l; e; t;  ; s; e; s; s; i; o; n; ."
+}
