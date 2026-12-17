@@ -151,10 +151,25 @@ def _load_yaml_items(raw_yaml: str, exptected_kind: str) -> list[dict]:
     """Parse a kubectl List or single-resource YAML into a list of item dicts"""
     if not raw_yaml.strip():
         return []
+    truncated = "[TRUNCATED:" in raw_yaml
+    cleaned = raw_yaml.split("[TRUNCATED:", 1)[0] if truncated else raw_yaml
+    if truncated and warning is not None:
+        warnings.append(f"kubectl {exptected_kind} YAML truncated at 4KB: partial parse")
     try:
-        data = yaml.safe_load(raw_yaml)
+        data = yaml.safe_load(cleaned)
     except yaml.YAMLError:
-        return []
+        recovered: list[dict] = []
+        parts = re.split(r"\n-\s+(?=apiVersion:)", cleaned)
+        for chunk in parts[1:]:
+            try:
+                item = yaml.safe_load(chunk)
+            except yaml.YAMLError:
+                continue
+            if isinstance(item, dict) and item.get("kind") == expected_kind:
+                recovered.append(item)
+        if not recovered and warnings is not None and not truncated:
+            warnings.append(f"failed to parse {expected_kind} YAML")
+        return recovered
     if not isinstance(data, dict):
         return []
     if data.get("kind") == exptected_kind:
