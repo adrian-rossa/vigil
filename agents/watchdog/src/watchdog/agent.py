@@ -285,7 +285,7 @@ def is_workload_healthy(
 
 def _parse_sysctl_value(text: str) -> str:
     _, _, value = text.rpartition("=")
-    return value.strip()
+    return " ".join(value.strip())
 
 
 def _coerce_tool_text(result: object) -> str:
@@ -363,8 +363,9 @@ async def probe_os_target(deps: WatchdogDeps) -> OsReading:
         "get_sysctl",
         {"host": deps.target_host, "key": deps.os_check_key},
     )
+    expected = " ".join((deps.os_check_expected or "").split())
     return OsReading(
-        _parse_sysctl_value(_coerce_tool_text(result)) == deps.os_check_expected
+        _parse_sysctl_value(_coerce_tool_text(result)) == expected
     )
 
 
