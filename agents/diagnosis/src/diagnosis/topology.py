@@ -278,18 +278,18 @@ def parse_describe_pod(
     fallback_name: str = "",
 ) -> PodNodeEdge | None:
     """Parse kubectl-mcp ``describe_pod`` text into a PodNodeEdge"""
-    name_m = re.search(r"^Name:\s+(\S+)", text, re.MULTILINE)
+    name_m = re.search(r"^Name:[ \t]+(\S+)", text, re.MULTILINE)
     pod_name = name_m.group(1) if name_m else fallback_name
     if not pod_name:
         return None
-    ns_m = re.search(r"^Namespace:\s+(\S+)", text, re.MULTILINE)
+    ns_m = re.search(r"^Namespace:[ \t]+(\S+)", text, re.MULTILINE)
     pod_ns = ns_m.group(1) if ns_m else namespace
 
-    node_m = re.search(r"^Node:\s+(\S+)", text, re.MULTILINE)
+    node_m = re.search(r"^Node:[ \t]+(\S+)", text, re.MULTILINE)
     raw_node = node_m.group(1) if node_m else ""
     node_name = "" if raw_node in {"", "<none>"} else raw_node.split("/", 1)[0]
 
-    status_m = re.search(r"^Status:\s+(\S+)", text, re.MULTILINE)
+    status_m = re.search(r"^Status:[ \t]+(\S+)", text, re.MULTILINE)
     phase = status_m.group(1) if status_m else "Unknown"
 
     ready_vals = re.findall(r"Ready=(true|false)", text, re.IGNORECASE)

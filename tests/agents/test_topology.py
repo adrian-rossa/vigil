@@ -375,3 +375,22 @@ async def test_truncated_service_list_and_get_nodes_fallback() -> None:
     assert [s.service_name for s in snap.services] == ["app-backend"]
     assert snap.nodes == ("vigil-control-plane-1", "vigil-worker-1")
     assert any("truncated" in w for w in snap.warnings)
+
+
+def test_parse_describe_pod_empty_node_does_not_capture_status() -> None:
+    from diagnosis.topology import parse_describe_pod
+
+    describe_text = (
+        "Name:      internal-worker-688bd665f9-2ts5d\n"
+        "Namespace: monitoring\n"
+        "Node:      \n"
+        "Status:    Pending\n"
+        "Events:\n"
+        "  5s  Warning  FailedScheduling  0/3 nodes are available\n"
+    )
+    edge = parse_describe_pod(describe_text, "monitoring")
+    assert edge is not None
+    assert edge.pod_name == "internal-worker-688bd665f9-2ts5d"
+    assert edge.node_name == ""
+    assert edge.phase == "Pending"
+    assert edge.waiting_reason == "FailedScheduling"
