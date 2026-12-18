@@ -335,6 +335,7 @@ def test_every_untrusted_field_of_the_user_message_is_fenced(
         diff="MARK-diff",
         live_pod_status="MARK-pods",
         live_services="MARK-services",
+        topology_summary="MARK-topology",
         live_admission_objects=[
             AdmissionObject(
                 kind="ResourceQuota",
@@ -356,6 +357,7 @@ def test_every_untrusted_field_of_the_user_message_is_fenced(
         "diff",
         "live_pod_status",
         "live_services",
+        "topology_summary",
         "live_admission_objects",
     ):
         assert f'source="{source}"' in msg
