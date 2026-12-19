@@ -36,6 +36,17 @@ class DeterministicLockManager:
 
     def __init__(self) -> None:
         self._locks: dict[str, asyncio.Lock] = {}
+        self._versions: dict[str, int] = {}
+
+    def version(self, key: str) -> int:
+        """Return wirte-version counter for key"""
+        return self._versions.get(key, 0)
+
+    def bump_version(self, key: str) -> int:
+        """increment and return keys version after mutation"""
+        new_version = self._versions.get(key, 0) + 1
+        self._versions[key] = new_version
+        return new_version
 
     def is_locked(self, key: str) -> bool:
         """Return true is key is held by active run"""
