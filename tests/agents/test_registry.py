@@ -68,7 +68,9 @@ def test_default_ignores_only_meta_alerts_and_loads_env_silences(
     reg_default = ActiveIncidentRegistry()
 
     # Universal meta-alerts + resolved notifications are dropped by default.
-    assert reg_default.register(_fault({"alertname": "Watchdog"}), "r1").decision == "drop"
+    assert reg_default.register(
+        _fault({"alertname": "Watchdog"}), "r1"
+    ).decision == "drop"
     assert (
         reg_default.register(_fault({"alertname": "InfoInhibitor"}), "r2").decision
         == "drop"
@@ -142,7 +144,7 @@ def test_same_workload_defers_unseen_alert_and_cools_down_per_alertname() -> Non
     # Duplicate during diagnosing attaches to run-1.
     attach = reg.register(oom_repeat, "run-2")
     assert attach.decision == "suppress"
-    assert dup.reason == "duplicate_during_diagnosis"
+    assert attach.reason == "duplicate_during_diagnosis"
     assert len(reg.get_attached_faults(start.scope_key)) == 0
 
     # Unseen alertname during diagnosis attaches to run-1

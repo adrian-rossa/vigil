@@ -9,9 +9,15 @@ from orchestrator.locks import DeterministicLockManager, git_lock_key, host_lock
 
 
 def test_lock_key_normalization() -> None:
-    assert git_lock_key("./infra/apps/vigil-app.yaml") == "git:infra/apps/vigil-app.yaml"
-    assert git_lock_key("infra\\apps\\vigil-app.yaml") == "git:infra/apps/vigil-app.yaml"
-    assert host_lock_key("  Vigil-Worker-1 ") == "host:vigil-worker-1"
+    assert git_lock_key(
+        "./infra/apps/vigil-app.yaml"
+    ) == "git:infra/apps/vigil-app.yaml"
+    assert git_lock_key(
+        "infra\\apps\\vigil-app.yaml"
+    ) == "git:infra/apps/vigil-app.yaml"
+    assert host_lock_key(
+        "  Vigil-Worker-1 "
+    ) == "host:vigil-worker-1"
 
 
 async def test_different_keys_run_concurrently() -> None:

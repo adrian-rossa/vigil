@@ -66,7 +66,9 @@ class DeterministicLockManager:
     ) -> AsyncIterator[LockLease]:
         """Acquire one or more lock keys in sorted order and release on exit"""
         raw_keys = (keys,) if isinstance(keys, str) else tuple(keys)
-        ordered = tuple(sorted({key.strip() for key in raw_keys if key and key.strip()}))
+        ordered = tuple(sorted(
+            {key.strip() for key in raw_keys if key and key.strip()}
+        ))
         if not ordered:
             yield LockLease(keys=(), wait_s=0.0)
             return

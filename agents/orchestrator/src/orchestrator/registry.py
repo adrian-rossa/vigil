@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from collections.abc import Callable
@@ -201,7 +202,7 @@ class ActiveIncidentRegistry:
                     incident_id=existing.run_id,
                 )
             if names and not names.issubset(existing.alertnames):
-                self.deffered_count += 1
+                self.deferred_count += 1
                 return IngressResult(
                     decision="defer",
                     scope_key=scope_key,
