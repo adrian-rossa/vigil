@@ -100,7 +100,7 @@ Rules:
 - root_cause_component must be an exact Deployment/Pod/image identifier from kubectl
   output (e.g., "Deployment/vigil-app") or NixOS hostname (e.g "vigil-worker-1"),
   not a generic description.
-- evidence must quote verbatim log line(s) or event(s) from tool output 
+- evidence must be verbatim log line(s) or event(s) quoted from tool output 
   (include one per defect if multiple exist).
 - Use kubectl-mcp tools for follow-up investigation (events, logs, taints, node
   status) as needed.

@@ -32,7 +32,6 @@ from common.flux_status import coerce_flux_status
 from common.mcp_call import call_tool
 from common.provider import build_model
 from common.toolset_guards import CircuitBreakerTripped
-from .registry import ActiveIncidentRegistry
 from diagnosis.agent import DIAGNOSIS_REQUEST_LIMIT, run_diagnosis
 from diagnosis.context import (
     DiagnosisContext,
@@ -80,6 +79,7 @@ from watchdog.agent import (
 from watchdog.models import HealthSnapshotUnavailable, WatchdogDeps, WatchdogResult
 
 from .models import FaultEvent, RunRecord, eval_target_from_env
+from .registry import ActiveIncidentRegistry
 
 log = logging.getLogger("vigil.orchestrator.agent")
 

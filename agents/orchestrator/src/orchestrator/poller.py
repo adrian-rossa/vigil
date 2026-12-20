@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from .agent import active_run_count, run_orchestration, track_run, build_run_id
+from .agent import build_run_id, run_orchestration, track_run
 from .models import FaultEvent
 from .registry import ActiveIncidentRegistry
 
