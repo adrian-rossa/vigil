@@ -44,6 +44,7 @@ from .agent import (
 )
 from .models import FaultEvent, eval_target_from_env
 from .poller import prometheus_poller
+from .registry import ActiveIncidentRegistry
 
 log = logging.getLogger("vigil.orchestrator")
 
@@ -154,6 +155,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     nixos_argv = cmds["nixos"]
     git_argv = cmds["git"]
 
+    def _make_git_mcp() -> MCPServerStdio:
+        return MCPServerStdio(
+            command=git_argv[0],
+            args=git_argv[1:],
+            env=git_env,
+            max_retries=3,
+            read_timeout=GIT_MCP_READ_TIMEOUT_S,
+        )
+
     async with (
         MCPServerStdio(
             command=kubectl_argv[0], args=kubectl_argv[1:], env=env, max_retries=3
@@ -177,6 +187,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.flux_mcp = flux_mcp
         app.state.nixos_mcp = nixos_mcp
         app.state.git_mcp = git_mcp
+        app.state.git_mcp_factory = _make_git_mcp
+        app.state.registry = ActiveIncidentRegistry()
+        
         log.info("MCP servers booted: kubectl, flux, nixos, git")
         poll_task = asyncio.create_task(prometheus_poller(app))
         yield
