@@ -48,6 +48,10 @@ class DeterministicLockManager:
         self._versions[key] = new_version
         return new_version
 
+    def snapshot_versions(self) -> dict[str, int]:
+        """return a snapshot of all current lock version counters"""
+        return dict(self._versions)
+
     def is_locked(self, key: str) -> bool:
         """Return true is key is held by active run"""
         lock = self._locks.get(key)
