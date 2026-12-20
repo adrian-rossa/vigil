@@ -1473,13 +1473,35 @@ async def run_orchestration(
     git_mcp_factory: GitMcpFactory | None = None,
     registry: ActiveIncidentRegistry | None = None,
     scope_key: str | None = None,
+    on_deferred: Callable[[FaultEvent], None] | None = None,
 ) -> RunRecord:
     """Run orchestration for an incoming FaultEvent"""
     if not 1 <= try_number <= MAX_TRIES:
         raise ValueError(f"try_number {try_number} outside 1..{MAX_TRIES}")
     record: RunRecord | None = None
+    deferred: tuple[FaultEvent, ...] = ()
     try:
-        async with _RUN_LOCK:
+        if git_mcp_factory is not None:
+            async with git_mcp_factory() as run_git_mcp:
+                record = await _run_orchestration(
+                    event,
+                    kubectl_mcp,
+                    flux_mcp,
+                    nixos_mcp,
+                    run_git_mcp,
+                    scenario=scenario,
+                    seed=seed,
+                    model_name=model_name,
+                    run_id=run_id,
+                    incident_id=incident_id,
+                    incident_seed=incident_seed,
+                    try_number=try_number,
+                    prior_tries=prior_tries,
+                    registry=registry,
+                    scope_key=scope_key,
+                )
+        else:
+            ## Fallback Path with shared Git MCP
             record = await _run_orchestration(
                 event,
                 kubectl_mcp,
@@ -1494,16 +1516,21 @@ async def run_orchestration(
                 incident_seed=incident_seed,
                 try_number=try_number,
                 prior_tries=prior_tries,
+                registry=registry,
+                scope_key=scope_key,
             )
-            return record
+        return record
     finally:
         if registry is not None and scope_key is not None:
             succeeded = record is not None and record.outcome == "success"
-            registry.complete(
+            deferred = registry.complete(
                 scope_key,
                 run_id=run_id,
                 apply_cooldown=succeeded,
             )
+        if deferred and on_deferred is not None:
+            followup = merge_fault_events(deferred[0], deferred[1:])
+            on_deferred(followup)
 
 
 async def _run_orchestration(
@@ -1521,6 +1548,8 @@ async def _run_orchestration(
     incident_seed: str | None,
     try_number: int,
     prior_tries: tuple[str, ...],
+    registry: ActiveIncidentRegistry | None = None,
+    scope_key: str | None = None,
 ) -> RunRecord:
     """Drive one diagnosis-remediation-verification try, then finalise it."""
     model_name = model_name or os.environ.get("LLM_MODEL_NAME", "unknown")
@@ -1551,6 +1580,8 @@ async def _run_orchestration(
         git_mcp,
         identity=identity,
         run=run,
+        registry=registry,
+        scope_key=scope_key,
     )
     record = await _uncancellable(_finalise(record, run, git_mcp, flux_mcp, nixos_mcp))
     if record.retry_queued:
@@ -1639,6 +1670,8 @@ async def _run_attempt(
     *,
     identity: _RunIdentity,
     run: _RunState,
+    registry: ActiveIncidentRegistry | None = None,
+    scope_key: str | None = None,
 ) -> RunRecord:
     """Run the try under the run deadline and return its record unwritten."""
     run_id = identity.run_id
