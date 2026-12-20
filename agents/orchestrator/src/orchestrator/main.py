@@ -189,7 +189,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.git_mcp = git_mcp
         app.state.git_mcp_factory = _make_git_mcp
         app.state.registry = ActiveIncidentRegistry()
-        
+
         log.info("MCP servers booted: kubectl, flux, nixos, git")
         poll_task = asyncio.create_task(prometheus_poller(app))
         yield
@@ -213,6 +213,14 @@ def _alert_triggers_blocked() -> bool:
 
 def _is_eval_triggered(request: Request) -> bool:
     return "model" in request.query_params
+
+
+def _get_registry(app: FastAPI) -> ActiveIncidentRegistry:
+    registry = getattr(app.state, "registry", None)
+    if not isinstance(registry, ActiveIncidentRegistry):
+        registry = ActiveIncidentRegistry()
+        app.state.registry = registry
+    return registry
 
 
 _bearer = HTTPBearer(auto_error=False)
@@ -276,6 +284,23 @@ async def webhook(
     event = FaultEvent.model_validate(payload)
     model_name = model or os.environ.get("LLM_MODEL_NAME", "unknown")
     run_id, _, _ = build_run_id(scenario, model_name, seed=seed)
+    registry = _get_registry(request.app)
+    ingress = registry.register(event, run_id)
+    if ingress.decision != "start":
+        log.info(
+            "webhook: %s alert scope=%s reason=%s incident=%s",
+            ingress.decision,
+            ingress.scope_key,
+            ingress.reason,
+            ingress.incident_id
+        )
+        return {
+            "run_id": ingress.incident_id or "",
+            "decision": ingress.decision,
+            "reason": ingress.reason,
+        }
+    
+    git_factory = getattr(request.app.state, "git_mcp_factory", None)
     task = asyncio.create_task(
         run_orchestration(
             event,
@@ -287,7 +312,10 @@ async def webhook(
             seed=seed,
             model_name=model_name,
             run_id=run_id,
+            git_mcp_factory=git_factory if callable(git_factory) else None,
+            registry=registry,
+            scope_key=ingress.scope_key,
         )
     )
     track_run(task)
-    return {"run_id": run_id}
+    return {"run_id": run_id, "decision": "start"}
