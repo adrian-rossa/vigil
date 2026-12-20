@@ -79,9 +79,8 @@ from watchdog.agent import (
 )
 from watchdog.models import HealthSnapshotUnavailable, WatchdogDeps, WatchdogResult
 
-from .models import FaultEvent, RunRecord, eval_target_from_env
-from .registry import ActiveIncidentRegistry
 from .locks import DeterministicLockManager, git_lock_key, host_lock_key
+from .models import FaultEvent, RunRecord, eval_target_from_env
 from .registry import ActiveIncidentRegistry, merge_fault_events
 
 _LOCK_MANAGER = DeterministicLockManager()
@@ -1760,6 +1759,7 @@ async def _run_attempt(
                 record = _abort_record("baseline_unavailable")
                 return record
 
+            versions_at_clone = _LOCK_MANAGER.snapshot_versions()
             try:
                 source_branch = await resolve_source_branch(diagnosis_deps)
                 await call_tool(
@@ -1788,6 +1788,10 @@ async def _run_attempt(
                 record = _abort_record(f"diagnosis_context_failed: {exc}")
                 return record
 
+            if registry is not None and scope_key is not None:
+                attached = registry.get_attached_faults(scope_key)
+                if attached:
+                    event = merge_fault_events(event, attached)
             diagnosis_outcome = await _run_diagnosis_attempt(
                 diagnosis_deps=diagnosis_deps,
                 event=event,
@@ -1833,127 +1837,181 @@ async def _run_attempt(
                 log.info("run %s finished outcome=escalated", run_id)
                 return record
 
-            tier = _confidence_tier(report)
-            if tier == "escalate":
-                record = _escalate_record(report, diag_msgs, iteration_count)
-                log.info(
-                    "run %s finished outcome=escalated (confidence=%.2f action=%s)",
-                    run_id,
-                    report.confidence,
-                    report.recommended_action,
-                )
-                return record
-
-            base_branch = diagnosis_context.source_branch or "main"
-            agent_branch = _REMEDIATION_BRANCH_PREFIX + run_id
-            try:
-                await call_tool(
-                    git_mcp,
-                    "create_branch",
-                    {"run_id": run_id, "base_branch": base_branch},
-                )
-            except Exception as exc:
+            lock_keys = _lock_keys_for_report(report, diagnosis_context)
+            async with _LOCK_MANAGER.acquire(lock_keys) as lease:
                 if report.recommended_action in _GIT_COMMIT_ACTIONS:
-                    log.error("run %s aborted: create_branch_failed: %s", run_id, exc)
-                    record = _abort_record(f"create_branch_failed: {exc}")
+                    git_keys = [key for key in lock_keys if key.startswith("git:")]
+                    version_changed = any(
+                        _LOCK_MANAGER.version(key) != versions_at_clone.get(key, 0)
+                        for key in git_keys
+                    )
+                    if lease.wait_s > 0 or version_changed:
+                        refreshed = await _refresh_if_stale(
+                            git_mcp=git_mcp,
+                            diagnosis_deps=diagnosis_deps,
+                            event=event,
+                            diagnosis_context=diagnosis_context,
+                            report=report,
+                            source_branch=source_branch,
+                            run_id=run_id,
+                            model=model,
+                            breaker=breaker,
+                            run=run,
+                        )
+                        if isinstance(refreshed, _DiagnosisAbort):
+                            total_usage = total_usage + (refreshed.usage or RunUsage())
+                            total_tool_calls += _count_tool_calls(refreshed.messages)
+                            record = _abort_record(refreshed.reason)
+                            return record
+                        if refreshed is not None:
+                            diagnosis_context, report, extra_usage, extra_msgs = (
+                                refreshed
+                            )
+                            total_usage = total_usage + extra_usage
+                            run.report = report
+                            diag_msgs = [*diag_msgs, *extra_msgs]
+                            if report.recommended_action == "escalate":
+                                record = _escalate_record(
+                                    report, diag_msgs, iteration_count
+                                )
+                                return record
+
+                if registry is not None and scope_key is not None:
+                    registry.set_phase(scope_key, "remediating", run_id=run_id)
+
+                tier = _confidence_tier(report)
+                if tier == "escalate":
+                    record = _escalate_record(report, diag_msgs, iteration_count)
+                    log.info(
+                        "run %s finished outcome=escalated (confidence=%.2f action=%s)",
+                        run_id,
+                        report.confidence,
+                        report.recommended_action,
+                    )
                     return record
-                log.warning(
-                    "run %s: create_branch failed (non-git action): %s", run_id, exc
+
+                base_branch = diagnosis_context.source_branch or "main"
+                agent_branch = _REMEDIATION_BRANCH_PREFIX + run_id
+                try:
+                    await call_tool(
+                        git_mcp,
+                        "create_branch",
+                        {"run_id": run_id, "base_branch": base_branch},
+                    )
+                except Exception as exc:
+                    if report.recommended_action in _GIT_COMMIT_ACTIONS:
+                        log.error(
+                            "run %s aborted: create_branch_failed: %s", run_id, exc
+                        )
+                        record = _abort_record(f"create_branch_failed: {exc}")
+                        return record
+                    log.warning(
+                        "run %s: create_branch failed (non-git action): %s", run_id, exc
+                    )
+
+                if tier == "review":
+                    review_outcome = await _run_review_remediation(
+                        identity=identity,
+                        t0=t0,
+                        report=report,
+                        remediation_deps=remediation_deps,
+                        base_branch=base_branch,
+                        model=model,
+                        agent_branch=agent_branch,
+                        breaker=breaker,
+                        diag_msgs=diag_msgs,
+                        total_usage=total_usage,
+                        iteration_count=iteration_count,
+                    )
+                    if isinstance(review_outcome, _RemediationAbort):
+                        total_usage = total_usage + (review_outcome.usage or RunUsage())
+                        total_tool_calls += _count_tool_calls(review_outcome.messages)
+                        run.open_pr = _created_pr_number(review_outcome.messages)
+                        record = _abort_record(review_outcome.reason)
+                    else:
+                        record = review_outcome
+                    return record
+
+                dispatch_outcome = await _dispatch_with_accounting(
+                    report,
+                    remediation_deps,
+                    watchdog_deps,
+                    base_branch,
+                    model,
+                    run,
+                    agent_branch,
+                    breaker,
+                    event,
+                    os_expected_value=_sysctl_recovery_expected(
+                        report, diagnosis_context
+                    ),
+                )
+                if isinstance(dispatch_outcome, _RemediationAbort):
+                    total_usage = total_usage + (dispatch_outcome.usage or RunUsage())
+                    total_tool_calls += _count_tool_calls(dispatch_outcome.messages)
+                    run.open_pr = _created_pr_number(dispatch_outcome.messages)
+                    record = _abort_record(dispatch_outcome.reason)
+                    return record
+                if report.recommended_action in _GIT_COMMIT_ACTIONS:
+                    for key in lock_keys:
+                        if key.startswith("git:"):
+                            _LOCK_MANAGER.bump_version(key)
+                remediation_result, rem_usage, rem_msgs, watchdog_result = (
+                    dispatch_outcome
                 )
 
-            if tier == "review":
-                review_outcome = await _run_review_remediation(
+                total_usage = total_usage + rem_usage
+                trace.log_messages(run_id, "remediation", rem_msgs)
+                trace.write_trace(run_id, "remediation", rem_msgs)
+
+                total_tool_calls += _count_tool_calls(diag_msgs) + _count_tool_calls(
+                    rem_msgs
+                )
+                iteration_count += _count_tool_calls(rem_msgs)
+
+                if report.recommended_action in _GIT_COMMIT_ACTIONS and (
+                    remediation_result.gate_status in (_GATE_CLOSED, _GATE_UNKNOWN)
+                ):
+                    outcome = "gate_failed"
+                elif (
+                    report.recommended_action == "git_commit_k8s"
+                    and remediation_result.merge_commit_sha is None
+                    and remediation_result.agent_commits
+                    and len(remediation_result.agent_commits) > GIT_COMMIT_BUDGET
+                ):
+                    outcome = "budget_exhausted"
+                elif watchdog_result.degraded:
+                    outcome = "flux_degraded"
+                elif report.recommended_action == "nixos_rebuild" and (
+                    run.committed_stages == 0
+                    or run.committed_stages != len(run.staged_hosts)
+                ):
+                    if run.commit_attempted_stages == 0:
+                        _log_commit_skip(
+                            run,
+                            report.target_host,
+                            _commit_skip_reason(
+                                run, report.target_host, watchdog_result
+                            ),
+                        )
+                    outcome = _COMMIT_GENERATION_FAILED_OUTCOME
+                else:
+                    outcome = "success"
+
+                record = _attempt_record(
                     identity=identity,
                     t0=t0,
                     report=report,
-                    remediation_deps=remediation_deps,
-                    base_branch=base_branch,
-                    model=model,
-                    agent_branch=agent_branch,
-                    breaker=breaker,
-                    diag_msgs=diag_msgs,
+                    remediation_result=remediation_result,
+                    watchdog_result=watchdog_result,
+                    outcome=outcome,
+                    mutation_attempted=remediation_result.mutation_attempted,
                     total_usage=total_usage,
+                    total_tool_calls=total_tool_calls,
                     iteration_count=iteration_count,
+                    actions_taken=_extract_tool_names(rem_msgs),
                 )
-                if isinstance(review_outcome, _RemediationAbort):
-                    total_usage = total_usage + (review_outcome.usage or RunUsage())
-                    total_tool_calls += _count_tool_calls(review_outcome.messages)
-                    run.open_pr = _created_pr_number(review_outcome.messages)
-                    record = _abort_record(review_outcome.reason)
-                else:
-                    record = review_outcome
                 return record
-
-            dispatch_outcome = await _dispatch_with_accounting(
-                report,
-                remediation_deps,
-                watchdog_deps,
-                base_branch,
-                model,
-                run,
-                agent_branch,
-                breaker,
-                event,
-                os_expected_value=_sysctl_recovery_expected(report, diagnosis_context),
-            )
-            if isinstance(dispatch_outcome, _RemediationAbort):
-                total_usage = total_usage + (dispatch_outcome.usage or RunUsage())
-                total_tool_calls += _count_tool_calls(dispatch_outcome.messages)
-                run.open_pr = _created_pr_number(dispatch_outcome.messages)
-                record = _abort_record(dispatch_outcome.reason)
-                return record
-            remediation_result, rem_usage, rem_msgs, watchdog_result = dispatch_outcome
-
-            total_usage = total_usage + rem_usage
-            trace.log_messages(run_id, "remediation", rem_msgs)
-            trace.write_trace(run_id, "remediation", rem_msgs)
-
-            total_tool_calls += _count_tool_calls(diag_msgs) + _count_tool_calls(
-                rem_msgs
-            )
-            iteration_count += _count_tool_calls(rem_msgs)
-
-            if report.recommended_action in _GIT_COMMIT_ACTIONS and (
-                remediation_result.gate_status in (_GATE_CLOSED, _GATE_UNKNOWN)
-            ):
-                outcome = "gate_failed"
-            elif (
-                report.recommended_action == "git_commit_k8s"
-                and remediation_result.merge_commit_sha is None
-                and remediation_result.agent_commits
-                and len(remediation_result.agent_commits) > GIT_COMMIT_BUDGET
-            ):
-                outcome = "budget_exhausted"
-            elif watchdog_result.degraded:
-                outcome = "flux_degraded"
-            elif report.recommended_action == "nixos_rebuild" and (
-                run.committed_stages == 0
-                or run.committed_stages != len(run.staged_hosts)
-            ):
-                if run.commit_attempted_stages == 0:
-                    _log_commit_skip(
-                        run,
-                        report.target_host,
-                        _commit_skip_reason(run, report.target_host, watchdog_result),
-                    )
-                outcome = _COMMIT_GENERATION_FAILED_OUTCOME
-            else:
-                outcome = "success"
-
-            record = _attempt_record(
-                identity=identity,
-                t0=t0,
-                report=report,
-                remediation_result=remediation_result,
-                watchdog_result=watchdog_result,
-                outcome=outcome,
-                mutation_attempted=remediation_result.mutation_attempted,
-                total_usage=total_usage,
-                total_tool_calls=total_tool_calls,
-                iteration_count=iteration_count,
-                actions_taken=_extract_tool_names(rem_msgs),
-            )
-            return record
 
     except asyncio.TimeoutError:
         log.error(
