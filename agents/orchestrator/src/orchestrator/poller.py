@@ -8,8 +8,9 @@ from datetime import datetime, timezone
 
 import httpx
 
-from .agent import active_run_count, run_orchestration, track_run
+from .agent import active_run_count, run_orchestration, track_run, build_run_id
 from .models import FaultEvent
+from .registry import ActiveIncidentRegistry
 
 log = logging.getLogger("vigil.orchestrator.poller")
 
@@ -29,6 +30,17 @@ def _is_auth_failure(exc: Exception) -> bool:
         isinstance(exc, httpx.HTTPStatusError)
         and exc.response.status_code in _AUTH_FAILURE_STATUSES
     )
+
+
+def _state_get(app: object, attr: str) -> object | None:
+    """Safely read an explicitly set attribute on FastAPI State or test stubs."""
+    state = getattr(app, "state", None)
+    if state is None:
+        return None
+    backing = getattr(state, "_state", None)
+    if isinstance(backing, dict):
+        return backing.get(attr)
+    return vars(state).get(attr)
 
 
 def _alert_to_fault_event(alert: dict) -> FaultEvent:
@@ -70,6 +82,12 @@ async def prometheus_poller(app) -> None:
     handled_ttl = int(os.environ.get("PROM_HANDLED_TTL_S", "600"))
     model_name = os.environ.get("LLM_MODEL_NAME", "unknown")
     handled: dict[str, float] = {}
+    existing_reg = _state_get(app, "registry")
+    registry = (
+        existing_reg
+        if isinstance(existing_reg, ActiveIncidentRegistry)
+        else ActiveIncidentRegistry()
+    )
     health = _init_poller_health(app)
 
     async with httpx.AsyncClient() as client:
@@ -99,15 +117,35 @@ async def prometheus_poller(app) -> None:
                 if alert.get("state") != "firing":
                     continue
                 fp = alert.get("fingerprint") or str(alert.get("labels", {}))
-                if fp in handled or active_run_count():
+                if fp in handled:
+                    continue
+                event = _alert_to_fault_event(alert)
+                run_id, _, _ = build_run_id("autonomous", model_name, seed=None)
+                ingress = registry.register(event, run_id)
+                if ingress.decision == "defer":
+                    log.info(
+                        "poller: deffered alert %s scope=%s reason=%s",
+                        alert.get("labels", {}).get("alertname", "unknown"),
+                        ingress.scope_key,
+                        ingress.reason,
+                    )
                     continue
                 handled[fp] = now + handled_ttl
-                event = _alert_to_fault_event(alert)
+                if ingress.decision != "start":
+                    log.info(
+                        "poller: %s alert %s scope=%s reason=%s",
+                        ingress.decision,
+                        alert.get("labels", {}).get("alertname", "unknown"),
+                        ingress.scope_key,
+                        ingress.reason,
+                    )
+                    continue
                 log.info(
                     "poller: detected firing alert %s fingerprint=%s",
-                    alert.get("labels", {}).get("alertname", "?"),
+                    alert.get("labels", {}).get("alertname", "unknown"),
                     fp,
                 )
+                raw_factory = _state_get(app, "git_mcp_factory")
                 task = asyncio.create_task(
                     run_orchestration(
                         event,
@@ -118,6 +156,10 @@ async def prometheus_poller(app) -> None:
                         scenario="autonomous",
                         seed=None,
                         model_name=model_name,
+                        run_id=run_id,
+                        git_mcp_factory=raw_factory if callable(raw_factory) else None,
+                        registry=registry,
+                        scope_key=ingress.scope_key,
                     )
                 )
                 track_run(task)
