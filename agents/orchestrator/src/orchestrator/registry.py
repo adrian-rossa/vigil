@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -82,6 +82,29 @@ def is_noise_fault(
         return f"noise_alert:{','.join(sorted(names))}"
     return None
 
+def merge_fault_events(
+    primary: FaultEvent,
+    extras: Sequence[FaultEvent]
+) -> FaultEvent:
+    """Merge alerts from extras into primary without duplicating"""
+    if not extras:
+        return primary
+    combined = list(primary.alerts)
+    seen = {
+        (alert.get("fingerprint", ""), (alert.get("labels") or {}).get("alertname", ""))
+        for alert in combined
+    }
+    for extra in extras:
+        for alert in extra.alerts:
+            key = (
+                alert.get("fingerprint", ""),
+                (alert.get("labels") or {}).get("alertname", ""),
+            )
+            if key not in seen:
+                seen.add(key)
+                combined.append(alert)
+    return primary.model_copy(update={"alerts": combined})
+
 
 def scope_key_for_fault(fault: FaultEvent) -> str:
     """Map FaultEvent to a canonical deduplication scope key"""
@@ -115,7 +138,7 @@ def scope_key_for_fault(fault: FaultEvent) -> str:
 
 @dataclass
 class ActiveIncident:
-    """Tracks in-flight incidents and attached alerts"""
+    """Tracks in-flight incidents and attached/deferred alerts"""
 
     run_id: str
     scope_key: str
@@ -123,6 +146,8 @@ class ActiveIncident:
     started_at: float
     alertnames: set[str] = field(default_factory=set)
     attached_faults: list[FaultEvent] = field(default_factory=list)
+    deferred_faults: list[FaultEvent] = field(default_factory=list)
+    deferred_alertnames: set[str] = field(default_factory=set)
 
 
 @dataclass(frozen=True)
@@ -141,7 +166,7 @@ class ActiveIncidentRegistry:
     def __init__(
         self,
         *,
-        cooldown_s: float = 30.0,
+        cooldown_s: float = 15.0,
         ignored_alerts: frozenset[str] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -202,6 +227,9 @@ class ActiveIncidentRegistry:
                     incident_id=existing.run_id,
                 )
             if names and not names.issubset(existing.alertnames):
+                if not names.issubset(existing.deferred_alertnames):
+                    existing.deferred_faults.append(fault)
+                    existing.deferred_alertnames.update(names)
                 self.deferred_count += 1
                 return IngressResult(
                     decision="defer",
@@ -262,19 +290,32 @@ class ActiveIncidentRegistry:
         *,
         run_id: str | None = None,
         apply_cooldown: bool = True,
-    ) -> None:
-        """Close active incident and start cooldown"""
+    ) -> tuple[FaultEvent, ...]:
+        """Close active incident and start cooldown, return deferred faults"""
         incident = self._active.get(scope_key)
         if incident is None:
-            return
+            return ()
         if run_id is not None and incident.run_id != run_id:
-            return
+            return ()
         del self._active[scope_key]
         if apply_cooldown and self._cooldown_s > 0:
             until = self._clock() + self._cooldown_s
             cooled = incident.alertnames or {""}
             for name in cooled:
                 self._cooldown_until[(scope_key, name)] = until
+        return tuple(incident.deferred_faults)
+
+    def cooldown_remaining_s(self, scope_key: str, fault: FaultEvent) -> float:
+        """return seconds until faults clears cooldown on scope_key"""
+        now = self._clock()
+        self._prune_cooldowns(now)
+        names = alert_names_for_fault(fault) or frozenset({""})
+        waits = [
+            self._cooldown_until[(scope_key, name)] - now
+            for name in names
+            if (scope_key, name) in self._cooldown_until
+        ]
+        return max(0.0, min(waits)) if len(waits) == len(names) else 0.0
     
     def get_attached_faults(self, scope_key: str) -> tuple[FaultEvent, ...]:
         """Return alerts attached to scope_key during diagnosis"""
