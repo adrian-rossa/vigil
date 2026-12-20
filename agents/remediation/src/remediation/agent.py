@@ -164,6 +164,9 @@ If recommended_action == "git_commit_nix":
        -- opens the PR into the session's base branch.
           Then STOP: the orchestrator waits for the CI gate, merges, and reconciles.
 
+- If the DiagnosisReport identifies multiple defects in the same manifest or
+  `patch_body`, apply all of them together in your single commit.
+
   BUDGET / NO-RETRY (GIT_COMMIT_BUDGET=1):
     Same budget constraint as git_commit_k8s -- do not retry git operations.
 
