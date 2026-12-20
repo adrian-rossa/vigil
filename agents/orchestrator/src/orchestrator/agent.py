@@ -9,6 +9,7 @@ import re
 import subprocess
 import uuid
 from collections.abc import Awaitable, Callable, Coroutine
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,6 +32,7 @@ from common.flux_status import coerce_flux_status
 from common.mcp_call import call_tool
 from common.provider import build_model
 from common.toolset_guards import CircuitBreakerTripped
+from .registry import ActiveIncidentRegistry
 from diagnosis.agent import DIAGNOSIS_REQUEST_LIMIT, run_diagnosis
 from diagnosis.context import (
     DiagnosisContext,
@@ -131,6 +133,7 @@ _INVALID = "invalid"
 _RUN_LOCK = asyncio.Lock()
 _ACTIVE_RUNS: set[asyncio.Task[RunRecord]] = set()
 _DRAINING = asyncio.Event()
+
 
 
 def log_task_exception(task: asyncio.Task, logger: logging.Logger) -> None:
@@ -1371,6 +1374,9 @@ async def _run_review_remediation(
     return record
 
 
+GitMcpFactory = Callable[[], AbstractAsyncContextManager[MCPServerStdio]]
+
+
 async def run_orchestration(
     event: FaultEvent,
     kubectl_mcp: MCPServerStdio,
@@ -1386,26 +1392,40 @@ async def run_orchestration(
     incident_seed: str | None = None,
     try_number: int = 1,
     prior_tries: tuple[str, ...] = (),
+    git_mcp_factory: GitMcpFactory | None = None,
+    registry: ActiveIncidentRegistry | None = None,
+    scope_key: str | None = None,
 ) -> RunRecord:
-    """Serialize orchestration runs behind the single-flight lock."""
+    """Run orchestration for an incoming FaultEvent"""
     if not 1 <= try_number <= MAX_TRIES:
         raise ValueError(f"try_number {try_number} outside 1..{MAX_TRIES}")
-    async with _RUN_LOCK:
-        return await _run_orchestration(
-            event,
-            kubectl_mcp,
-            flux_mcp,
-            nixos_mcp,
-            git_mcp,
-            scenario=scenario,
-            seed=seed,
-            model_name=model_name,
-            run_id=run_id,
-            incident_id=incident_id,
-            incident_seed=incident_seed,
-            try_number=try_number,
-            prior_tries=prior_tries,
-        )
+    record: RunRecord | None = None
+    try:
+        async with _RUN_LOCK:
+            record = await _run_orchestration(
+                event,
+                kubectl_mcp,
+                flux_mcp,
+                nixos_mcp,
+                git_mcp,
+                scenario=scenario,
+                seed=seed,
+                model_name=model_name,
+                run_id=run_id,
+                incident_id=incident_id,
+                incident_seed=incident_seed,
+                try_number=try_number,
+                prior_tries=prior_tries,
+            )
+            return record
+    finally:
+        if registry is not None and scope_key is not None:
+            succeeded = record is not None and record.outcome == "success"
+            registry.complete(
+                scope_key,
+                run_id=run_id,
+                apply_cooldown=succeeded,
+            )
 
 
 async def _run_orchestration(
