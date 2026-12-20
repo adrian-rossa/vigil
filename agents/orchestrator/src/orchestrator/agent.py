@@ -42,6 +42,7 @@ from diagnosis.context import (
     extract_alert_name,
     extract_alert_namespace,
     extract_systemd_unit,
+    extract_text,
     resolve_source_branch,
 )
 from diagnosis.models import (
@@ -80,6 +81,10 @@ from watchdog.models import HealthSnapshotUnavailable, WatchdogDeps, WatchdogRes
 
 from .models import FaultEvent, RunRecord, eval_target_from_env
 from .registry import ActiveIncidentRegistry
+from .locks import DeterministicLockManager, git_lock_key, host_lock_key
+from .registry import ActiveIncidentRegistry, merge_fault_events
+
+_LOCK_MANAGER = DeterministicLockManager()
 
 log = logging.getLogger("vigil.orchestrator.agent")
 
@@ -911,6 +916,79 @@ class _DiagnosisAbort:
     usage: RunUsage | None
     messages: list[ModelMessage]
     count_iteration: bool
+
+
+def _lock_keys_for_report(
+    report: DiagnosisReport,
+    diagnosis_context: DiagnosisContext,
+) -> tuple[str, ...]:
+    """return DLM lock keys needed to safely execute report"""
+    keys: list[str] = []
+    if report.recommended_action in _GIT_COMMIT_ACTIONS:
+        path = report.manifest_path or diagnosis_context.manifest_path
+        if path:
+            keys.append(git_lock_key(path))
+    if report.recommended_action in {"nixos_rebuild", "git_commit_nix"} and (
+        report.target_host
+    ):
+        keys.append(host_lock_key(report.target_host))
+    return tuple(sorted(set(keys)))
+
+
+async def _refresh_if_stale(
+    *,
+    git_mcp: MCPServerStdio,
+    diagnosis_deps: DiagnosisDeps,
+    event: FaultEvent,
+    diagnosis_context: DiagnosisContext,
+    report: DiagnosisReport,
+    source_branch: str,
+    run_id: str,
+    model,
+    breaker: _CircuitBreaker,
+    run: _RunState,
+) -> (
+    tuple[DiagnosisContext, DiagnosisReport, RunUsage, list[ModelMessage]]
+    | _DiagnosisAbort
+    | None
+):
+    """Re-clone and re-diagnose once if other run changed target manifest"""
+    manifest_path = report.manifest_path or diagnosis_context.manifest_path
+    if not manifest_path:
+        return None
+    await call_tool(
+        git_mcp,
+        "clone_repo",
+        {"run_id": run_id, "base_branch": source_branch},
+    )
+    fresh_res = await call_tool(
+        git_mcp,
+        "read_file",
+        {"branch": source_branch, "path": manifest_path},
+    )
+    fresh_declared = extract_text(fresh_res)
+    if fresh_declared == diagnosis_context.declared_yaml:
+        return None
+
+    log.info(
+        "run %s: %s changed before lock acquisition, re-diagnosing on fresh %s",
+        run_id,
+        manifest_path,
+        source_branch,
+    )
+    fresh_ctx = await build_diagnosis_context(diagnosis_deps, event)
+    outcome = await _run_diagnosis_attempt(
+        diagnosis_deps=diagnosis_deps,
+        event=event,
+        diagnosis_context=fresh_ctx,
+        model=model,
+        breaker=breaker,
+        run=run,
+    )
+    if isinstance(outcome, _DiagnosisAbort):
+        return outcome
+    fresh_report, extra_usage, extra_msgs = outcome
+    return fresh_ctx, fresh_report, extra_usage, extra_msgs
 
 
 async def _run_diagnosis_attempt(

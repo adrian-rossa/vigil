@@ -98,6 +98,11 @@ def _extract_text(result: object) -> str:
     return str(result)
 
 
+def extract_text(result: object) -> str:
+    """Public wrapper around _extract_text"""
+    return _extract_text(result)
+
+
 async def resolve_source_branch(deps: DiagnosisDeps) -> str:
     result = await call_tool(
         deps.kubectl_mcp,
