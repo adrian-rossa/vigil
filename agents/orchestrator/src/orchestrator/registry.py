@@ -184,7 +184,7 @@ class ActiveIncidentRegistry:
         existing = self._active.get(scope_key)
         if existing is not None:
             if existing.phase == "diagnosing":
-                if names and names.issubset(existing.alertnames):
+                if not names or names.issubset(existing.alertnames):
                     self.suppressed_count += 1
                     return IngressResult(
                         decision="suppress",
@@ -219,9 +219,9 @@ class ActiveIncidentRegistry:
 
         check_names = names or frozenset({""})
         if all((scope_key, name) in self._cooldown_until for name in check_names):
-            self.suppressed_count += 1
+            self.deferred_count += 1
             return IngressResult(
-                decision="suppress",
+                decision="defer",
                 scope_key=scope_key,
                 reason="post_remediation_cooldown",
                 incident_id=None,

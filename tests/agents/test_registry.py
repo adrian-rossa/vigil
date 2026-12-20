@@ -141,10 +141,10 @@ def test_same_workload_defers_unseen_alert_and_cools_down_per_alertname() -> Non
     start = reg.register(oom, "run-1")
     assert start.decision == "start"
 
-    # Duplicate during diagnosing attaches to run-1.
-    attach = reg.register(oom_repeat, "run-2")
-    assert attach.decision == "suppress"
-    assert attach.reason == "duplicate_during_diagnosis"
+    # Duplicate alert during diagnosis suppressed
+    dup = reg.register(oom_repeat, "run-2")
+    assert dup.decision == "suppress"
+    assert dup.reason == "duplicate_during_diagnosis"
     assert len(reg.get_attached_faults(start.scope_key)) == 0
 
     # Unseen alertname during diagnosis attaches to run-1
@@ -168,7 +168,9 @@ def test_same_workload_defers_unseen_alert_and_cools_down_per_alertname() -> Non
     reg.complete(start.scope_key, run_id="run-1", apply_cooldown=True)
     now[0] = 110.0
 
-    assert reg.register(oom_repeat, "run-5").decision == "suppress"
+    cooled = reg.register(oom_repeat, "run-5")
+    assert cooled.decision == "defer"
+    assert cooled.reason == "post_remediation_cooldown"
     # Late Fault B has a different alertname -> starts immediately with 0s cooldown!
     started_b = reg.register(late_fault_b, "run-6")
     assert started_b.decision == "start"
