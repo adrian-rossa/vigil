@@ -4724,7 +4724,7 @@ async def test_deferred_fault_replays_immediately_when_run_completes(
     from orchestrator.registry import ActiveIncidentRegistry
 
     _run_orch_setup(monkeypatch, tmp_path)
-    reg = ActiveIncidentRegistry(cooldown_s=15.0, ignored_alerts=frozenset())
+    reg = ActiveIncidentRegistry(ignored_alerts=frozenset())
     start = reg.register(sample_fault_event, "run-a")
     assert start.decision == "start"
 

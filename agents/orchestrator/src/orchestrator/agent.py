@@ -134,7 +134,6 @@ _PARENT_DIR = ".."
 _NONE = "none"
 _INVALID = "invalid"
 
-_RUN_LOCK = asyncio.Lock()
 _ACTIVE_RUNS: set[asyncio.Task[RunRecord]] = set()
 _DRAINING = asyncio.Event()
 
@@ -1947,13 +1946,16 @@ async def _run_attempt(
                     run.open_pr = _created_pr_number(dispatch_outcome.messages)
                     record = _abort_record(dispatch_outcome.reason)
                     return record
-                if report.recommended_action in _GIT_COMMIT_ACTIONS:
-                    for key in lock_keys:
-                        if key.startswith("git:"):
-                            _LOCK_MANAGER.bump_version(key)
                 remediation_result, rem_usage, rem_msgs, watchdog_result = (
                     dispatch_outcome
                 )
+                if (
+                    report.recommended_action in _GIT_COMMIT_ACTIONS
+                    and remediation_result.gate_status == _GATE_MERGED
+                ):
+                    for key in lock_keys:
+                        if key.startswith("git:"):
+                            _LOCK_MANAGER.bump_version(key)
 
                 total_usage = total_usage + rem_usage
                 trace.log_messages(run_id, "remediation", rem_msgs)

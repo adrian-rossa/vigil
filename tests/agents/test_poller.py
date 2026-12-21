@@ -334,7 +334,7 @@ async def test_poller_retries_deferred_alert_after_active_incident_completes(
 
     from orchestrator.registry import ActiveIncidentRegistry
 
-    reg = ActiveIncidentRegistry(cooldown_s=30.0, ignored_alerts=frozenset())
+    reg = ActiveIncidentRegistry(ignored_alerts=frozenset())
     oom_event = _alert_to_fault_event(
         {
             "labels": {
@@ -376,7 +376,7 @@ async def test_poller_retries_deferred_alert_after_active_incident_completes(
         polls += 1
         if polls == 1:
             # First poll saw "defer" (fp-late-b NOT marked handled); now finish run-a.
-            reg.complete(started.scope_key, run_id="run-a", apply_cooldown=True)
+            reg.complete(started.scope_key, run_id="run-a")
         elif polls == 2:
             raise asyncio.CancelledError
 

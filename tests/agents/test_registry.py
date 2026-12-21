@@ -103,11 +103,8 @@ def test_default_ignores_only_meta_alerts_and_loads_env_silences(
     )
 
 
-def test_same_workload_defers_unseen_alert_and_cools_down_per_alertname() -> None:
-    now = [100.0]
-    reg = ActiveIncidentRegistry(
-        cooldown_s=30.0, ignored_alerts=frozenset(), clock=lambda: now[0]
-    )
+def test_same_workload_attaches_suppresses_and_defers_by_phase() -> None:
+    reg = ActiveIncidentRegistry(ignored_alerts=frozenset())
 
     oom = _fault(
         {
@@ -141,17 +138,20 @@ def test_same_workload_defers_unseen_alert_and_cools_down_per_alertname() -> Non
     start = reg.register(oom, "run-1")
     assert start.decision == "start"
 
-    # Duplicate alert during diagnosis suppressed
+    # Duplicate alert during diagnosis suppressed.
     dup = reg.register(oom_repeat, "run-2")
     assert dup.decision == "suppress"
     assert dup.reason == "duplicate_during_diagnosis"
-    assert len(reg.get_attached_faults(start.scope_key)) == 0
 
-    # Unseen alertname during diagnosis attaches to run-1
+    # Unseen alertname during diagnosis attaches to run-1.
     attach = reg.register(crashloop, "run-2b")
     assert attach.decision == "attach"
     assert attach.reason == "active_diagnosis"
-    assert len(reg.get_attached_faults(start.scope_key)) == 1
+
+    # Drain atomically hands attached alerts to run-1 and moves phase to analyzing.
+    drained = reg.drain_attached_and_freeze(start.scope_key, run_id="run-1")
+    assert len(drained) == 1
+    assert drained[0].alerts[0]["labels"]["alertname"] == "KubePodCrashLooping"
 
     # Once remediating: duplicate alertname is suppressed, unseen alertname is deferred.
     reg.set_phase(start.scope_key, "remediating", run_id="run-1")
@@ -164,22 +164,66 @@ def test_same_workload_defers_unseen_alert_and_cools_down_per_alertname() -> Non
     assert deferred.reason == "active_remediating_new_alert"
     assert reg.deferred_count == 1
 
-    # Complete run-1: only (scope_key, KubeContainerOOMKilled) enters cooldown.
-    reg.complete(start.scope_key, run_id="run-1", apply_cooldown=True)
-    now[0] = 110.0
+    # Complete run-1: returns deferred Fault B and leaves no cooldown blocking retries.
+    returned_deferred = reg.complete(start.scope_key, run_id="run-1")
+    assert len(returned_deferred) == 1
+    assert returned_deferred[0].alerts[0]["labels"]["alertname"] == "KubePodNotReady"
 
-    cooled = reg.register(oom_repeat, "run-5")
-    assert cooled.decision == "defer"
-    assert cooled.reason == "post_remediation_cooldown"
-    # Late Fault B has a different alertname -> starts immediately with 0s cooldown!
-    started_b = reg.register(late_fault_b, "run-6")
+    started_b = reg.register(late_fault_b, "run-5")
     assert started_b.decision == "start"
-    assert started_b.incident_id == "run-6"
+    assert started_b.incident_id == "run-5"
+    reg.complete(started_b.scope_key, run_id="run-5")
 
-    # After 30s cooldown expires, OOM alert can start again once Fault B completes.
-    reg.complete(started_b.scope_key, run_id="run-6", apply_cooldown=False)
-    now[0] = 131.0
-    assert reg.register(oom, "run-7").decision == "start"
+    assert reg.register(oom, "run-6").decision == "start"
+
+
+def test_mid_diagnosis_freeze_defers_new_alert_until_complete() -> None:
+    reg = ActiveIncidentRegistry(ignored_alerts=frozenset())
+
+    oom = _fault(
+        {
+            "alertname": "KubeContainerOOMKilled",
+            "namespace": "default",
+            "pod": "vigil-app-7b9f8c6d5-aaa11",
+        }
+    )
+    crashloop = _fault(
+        {
+            "alertname": "KubePodCrashLooping",
+            "namespace": "default",
+            "pod": "vigil-app-7b9f8c6d5-bbb22",
+        }
+    )
+    pod_not_ready = _fault(
+        {
+            "alertname": "KubePodNotReady",
+            "namespace": "default",
+            "pod": "vigil-app-7b9f8c6d5-ccc33",
+        }
+    )
+
+    start = reg.register(oom, "run-1")
+    assert start.decision == "start"
+
+    # Before drain_attached_and_freeze: unseen alert attaches.
+    attached = reg.register(crashloop, "run-2")
+    assert attached.decision == "attach"
+    assert attached.reason == "active_diagnosis"
+
+    # Freezing drains attached alerts and moves phase to "analyzing".
+    drained = reg.drain_attached_and_freeze(start.scope_key, run_id="run-1")
+    assert len(drained) == 1
+    assert drained[0].alerts[0]["labels"]["alertname"] == "KubePodCrashLooping"
+
+    # After freeze (while LLM is running): unseen alert defers instead of dropping.
+    deferred = reg.register(pod_not_ready, "run-3")
+    assert deferred.decision == "defer"
+    assert deferred.reason == "active_analyzing_new_alert"
+
+    # Deferred alert is returned when run-1 completes.
+    followups = reg.complete(start.scope_key, run_id="run-1")
+    assert len(followups) == 1
+    assert followups[0].alerts[0]["labels"]["alertname"] == "KubePodNotReady"
 
 
 def test_independent_faults_start_concurrently() -> None:

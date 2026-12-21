@@ -183,7 +183,7 @@ Metadata-noise filter: when reading the diff, ignore lines whose paths fall unde
     nothing out-of-band AND the named resource is in a healthy state. If the alert
     claims a fault but all cluster indicators look healthy, set
     recommended_action=escalate. If live_pod_status shows unhealthy pods or 
-    `topology_summary` shows `OS Sysctl Drift` or broken Service endpoins while the
+    `topology_summary` shows `OS Sysctl Drift` or broken Service endpoints while the
     K8s diff is clean, investigate further - do not choose no_drift until you have
     exhausted live_pod_status and live_admission_objects and topology_summary 
     as evidence sources.

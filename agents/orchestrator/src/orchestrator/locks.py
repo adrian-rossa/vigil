@@ -39,7 +39,7 @@ class DeterministicLockManager:
         self._versions: dict[str, int] = {}
 
     def version(self, key: str) -> int:
-        """Return wirte-version counter for key"""
+        """Return writee-version counter for key"""
         return self._versions.get(key, 0)
 
     def bump_version(self, key: str) -> int:
@@ -91,7 +91,7 @@ class DeterministicLockManager:
                         await lock.acquire()
                 acquired.append(lock)
         except BaseException:
-            for lock in (acquired):
+            for lock in reversed(acquired):
                 lock.release()
             raise
 

@@ -124,7 +124,7 @@ async def prometheus_poller(app) -> None:
                 ingress = registry.register(event, run_id)
                 if ingress.decision == "defer":
                     log.info(
-                        "poller: deffered alert %s scope=%s reason=%s",
+                        "poller: deferred alert %s scope=%s reason=%s",
                         alert.get("labels", {}).get("alertname", "unknown"),
                         ingress.scope_key,
                         ingress.reason,
