@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 import orchestrator.agent as orch_mod
 import pytest
 from diagnosis.context import DiagnosisContext
+from orchestrator.locks import DeterministicLockManager
 from orchestrator.models import FaultEvent
 
 
@@ -15,7 +16,7 @@ async def _isolated_run_registry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[None]:
     active: set[asyncio.Task] = set()
-    monkeypatch.setattr(orch_mod, "_RUN_LOCK", asyncio.Lock())
+    monkeypatch.setattr(orch_mod, "_LOCK_MANAGER", DeterministicLockManager())
     monkeypatch.setattr(orch_mod, "_ACTIVE_RUNS", active)
     monkeypatch.setattr(orch_mod, "_DRAINING", asyncio.Event())
     yield

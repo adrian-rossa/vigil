@@ -712,3 +712,74 @@ async def test_webhook_allows_alert_trigger_when_toggle_unset(
     assert r.status_code == 200
     assert "run_id" in r.json()
     mock_run.assert_called_once()
+
+
+async def test_webhook_replays_deferred_fault_when_active_run_completes(
+    test_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from orchestrator.registry import ActiveIncidentRegistry, merge_fault_events
+
+    monkeypatch.delenv("VIGIL_BLOCK_ALERT_TRIGGERS", raising=False)
+    reg = ActiveIncidentRegistry(ignored_alerts=frozenset())
+    test_app.state.registry = reg
+
+    calls: list[str] = []
+    first_entered = asyncio.Event()
+    release_first = asyncio.Event()
+    second_done = asyncio.Event()
+
+    async def _fake_run(event, *_args, **kwargs) -> RunRecord:
+        alertname = event.alerts[0]["labels"]["alertname"]
+        calls.append(alertname)
+        registry = kwargs["registry"]
+        scope_key = kwargs["scope_key"]
+        run_id = kwargs["run_id"]
+        on_deferred = kwargs["on_deferred"]
+        try:
+            if len(calls) == 1:
+                registry.set_phase(scope_key, "remediating", run_id=run_id)
+                first_entered.set()
+                await release_first.wait()
+            return _canned_record()
+        finally:
+            deferred = registry.complete(scope_key, run_id=run_id)
+            if deferred and on_deferred is not None:
+                on_deferred(merge_fault_events(deferred[0], deferred[1:]))
+            if len(calls) == 2:
+                second_done.set()
+
+    monkeypatch.setattr(main_mod, "run_orchestration", _fake_run)
+
+    payload_a = _alertmanager_payload()
+    payload_b = _alertmanager_payload()
+    payload_b["groupLabels"] = {"alertname": "KubePodNotReady"}
+    payload_b["groupKey"] = '{}:{alertname="KubePodNotReady"}'
+    payload_b["alerts"][0]["labels"]["alertname"] = "KubePodNotReady"
+    payload_b["alerts"][0]["fingerprint"] = "def456"
+
+    transport = httpx.ASGITransport(app=test_app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        r_a = await client.post(
+            "/webhook",
+            json=payload_a,
+            headers={"Authorization": "Bearer test-secret"},
+        )
+        assert r_a.status_code == 200
+        assert r_a.json()["decision"] == "start"
+
+        await asyncio.wait_for(first_entered.wait(), timeout=2.0)
+
+        r_b = await client.post(
+            "/webhook",
+            json=payload_b,
+            headers={"Authorization": "Bearer test-secret"},
+        )
+        assert r_b.status_code == 200
+        assert r_b.json()["decision"] == "defer"
+        assert calls == ["KubePodCrashLooping"]
+
+        release_first.set()
+        await asyncio.wait_for(second_done.wait(), timeout=2.0)
+
+    assert calls == ["KubePodCrashLooping", "KubePodNotReady"]
+    assert reg.active_count() == 0

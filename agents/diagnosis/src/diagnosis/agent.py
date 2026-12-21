@@ -100,7 +100,8 @@ Rules:
 - root_cause_component must be an exact Deployment/Pod/image identifier from kubectl
   output (e.g., "Deployment/vigil-app") or NixOS hostname (e.g "vigil-worker-1"),
   not a generic description.
-- evidence must be a verbatim log line or event quoted from tool output.
+- evidence must be verbatim log line(s) or event(s) quoted from tool output 
+  (include one per defect if multiple exist).
 - Use kubectl-mcp tools for follow-up investigation (events, logs, taints, node
   status) as needed.
 
@@ -182,7 +183,7 @@ Metadata-noise filter: when reading the diff, ignore lines whose paths fall unde
     nothing out-of-band AND the named resource is in a healthy state. If the alert
     claims a fault but all cluster indicators look healthy, set
     recommended_action=escalate. If live_pod_status shows unhealthy pods or 
-    `topology_summary` shows `OS Sysctl Drift` or broken Service endpoins while the
+    `topology_summary` shows `OS Sysctl Drift` or broken Service endpoints while the
     K8s diff is clean, investigate further - do not choose no_drift until you have
     exhausted live_pod_status and live_admission_objects and topology_summary 
     as evidence sources.
@@ -247,6 +248,12 @@ Cross-layer topology rule:
   `recommended_action=nixos_rebuild`, `drift_classification=live_only_drift`, 
   `target_host` and `root_cause_component` to that host, and `discovered_sysctl_key`
    to the drifted key rather than guessing a manifest edit.
+
+Multi-defect manifest rule:
+- Always inspect the entire diff, manifest, and every alert listed in `Fault`. Do
+  not stop at the first defect you spot.
+- If multiple independent defects exist in the same manifest file, document every
+  defect in `root_cause` and `evidence`, and include all fixes in `patch_body`.
 
 - When confidence is below 0.6, gather more evidence with additional tool calls
   rather than committing to a repair action prematurely.

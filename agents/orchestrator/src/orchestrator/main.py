@@ -44,6 +44,7 @@ from .agent import (
 )
 from .models import FaultEvent, eval_target_from_env
 from .poller import prometheus_poller
+from .registry import ActiveIncidentRegistry
 
 log = logging.getLogger("vigil.orchestrator")
 
@@ -154,6 +155,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     nixos_argv = cmds["nixos"]
     git_argv = cmds["git"]
 
+    def _make_git_mcp() -> MCPServerStdio:
+        return MCPServerStdio(
+            command=git_argv[0],
+            args=git_argv[1:],
+            env=git_env,
+            max_retries=3,
+            read_timeout=GIT_MCP_READ_TIMEOUT_S,
+        )
+
     async with (
         MCPServerStdio(
             command=kubectl_argv[0], args=kubectl_argv[1:], env=env, max_retries=3
@@ -177,6 +187,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.flux_mcp = flux_mcp
         app.state.nixos_mcp = nixos_mcp
         app.state.git_mcp = git_mcp
+        app.state.git_mcp_factory = _make_git_mcp
+        app.state.registry = ActiveIncidentRegistry()
+
         log.info("MCP servers booted: kubectl, flux, nixos, git")
         poll_task = asyncio.create_task(prometheus_poller(app))
         yield
@@ -200,6 +213,14 @@ def _alert_triggers_blocked() -> bool:
 
 def _is_eval_triggered(request: Request) -> bool:
     return "model" in request.query_params
+
+
+def _get_registry(app: FastAPI) -> ActiveIncidentRegistry:
+    registry = getattr(app.state, "registry", None)
+    if not isinstance(registry, ActiveIncidentRegistry):
+        registry = ActiveIncidentRegistry()
+        app.state.registry = registry
+    return registry
 
 
 _bearer = HTTPBearer(auto_error=False)
@@ -262,19 +283,67 @@ async def webhook(
         )
     event = FaultEvent.model_validate(payload)
     model_name = model or os.environ.get("LLM_MODEL_NAME", "unknown")
+    return _dispatch_webhook_event(
+        request.app,
+        event,
+        scenario=scenario,
+        seed=seed,
+        model_name=model_name,
+    )
+
+
+def _dispatch_webhook_event(
+    app: FastAPI,
+    event: FaultEvent,
+    *,
+    scenario: str,
+    seed: int | None,
+    model_name: str,
+) -> dict[str, str]:
+    """Register webhook event and launch/defer via ActiveIncidentRegistry"""
     run_id, _, _ = build_run_id(scenario, model_name, seed=seed)
+    registry = _get_registry(app)
+    ingress = registry.register(event, run_id)
+    if ingress.decision != "start":
+        log.info(
+            "webhook: %s alert scope=%s reason=%s incident=%s",
+            ingress.decision,
+            ingress.scope_key,
+            ingress.reason,
+            ingress.incident_id,
+        )
+        return {
+            "run_id": ingress.incident_id or "",
+            "decision": ingress.decision,
+            "reason": ingress.reason,
+        }
+
+    def _on_deferred(followup_event: FaultEvent) -> None:
+        _dispatch_webhook_event(
+            app,
+            followup_event,
+            scenario=scenario,
+            seed=seed,
+            model_name=model_name,
+        )
+
+    git_factory = getattr(app.state, "git_mcp_factory", None)
     task = asyncio.create_task(
         run_orchestration(
             event,
-            kubectl_mcp=request.app.state.kubectl_mcp,
-            flux_mcp=request.app.state.flux_mcp,
-            nixos_mcp=request.app.state.nixos_mcp,
-            git_mcp=request.app.state.git_mcp,
+            kubectl_mcp=app.state.kubectl_mcp,
+            flux_mcp=app.state.flux_mcp,
+            nixos_mcp=app.state.nixos_mcp,
+            git_mcp=app.state.git_mcp,
             scenario=scenario,
             seed=seed,
             model_name=model_name,
             run_id=run_id,
+            git_mcp_factory=git_factory if callable(git_factory) else None,
+            registry=registry,
+            scope_key=ingress.scope_key,
+            on_deferred=_on_deferred,
         )
     )
     track_run(task)
-    return {"run_id": run_id}
+    return {"run_id": run_id, "decision": "start"}

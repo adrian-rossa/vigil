@@ -172,9 +172,21 @@ async def test_poller_starts_no_run_while_a_run_is_active(monkeypatch):
     monkeypatch.setenv("PROM_POLLER_ENABLED", "true")
     monkeypatch.setenv("PROM_POLL_INTERVAL_S", "0")
 
+    alert_b = {
+        "labels": {
+            "alertname": "KubePodNotReady",
+            "namespace": "monitoring",
+            "deployment": "internal-worker",
+        },
+        "annotations": {},
+        "state": "firing",
+        "activeAt": "2026-12-19T10:00:00Z",
+        "fingerprint": "fp-worker-b",
+    }
     mock_response = MagicMock()
     mock_response.raise_for_status = MagicMock()
-    mock_response.json.return_value = {"data": {"alerts": [SAMPLE_ALERT]}}
+    mock_response.json.return_value = {"data": {"alerts": [alert_b]}}
+
     release = asyncio.Event()
 
     async def active_run() -> RunRecord:
@@ -183,30 +195,28 @@ async def test_poller_starts_no_run_while_a_run_is_active(monkeypatch):
 
     active = asyncio.create_task(active_run())
     orch_mod.track_run(active)
-    runs_before_release: list[int] = []
-    polls = 0
 
-    async def poll_wait(_interval: float) -> None:
-        nonlocal polls
-        polls += 1
-        if polls == _SECOND_POLL:
-            runs_before_release.append(mock_run.call_count)
-            release.set()
-            with contextlib.suppress(asyncio.CancelledError):
-                await active
-        if polls == _LAST_POLL:
-            raise asyncio.CancelledError
+    app = _app_with_state()
+    app.state.kubectl_mcp = MagicMock()
+    app.state.flux_mcp = MagicMock()
+    app.state.nixos_mcp = MagicMock()
+    app.state.git_mcp = MagicMock()
 
+    sleep_patch = patch(
+        "orchestrator.poller.asyncio.sleep",
+        side_effect=[None, asyncio.CancelledError],
+    )
     run_patch = patch("orchestrator.poller.run_orchestration", new_callable=AsyncMock)
     client_patch = patch("orchestrator.poller.httpx.AsyncClient")
-    sleep_patch = patch("orchestrator.poller.asyncio.sleep", side_effect=poll_wait)
-    with run_patch as mock_run, client_patch as MockClient:
+    with run_patch as mock_run, client_patch as MockClient, sleep_patch:
         instance = MockClient.return_value.__aenter__.return_value
         instance.get = AsyncMock(return_value=mock_response)
-        with sleep_patch, contextlib.suppress(asyncio.CancelledError):
-            await prometheus_poller(MagicMock())
+        with contextlib.suppress(asyncio.CancelledError):
+            await prometheus_poller(app)
 
-    assert runs_before_release == [0]
+    release.set()
+    with contextlib.suppress(asyncio.CancelledError):
+        await active
     mock_run.assert_called_once()
 
 
@@ -313,3 +323,71 @@ async def test_transient_failure_logged_at_warning(monkeypatch, caplog):
     records = [r for r in caplog.records if "prometheus query" in r.message]
     assert records
     assert all(r.levelno == logging.WARNING for r in records)
+
+
+@pytest.mark.asyncio
+async def test_poller_retries_deferred_alert_after_active_incident_completes(
+    monkeypatch,
+):
+    monkeypatch.setenv("PROM_POLLER_ENABLED", "true")
+    monkeypatch.setenv("PROM_POLL_INTERVAL_S", "0")
+
+    from orchestrator.registry import ActiveIncidentRegistry
+
+    reg = ActiveIncidentRegistry(ignored_alerts=frozenset())
+    oom_event = _alert_to_fault_event(
+        {
+            "labels": {
+                "alertname": "KubeContainerOOMKilled",
+                "namespace": "default",
+                "pod": "vigil-app-7b9f8c6d5-aaa11",
+            },
+            "state": "firing",
+            "fingerprint": "fp-oom",
+        }
+    )
+    started = reg.register(oom_event, "run-a")
+    reg.set_phase(started.scope_key, "remediating", run_id="run-a")
+
+    late_fault_b = {
+        "labels": {
+            "alertname": "KubePodNotReady",
+            "namespace": "default",
+            "pod": "vigil-app-7b9f8c6d5-bbb22",
+        },
+        "state": "firing",
+        "fingerprint": "fp-late-b",
+    }
+    mock_response = MagicMock()
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json.return_value = {"data": {"alerts": [late_fault_b]}}
+
+    app = _app_with_state()
+    app.state.registry = reg
+    app.state.kubectl_mcp = MagicMock()
+    app.state.flux_mcp = MagicMock()
+    app.state.nixos_mcp = MagicMock()
+    app.state.git_mcp = MagicMock()
+
+    polls = 0
+
+    async def poll_wait(_interval: float) -> None:
+        nonlocal polls
+        polls += 1
+        if polls == 1:
+            # First poll saw "defer" (fp-late-b NOT marked handled); now finish run-a.
+            reg.complete(started.scope_key, run_id="run-a")
+        elif polls == 2:
+            raise asyncio.CancelledError
+
+    run_patch = patch("orchestrator.poller.run_orchestration", new_callable=AsyncMock)
+    client_patch = patch("orchestrator.poller.httpx.AsyncClient")
+    sleep_patch = patch("orchestrator.poller.asyncio.sleep", side_effect=poll_wait)
+    with run_patch as mock_run, client_patch as MockClient, sleep_patch:
+        instance = MockClient.return_value.__aenter__.return_value
+        instance.get = AsyncMock(return_value=mock_response)
+        with contextlib.suppress(asyncio.CancelledError):
+            await prometheus_poller(app)
+
+    # Started automatically on poll 2 after deferring on poll 1!
+    mock_run.assert_called_once()

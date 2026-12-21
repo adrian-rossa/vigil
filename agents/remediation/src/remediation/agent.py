@@ -167,6 +167,9 @@ If recommended_action == "git_commit_nix":
   BUDGET / NO-RETRY (GIT_COMMIT_BUDGET=1):
     Same budget constraint as git_commit_k8s -- do not retry git operations.
 
+- If the DiagnosisReport identifies multiple defects in the same manifest or
+  `patch_body`, apply all of them together in your single commit.
+
 Return a RemediationResult with:
   - success: True only if the repair action completed without error.
   - actions_taken: ordered list of tool names called.

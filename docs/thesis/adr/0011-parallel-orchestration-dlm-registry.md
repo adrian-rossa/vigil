@@ -1,0 +1,124 @@
+---
+status: Accepted
+date: 2026-12-21
+decision-makers: [Adrian Rossa]
+consulted: []
+informed: []
+---
+
+# ADR-0011: Parallel Multi-Fault Orchestration, Deterministic Lock Manager, and Active Incident Registry (RQ2, RQ3)
+
+## Context and Problem Statement
+
+In the pinned baseline (`baseline-2026-11-29`), unmodified `vigil` serialized its entire
+remediation pipeline behind a single process-wide lock (`_RUN_LOCK`) and dropped new
+polled alerts whenever `active_run_count() > 0`. Four failure modes followed directly:
+
+1. **Severe queue latency on concurrent faults:** Independent faults in different files
+   or layers (`k8s-pair-1`, `cross-pair-1`, `k8s-cascade-1`) queued behind one another.
+2. **Alert storms and unlabelled noise crashes:** Repeated alerts across pod hashes
+   spawned redundant queued runs, while k3s scrape-target alerts (`KubeSchedulerDown`,
+   `KubeProxyDown`, `KubeControllerManagerDown`) lacked resource labels and crashed
+   immediately with `ResourceKindUnresolvable`.
+3. **Unsafe parallel Git execution:** `git-mcp` keeps a single session `CloneDir` and
+   calls `os.RemoveAll(previous)` on `clone_repo`, so concurrent runs sharing one
+   `git-mcp` subprocess would corrupt each other's clones.
+4. **Same-file overwrite & single-cause bias:** Removing `_RUN_LOCK` without per-file
+   locking and freshness checks risks two runs overwriting each other's manifest edits,
+   while single-cause prompt bias caused the model to stop at the first defect in
+   multi-defect manifests (`k8s-pair-samefile-1`).
+
+## Decision Drivers
+
+- Keep ingestion routing, locking, and concurrency safety deterministic in
+  Python
+- Achieve zero configuration collisions on shared manifests and hosts, and zero
+  deadlocks when acquiring multiple locks
+- Keep Python agent code Kubernetes-distribution-agnostic (no hardcoded k3s silences)
+- Work identically for both Alertmanager `POST /webhook` (`PROM_POLLER_ENABLED=false`,
+  `repeat_interval: 12h`, per ADR-0005) and Prometheus polling
+- Require zero Go MCP server or NixOS Packer image rebuilds
+
+## Considered Options
+
+- #1 Upfront LLM/ML Decision Model to classify independent vs. cascading alerts
+- #2 Global worker pool without per-resource locks (relying on GitHub PR merge conflicts)
+- #3 Deterministic `ActiveIncidentRegistry` + resource-scoped `DeterministicLockManager`
+  (DLM) with Optimistic Concurrency Control (OCC) + per-run `git-mcp` isolation
+
+## Decision Outcome
+
+**#3.**
+
+### 1. Deterministic Lock Manager (`orchestrator/locks.py`) + local Git Clones
+
+- Replace global `_RUN_LOCK` with `DeterministicLockManager` keyed by canonical target
+  resources: `git:<normalized_manifest_path>` and `host:<hostname>`.
+- Read-only diagnosis runs completely in parallel without holding locks. Disjoint
+  manifests and disjoint layers (e.g. a K8s manifest and a NixOS worker host) execute
+  remediation and verification concurrently; writes targeting the same manifest or host
+  serialize cleanly.
+- Multi-key acquisitions always sort keys lexicographically and unwind acquired locks
+  on timeout or cancellation, eliminating circular-wait deadlocks.
+- **Per-run `git-mcp` sessions (`git_mcp_factory`):** Each concurrent run opens its own
+  `MCPServerStdio` `git-mcp` subprocess, giving it an isolated clone directory without
+  modifying Go server code.
+- **Git Re-clone + Compare-Before-Write:** Each run snapshots DLM write-version counters
+  before `clone_repo`. Inside the acquired Git lock, if the run waited (`lease.wait_s > 0`)
+  or the manifest's write-version changed since cloning, it re-clones `source_branch`
+  and compares live Git YAML against `diagnosis_context.declared_yaml`. Unchanged files
+  proceed at zero extra token cost; changed files trigger one fresh diagnosis on `v1` so
+  Run B never overwrites Run A's merged fix.
+
+### 2. Active Incident Registry (`orchestrator/registry.py`)
+
+- **Distribution-agnostic noise filtering:** Built-in ignores contain only universal
+  Prometheus meta-alerts (`Watchdog`, `InfoInhibitor`) plus `status == "resolved"`.
+  Cluster-specific excemptions (e.g. k3s `KubeSchedulerDown`,
+  `KubeControllerManagerDown`, `KubeProxyDown`) are injected via `VIGIL_IGNORED_ALERTS`
+  in `infra/terraform/servers.tf`.
+- **Canonical scope grouping:** Deployment, StatefulSet, DaemonSet, and Pod alerts
+  (stripping ReplicaSet/Pod random suffixes via regex) normalize to
+  `workload:<namespace>/<name>`; host alerts normalize to `host:<hostname>`.
+- **Atomic phase lifecycle (`diagnosing` -> `analyzing` -> `remediating` -> `verifying`):**
+  - During `diagnosing` (context collection, before prompt is sent): duplicate alert names 
+    are suppressed to avoid prompt bloat; *unseen* alert names attach to the incident.
+  - Right before the LLM runs, `drain_attached_and_freeze()` atomically pops attached
+    alerts into `FaultEvent.alerts` and transitions the incident to `analyzing` (diagnosis
+    after prompt is sent), sealing the mid-diagnosis arrival race.
+  - During `analyzing`, `remediating`, or `verifying`: already-seen alert names are
+    suppressed; *unseen* related alert names return `decision="defer"` and are queued in
+    `deferred_faults`.
+- **Event-driven deferred re-dispatch (no cooldown timer):**
+  - On the webhook path (`main.py`), `complete()` pops queued `deferred_faults` and
+    triggers `on_deferred()` immediately so a late second fault is never lost despite
+    Alertmanager's `repeat_interval: 12h`.
+  - On the poller path (`poller.py`), the global `active_run_count()` blocker is removed
+    and `"defer"` fingerprints are left unmarked so the next poll retries automatically.
+  - Post-remediation cooldown timers are deliberately omitted: Watchdog's
+    `HEALTHY_STREAK_K = 3` (~15 s) verification streak while active, Alertmanager's 12h
+    repeat interval, and the poller's `PROM_HANDLED_TTL_S` already suppress trailing
+    alerts without risking delayed or dropped immediate regressions.
+
+### 3. Same-File Multi-Defect Prompting
+
+- `diagnosis/agent.py` is instructed to inspect the full diff, manifest, and all alerts
+  in `Fault` and include all independent same-file defects in `patch_body`.
+- `remediation/agent.py` is instructed to apply every defect listed in the report within
+  its single commit (`GIT_COMMIT_BUDGET = 1`).
+
+## Consequences and Trade-offs
+
+- **Positive:** Eliminates global pipeline queuing across independent faults, prevents
+  same-file overwrite collisions via DLM + OCC, deduplicates alert storms deterministically,
+  and allows same-file multi-fault scenarios to resolve in a single PR.
+- **Trade-off (accepted):** If Run A already fixed a deferred Fault B before finishing,
+  `on_deferred` still runs one fresh diagnosis pass on Fault B, which observes clean
+  state (`no_drift`) and exits without mutating. We deliberately do not pre-query
+  Prometheus `/api/v1/alerts` to skip it, because doing so would re-couple webhook mode
+  to Prometheus (violating ADR-0005), break synthetic `/webhook` triggers, and remain
+  vulnerable to Prometheus's 15–60 s resolution lag.
+- **Prerequisite for live multi-fault validation:** Parallel remediation exposes global
+  watchdog false rollbacks (when Workload A recovers while Fault B is still active);
+  live multi-fault validation (Gate 2) therefore runs immediately after Milestone 3
+  (cause-scoped watchdog + adaptive timers / ADR 0012).

@@ -335,6 +335,7 @@ resource "local_sensitive_file" "vigil_env" {
     FAULT_INJECTION_KUBECONFIG=/etc/vigil/kubeconfig-fault-injection
     VIGIL_EVAL_TARGET=${local.eval_target}
     VIGIL_EVAL_BRANCH=${var.vigil_branch}
+    VIGIL_IGNORED_ALERTS=KubeSchedulerDown,KubeControllerManagerDown,KubeProxyDown
   ENV
 }
 

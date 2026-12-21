@@ -40,7 +40,12 @@ class DiagnosisOutputRetryExhausted(Exception):
 class DiagnosisReport(BaseModel):
     """Structured output from the Diagnosis agent."""
 
-    root_cause: str = Field(description="One-sentence root cause, not a symptom")
+    root_cause: str = Field(
+        description=(
+            "Concise root cause(s), not symptoms; include every independent defect "
+            "when multiple exist in the same manifest"
+        )
+    )
     root_cause_component: str = Field(
         description="Deployment/pod/image at fault (e.g., '<deployment>:<bad-tag>')"
     )
@@ -48,7 +53,12 @@ class DiagnosisReport(BaseModel):
     affected_resources: list[str] = Field(
         description="Exact resource names from kubectl output, including namespace"
     )
-    evidence: str = Field(description="Verbatim log line or event proving root cause")
+    evidence: str = Field(
+        description=(
+            "Verbatim log line(s) or event(s) proving each root cause "
+            "(semicolon- or newline-separated if multiple)"
+        )
+    )
     drift_classification: Literal[
         "live_only_drift",
         "declared_drift",
