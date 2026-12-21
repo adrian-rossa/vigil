@@ -123,7 +123,7 @@ def scope_key_for_fault(fault: FaultEvent) -> str:
         return f"workload:{namespace}/{workload}"
 
     if labels.get("service"):
-        return f"service:{namespace}/{workload}"
+        return f"service:{namespace}/{labels['service'].strip()}"
 
     if labels.get("kustomization"):
         return f"kustomization:{namespace}/{labels['kustomization'].strip()}"
@@ -159,7 +159,7 @@ class IngressResult:
 
 
 class ActiveIncidentRegistry:
-    """Registry tracking active incidents, attachments and cooldowns"""
+    """Registry tracking active incidents, attachments and deferrals"""
 
     def __init__(
         self,
@@ -282,20 +282,14 @@ class ActiveIncidentRegistry:
         scope_key: str,
         *,
         run_id: str | None = None,
-        apply_cooldown: bool = True,
     ) -> tuple[FaultEvent, ...]:
-        """Close active incident and start cooldown, return deferred faults"""
+        """Close active incident and return deferred follow-up faults"""
         incident = self._active.get(scope_key)
         if incident is None:
             return ()
         if run_id is not None and incident.run_id != run_id:
             return ()
         del self._active[scope_key]
-        if apply_cooldown and self._cooldown_s > 0:
-            until = self._clock() + self._cooldown_s
-            cooled = incident.alertnames or {""}
-            for name in cooled:
-                self._cooldown_until[(scope_key, name)] = until
         return tuple(incident.deferred_faults)
 
     def active_count(self) -> int:
