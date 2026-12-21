@@ -749,7 +749,7 @@ def _run_orch_setup(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     )
 
 
-async def test_concurrent_run_orchestration_calls_do_not_overlap(
+async def test_concurrent_run_orchestration_calls_overlap_during_diagnosis(
     sample_fault_event: FaultEvent,
     mock_kubectl_mcp: AsyncMock,
     mock_flux_mcp: AsyncMock,
@@ -761,18 +761,22 @@ async def test_concurrent_run_orchestration_calls_do_not_overlap(
     _run_orch_setup(monkeypatch, tmp_path)
     active = 0
     max_active = 0
+    both_entered = asyncio.Event()
 
     async def _diagnosis_with_overlap_check(*_args, **_kwargs):
         nonlocal active, max_active
-        assert orch_mod._RUN_LOCK.locked()
         active += 1
         max_active = max(max_active, active)
-        await asyncio.sleep(0)
+        if active == 2:
+            both_entered.set()
+        await asyncio.wait_for(both_entered.wait(), timeout=_TEST_WAIT_S)
         active -= 1
         return (_canned_report(), RunUsage(input_tokens=100, output_tokens=50), [])
 
     monkeypatch.setattr(
-        orch_mod, "run_diagnosis", AsyncMock(side_effect=_diagnosis_with_overlap_check)
+        orch_mod,
+        "run_diagnosis",
+        AsyncMock(side_effect=_diagnosis_with_overlap_check),
     )
 
     async def _launch():
@@ -785,7 +789,7 @@ async def test_concurrent_run_orchestration_calls_do_not_overlap(
         )
 
     records = await asyncio.gather(_launch(), _launch())
-    assert max_active == 1
+    assert max_active == 2
     assert all(isinstance(r, RunRecord) for r in records)
     assert records[0].run_id != records[1].run_id
 
@@ -1257,6 +1261,7 @@ async def test_sequential_watchdog_k8s_path(
 
     rem_done_at: list[float] = []
     wtch_started_at: list[float] = []
+    order: list[str] = []
 
     diag_rv = (_canned_report(), RunUsage(input_tokens=50, output_tokens=20), [])
     monkeypatch.setattr(orch_mod, "run_diagnosis", AsyncMock(return_value=diag_rv))
@@ -1267,7 +1272,8 @@ async def test_sequential_watchdog_k8s_path(
     )
 
     async def _rem_side_effect(*args, **kwargs):
-        rem_done_at.append(time.monotonic())
+        order.append("rem_done")
+        rem_done_at.append(time.perf_counter())
         return (
             _canned_remediation(),
             RunUsage(input_tokens=100, output_tokens=30),
@@ -1275,7 +1281,8 @@ async def test_sequential_watchdog_k8s_path(
         )
 
     async def _wtch_side_effect(*args, **kwargs):
-        wtch_started_at.append(time.monotonic())
+        order.append("wtch_start")
+        wtch_started_at.append(time.perf_counter())
         return _watchdog_ok()
 
     monkeypatch.setattr(orch_mod, "run_remediation", _rem_side_effect)
@@ -1290,7 +1297,8 @@ async def test_sequential_watchdog_k8s_path(
     )
     assert len(rem_done_at) == 1
     assert len(wtch_started_at) == 1
-    assert wtch_started_at[0] > rem_done_at[0]
+    assert order == ["rem_done", "wtch_start"]
+    assert wtch_started_at[0] >= rem_done_at[0]
 
 
 async def test_os_sysctl_dispatch_threads_expected_value_to_watchdog(
@@ -4568,25 +4576,34 @@ async def test_drain_runs_cancels_queued_tries_without_a_record(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _stub_stages(monkeypatch, tmp_path, messages=_create_pr_return())
+    block = asyncio.Event()
 
-    async with orch_mod._RUN_LOCK:
-        tries = [
-            asyncio.create_task(
-                run_orchestration(
-                    sample_fault_event,
-                    servers.kubectl,
-                    servers.flux,
-                    servers.nixos,
-                    servers.git,
-                    try_number=try_number,
-                )
+    class _BlockedGitFactory:
+        async def __aenter__(self):
+            await block.wait()
+            raise AssertionError("blocked git_mcp startup never resumes")
+
+        async def __aexit__(self, *_exc):
+            return None
+
+    tries = [
+        asyncio.create_task(
+            run_orchestration(
+                sample_fault_event,
+                servers.kubectl,
+                servers.flux,
+                servers.nixos,
+                servers.git,
+                try_number=try_number,
+                git_mcp_factory=_BlockedGitFactory,
             )
-            for try_number in (1, _SECOND_TRY)
-        ]
-        for task in tries:
-            orch_mod.track_run(task)
-        await asyncio.sleep(0)
-        await asyncio.wait_for(orch_mod.drain_runs(), _TEST_WAIT_S)
+        )
+        for try_number in (1, _SECOND_TRY)
+    ]
+    for task in tries:
+        orch_mod.track_run(task)
+    await asyncio.sleep(0)
+    await asyncio.wait_for(orch_mod.drain_runs(), _TEST_WAIT_S)
 
     assert all(task.cancelled() for task in tries)
     assert not (tmp_path / "runs_index.jsonl").exists()
@@ -4618,3 +4635,154 @@ async def test_drain_cancels_a_try_queued_while_draining() -> None:
     (try_queued,) = queued
     assert try_queued.done()
     assert not orch_mod._ACTIVE_RUNS
+
+
+async def test_occ_re_diagnoses_when_manifest_changed_while_waiting_for_lock(
+    sample_fault_event: FaultEvent,
+    mock_kubectl_mcp: AsyncMock,
+    mock_flux_mcp: AsyncMock,
+    mock_nixos_mcp: AsyncMock,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from diagnosis.context import DiagnosisContext
+    from orchestrator.locks import DeterministicLockManager, git_lock_key
+
+    _run_orch_setup(monkeypatch, tmp_path)
+    dlm = DeterministicLockManager()
+    monkeypatch.setattr(orch_mod, "_LOCK_MANAGER", dlm)
+
+    manifest_path = (
+        "infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml"
+    )
+    clone_calls = 0
+    seen_declared: list[str] = []
+
+    async def _git_tool(tool: str, _args: dict) -> dict:
+        nonlocal clone_calls
+        if tool == "clone_repo":
+            clone_calls += 1
+            return {"content": "ok"}
+        if tool == "read_file":
+            return {"content": "v1: updated"}
+        return await _default_git_tool(tool, _args)
+
+    mock_git = AsyncMock()
+    mock_git.direct_call_tool = AsyncMock(side_effect=_git_tool)
+
+    ctx_v0 = DiagnosisContext(
+        source_branch="main",
+        manifest_path=manifest_path,
+        live_yaml="live: yaml",
+        declared_yaml="v0: stale",
+        diff="",
+    )
+    ctx_v1 = DiagnosisContext(
+        source_branch="main",
+        manifest_path=manifest_path,
+        live_yaml="live: yaml",
+        declared_yaml="v1: updated",
+        diff="",
+    )
+    build_ctx = AsyncMock(side_effect=[ctx_v0, ctx_v1])
+    monkeypatch.setattr(orch_mod, "build_diagnosis_context", build_ctx)
+
+    async def _fake_diagnosis(_deps, _event, diagnosis_context, **_kwargs):
+        seen_declared.append(diagnosis_context.declared_yaml)
+        if len(seen_declared) == 1:
+            # Simulate Run A merging v1 after Run B cloned v0.
+            dlm.bump_version(git_lock_key(manifest_path))
+        return (_canned_report(), RunUsage(input_tokens=100, output_tokens=50), [])
+
+    diag_mock = AsyncMock(side_effect=_fake_diagnosis)
+    monkeypatch.setattr(orch_mod, "run_diagnosis", diag_mock)
+
+    record = await run_orchestration(
+        sample_fault_event,
+        kubectl_mcp=mock_kubectl_mcp,
+        flux_mcp=mock_flux_mcp,
+        nixos_mcp=mock_nixos_mcp,
+        git_mcp=mock_git,
+    )
+
+    assert isinstance(record, RunRecord)
+    assert clone_calls == 2
+    assert build_ctx.call_count == 2
+    assert diag_mock.call_count == 2
+    assert seen_declared == ["v0: stale", "v1: updated"]
+
+
+async def test_deferred_fault_replays_immediately_when_run_completes(
+    sample_fault_event: FaultEvent,
+    mock_kubectl_mcp: AsyncMock,
+    mock_flux_mcp: AsyncMock,
+    mock_nixos_mcp: AsyncMock,
+    mock_git_mcp: AsyncMock,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from orchestrator.registry import ActiveIncidentRegistry
+
+    _run_orch_setup(monkeypatch, tmp_path)
+    reg = ActiveIncidentRegistry(cooldown_s=15.0, ignored_alerts=frozenset())
+    start = reg.register(sample_fault_event, "run-a")
+    assert start.decision == "start"
+
+    late_fault_b = FaultEvent(
+        receiver="vigil-webhook",
+        status="firing",
+        alerts=[
+            {
+                "status": "firing",
+                "labels": {
+                    "alertname": "KubePodNotReady",
+                    "namespace": "default",
+                    "deployment": "vigil-app",
+                },
+                "annotations": {"summary": "late fault b"},
+                "startsAt": "2026-12-20T10:00:00Z",
+                "endsAt": "0001-01-01T00:00:00Z",
+                "fingerprint": "fp-late-b",
+            }
+        ],
+        groupLabels={"alertname": "KubePodNotReady"},
+        commonLabels={"namespace": "default", "deployment": "vigil-app"},
+        commonAnnotations={},
+        externalURL="http://alertmanager.monitoring:9093",
+        version="4",
+        groupKey='{}:{alertname="KubePodNotReady"}',
+    )
+
+    deferred_results: list[str] = []
+
+    async def _fake_remediation(*_args, **_kwargs):
+        res = reg.register(late_fault_b, "run-b")
+        deferred_results.append(res.decision)
+        return (
+            _canned_remediation(),
+            RunUsage(input_tokens=200, output_tokens=80),
+            _create_pr_return(),
+        )
+
+    monkeypatch.setattr(
+        orch_mod, "run_remediation", AsyncMock(side_effect=_fake_remediation)
+    )
+
+    replayed: list[FaultEvent] = []
+    record = await run_orchestration(
+        sample_fault_event,
+        kubectl_mcp=mock_kubectl_mcp,
+        flux_mcp=mock_flux_mcp,
+        nixos_mcp=mock_nixos_mcp,
+        git_mcp=mock_git_mcp,
+        run_id="run-a",
+        registry=reg,
+        scope_key=start.scope_key,
+        on_deferred=replayed.append,
+    )
+
+    assert isinstance(record, RunRecord)
+    assert deferred_results == ["defer"]
+    assert reg.active_count() == 0
+    assert len(replayed) == 1
+    assert replayed[0].alerts[0]["labels"]["alertname"] == "KubePodNotReady"

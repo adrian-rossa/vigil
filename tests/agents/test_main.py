@@ -712,3 +712,39 @@ async def test_webhook_allows_alert_trigger_when_toggle_unset(
     assert r.status_code == 200
     assert "run_id" in r.json()
     mock_run.assert_called_once()
+
+
+# async def test_webhook_replays_deferred_alert_after_cooldown(
+#     test_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+# ) -> None:
+#     from orchestrator.models import FaultEvent
+#     from orchestrator.registry import ActiveIncidentRegistry
+
+#     monkeypatch.delenv("VIGIL_BLOCK_ALERT_TRIGGERS", raising=False)
+#     mock_run = AsyncMock(return_value=_canned_record())
+#     monkeypatch.setattr(main_mod, "run_orchestration", mock_run)
+
+#     reg = ActiveIncidentRegistry(cooldown_s=0.05, ignored_alerts=frozenset())
+#     payload = _alertmanager_payload()
+#     event = FaultEvent.model_validate(payload)
+#     first = reg.register(event, "run-prev")
+#     assert first.decision == "start"
+#     reg.complete(first.scope_key, run_id="run-prev", apply_cooldown=True)
+#     test_app.state.registry = reg
+
+#     transport = httpx.ASGITransport(app=test_app)
+#     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+#         r = await client.post(
+#             "/webhook",
+#             json=payload,
+#             headers={"Authorization": "Bearer test-secret"},
+#         )
+#         assert r.status_code == 200
+#         body = r.json()
+#         assert body["decision"] == "defer"
+#         assert body["reason"] == "post_remediation_cooldown"
+#         assert mock_run.call_count == 0
+
+#         await asyncio.sleep(0.25)
+
+#     mock_run.assert_called_once()

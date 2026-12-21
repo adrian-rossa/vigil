@@ -1521,12 +1521,7 @@ async def run_orchestration(
         return record
     finally:
         if registry is not None and scope_key is not None:
-            succeeded = record is not None and record.outcome == "success"
-            deferred = registry.complete(
-                scope_key,
-                run_id=run_id,
-                apply_cooldown=succeeded,
-            )
+            deferred = registry.complete(scope_key, run_id=run_id)
         if deferred and on_deferred is not None:
             followup = merge_fault_events(deferred[0], deferred[1:])
             on_deferred(followup)
@@ -1789,7 +1784,7 @@ async def _run_attempt(
                 return record
 
             if registry is not None and scope_key is not None:
-                attached = registry.get_attached_faults(scope_key)
+                attached = registry.drain_attached_and_freeze(scope_key, run_id=run_id)
                 if attached:
                     event = merge_fault_events(event, attached)
             diagnosis_outcome = await _run_diagnosis_attempt(

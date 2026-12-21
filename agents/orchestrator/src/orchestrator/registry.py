@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import os
 import re
-import time
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
 from .models import FaultEvent
 
-IncidentPhase = Literal["diagnosing", "remediating", "verifying"]
+IncidentPhase = Literal["diagnosing", "analyzing", "remediating", "verifying"]
 IngressDecision = Literal["start", "attach", "defer", "suppress", "drop"]
 
 # Prometheus/Alertmanager meta-alerts that never represent cluster faults
@@ -143,7 +142,6 @@ class ActiveIncident:
     run_id: str
     scope_key: str
     phase: IncidentPhase
-    started_at: float
     alertnames: set[str] = field(default_factory=set)
     attached_faults: list[FaultEvent] = field(default_factory=list)
     deferred_faults: list[FaultEvent] = field(default_factory=list)
@@ -166,28 +164,18 @@ class ActiveIncidentRegistry:
     def __init__(
         self,
         *,
-        cooldown_s: float = 15.0,
         ignored_alerts: frozenset[str] | None = None,
-        clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._cooldown_s = cooldown_s
         self._ignored_alerts = (
             load_ignored_alert_names()
             if ignored_alerts is None
             else ignored_alerts
         )
-        self._clock = clock
         self._active: dict[str, ActiveIncident] = {}
-        self._cooldown_until: dict[tuple[str, str], float] = {}
         self.dropped_noise_count = 0
         self.attached_count = 0
         self.deferred_count = 0
         self.suppressed_count = 0
-
-    def _prune_cooldowns(self, now: float) -> None:
-        expired = [key for key, until in self._cooldown_until.items() if now >= until]
-        for key in expired:
-            del self._cooldown_until[key]
 
     def register(self, fault: FaultEvent, run_id: str) -> IngressResult:
         """Decide if to start, attach, defer, suppress or drop fault-alert"""
@@ -203,8 +191,6 @@ class ActiveIncidentRegistry:
         
         scope_key = scope_key_for_fault(fault)
         names = alert_names_for_fault(fault)
-        now = self._clock()
-        self._prune_cooldowns(now)
 
         existing = self._active.get(scope_key)
         if existing is not None:
@@ -245,21 +231,10 @@ class ActiveIncidentRegistry:
                 incident_id=existing.run_id,
             )
 
-        check_names = names or frozenset({""})
-        if all((scope_key, name) in self._cooldown_until for name in check_names):
-            self.deferred_count += 1
-            return IngressResult(
-                decision="defer",
-                scope_key=scope_key,
-                reason="post_remediation_cooldown",
-                incident_id=None,
-            )
-
         self._active[scope_key] = ActiveIncident(
             run_id=run_id,
             scope_key=scope_key,
             phase="diagnosing",
-            started_at=now,
             alertnames=set(names),
         )
         return IngressResult(
@@ -268,6 +243,24 @@ class ActiveIncidentRegistry:
             reason="new_incident",
             incident_id=run_id,
         )
+
+    def drain_attached_and_freeze(
+        self,
+        scope_key: str,
+        *,
+        run_id: str | None = None,
+    ) -> tuple[FaultEvent, ...]:    
+        """Pop attached alerts and move phase to analyzing"""
+        incident = self._active.get(scope_key)
+        if incident is None:
+            return ()
+        if run_id is not None and incident.run_id != run_id:
+            return ()
+        attached = tuple(incident.attached_faults)
+        incident.attached_faults.clear()
+        if incident.phase == "diagnosing":
+            incident.phase = "analyzing"
+        return attached
     
     def set_phase(
         self,
@@ -304,25 +297,6 @@ class ActiveIncidentRegistry:
             for name in cooled:
                 self._cooldown_until[(scope_key, name)] = until
         return tuple(incident.deferred_faults)
-
-    def cooldown_remaining_s(self, scope_key: str, fault: FaultEvent) -> float:
-        """return seconds until faults clears cooldown on scope_key"""
-        now = self._clock()
-        self._prune_cooldowns(now)
-        names = alert_names_for_fault(fault) or frozenset({""})
-        waits = [
-            self._cooldown_until[(scope_key, name)] - now
-            for name in names
-            if (scope_key, name) in self._cooldown_until
-        ]
-        return max(0.0, min(waits)) if len(waits) == len(names) else 0.0
-    
-    def get_attached_faults(self, scope_key: str) -> tuple[FaultEvent, ...]:
-        """Return alerts attached to scope_key during diagnosis"""
-        incident = self._active.get(scope_key)
-        if incident is None:
-            return ()
-        return tuple(incident.attached_faults)
 
     def active_count(self) -> int:
         """Return number of active incidents"""
