@@ -49,6 +49,23 @@ POLL_INTERVAL_S = WATCHDOG_POLL_INTERVAL_S
 WINDOW_S = WATCHDOG_WINDOW_S
 HEALTHY_STREAK_K = WATCHDOG_HEALTHY_STREAK_K
 
+_DEFAULT_WINDOW_S: float = WATCHDOG_WINDOW_S
+RECONCILE_TIMEOUT_S: float = float(
+    os.environ.get("WATCHDOG_RECONCILE_TIMEOUT_S", "120.0")
+)
+OS_WATCHDOG_WINDOW_S: float = float(
+    os.environ.get("WATCHDOG_OS_WINDOW_S", "120.0")
+)
+WORKLOAD_WATCHDOG_WINDOW_S: float = float(
+    os.environ.get("WATCHDOG_CONFIGMAP_WINDOW_S", "180.0")
+)
+CONFIGMAP_WATCHDOG_WINDOW_S: float = float(
+    os.environ.get("WATCHDOG_CONFIGMAP_WINDOW_S", "420.0")
+)
+HOST_DEFER_MAX_S: float = float(
+    os.environ.get("WATCHDOF_HOST_DEFER_MAX_S", "180.0")
+)
+
 _WORKLOAD_KINDS = frozenset({"Deployment", "StatefulSet"})
 _PROGRESS_DEADLINE_REASON = "ProgressDeadlineExceeded"
 
