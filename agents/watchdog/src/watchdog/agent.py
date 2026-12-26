@@ -190,6 +190,65 @@ def _coerce_rollout_status(result: object) -> dict:
     return payload
 
 
+def _rollout_dict_healthy(status: dict) -> bool:
+    """Return True when a parsed rollout_status JSON dict is converged"""
+    if not status.get("found"):
+        return False
+    gen = status.get("generation")
+    obs = status.get("observedGeneration")
+    spec = status.get("specReplicas")
+    if obs is None or spec is None or obs != gen:
+        return False
+    replicas = (
+        status.get("readyReplicas"),
+        status.get("updatedReplicas"),
+        status.get("availableReplicas"),
+    )
+    if any(value != spec for value in replicas):
+        return False
+    for condition in status.get("conditions") or []:
+        ctype = condition.get("type")
+        cstatus = condition.get("status")
+        if ctype == "Available" and cstatus == "False":
+            return False
+        if ctype == "Progressing" and cstatus == "False":
+            return False
+        if (
+            ctype == "Progressing"
+            and condition.get("reason") == _PROGRESS_DEADLINE_REASON
+        ):
+            return False
+    return True
+
+
+def _convergence_window_s(deps: WatchdogDeps) -> float:
+    """Select fitting post-sync convergence window"""
+    if WINDOW_S != _DEFAULT_WINDOW_S:
+        return WINDOW_S
+    if deps.target_host and deps.target_kind is None:
+        return OS_WATCHDOG_WINDOW_S
+    if deps.target_kind == "ConfigMap":
+        return CONFIGMAP_WATCHDOG_WINDOW_S
+    if deps.target_kind in _WORKLOAD_KINDS or deps.target_kind == "Service":
+        return WORKLOAD_WATCHDOG_WINDOW_S
+    return WINDOW_S
+
+
+def _reconcile_timeout_s() -> float:
+    """Reconciliation Timeout for Flux to apply expected_revision"""
+    if WINDOW_S != _DEFAULT_WINDOW_S:
+        return min(RECONCILE_TIMEOUT_S, WINDOW_S)
+    return RECONCILE_TIMEOUT_S
+
+
+def _active_repair_hosts(deps: WatchdogDeps) -> tuple[str, ...]:
+    """Return target hosts currently under ongoing OS repair"""
+    checker = deps.is_host_repair_active
+    if checker is None or not deps.target_hosts:
+        return ()
+    return tuple(host for host in deps.target_hosts if checker(host))
+
+
 async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
     """Single-shot absolute-health probe via kubectl-mcp and flux-mcp.
 
