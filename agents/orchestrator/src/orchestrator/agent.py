@@ -45,6 +45,10 @@ from diagnosis.context import (
     extract_text,
     resolve_source_branch,
 )
+from diagnosis.topology import (
+    hosts_for_workloads,
+    resolve_consumer_workloads
+)
 from diagnosis.models import (
     DiagnosisDeps,
     DiagnosisOutputRetryExhausted,
@@ -81,7 +85,11 @@ from watchdog.models import HealthSnapshotUnavailable, WatchdogDeps, WatchdogRes
 
 from .locks import DeterministicLockManager, git_lock_key, host_lock_key
 from .models import FaultEvent, RunRecord, eval_target_from_env
-from .registry import ActiveIncidentRegistry, merge_fault_events
+from .registry import (
+    ActiveIncidentRegistry, 
+    merge_fault_events,
+    normalize_pod_workload,
+)
 
 _LOCK_MANAGER = DeterministicLockManager()
 
@@ -92,6 +100,10 @@ ORCHESTRATOR_RUN_TIMEOUT_S: float = float(
 )
 DIAGNOSIS_TIMEOUT_S: float = float(os.environ.get("DIAGNOSIS_TIMEOUT_S", "300"))
 REMEDIATION_TIMEOUT_S: float = float(os.environ.get("REMEDIATION_TIMEOUT_S", "540"))
+_DEFAULT_ROLLBACK_VERIFY_WINDOW_S = ROLLBACK_VERIFY_WINDOW_S
+OS_STAGE_SAFETY_WINDOW_S: float = float(
+    os.environ.get("OS_STAGE_SAFETY_WINDOW_S", "150.0")
+)
 _RUN_ID_SUFFIX_LEN = 8
 
 _REMEDIATION_BRANCH_PREFIX = "remediation/run-"
@@ -194,10 +206,13 @@ class _RunState:
     stage_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     committed_stages: int = 0
     commit_attempted_stages: int = 0
+    gate_ended_at: str | None = None
+    reconcile_ready_at: str | None = None
 
     def end_gate(self, gate_status: str, sha: str | None) -> tuple[str, str | None]:
         self.gate_status = gate_status
         self.merge_sha = sha
+        self.gate_ended_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         return gate_status, sha
 
     @property
