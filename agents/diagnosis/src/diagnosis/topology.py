@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import yaml
@@ -37,6 +37,9 @@ _SYSCTL_DOTTED_RE = re.compile(
 _NIX_WRAPPER_RE = re.compile(
     r"^(?:(?:lib\.)?mk(?:Default|Force)\s+|(?:lib\.)?mkOverride\s+\d+\s+)"
 )
+
+_POD_RS_SUFFIX_RE = re.compile(r"-[a-z0-9]{5,10}-[a-z0-9]{5}$")
+_POD_ORDINAL_SUFFIX_RE = re.compile(r"-\d+$")
 
 _READY_RATIO_RE = re.compile(r"^(\d+)/(\d+)$")
 _POD_MAX_DESCRIBE = 12
@@ -623,4 +626,156 @@ def format_topology_summary(
     cut = max(0, max_chars - len(suffix))
     return text[:cut] + suffix
 
-        
+
+def _pod_workload_base(pod_name: str) -> str:
+    """Strip ReplicaSet/Pod or StatefulSet suffixes to get workload name"""
+    name = _POD_RS_SUFFIX_RE.sub("", pod_name.strip())
+    return _POD_ORDINAL_SUFFIX_RE.sub("", name)
+
+
+def parse_configmap_consumers(
+    deployment_list_yaml: str,
+    configmap_name: str,
+) -> tuple[str, ...]:
+    """Return sorted deployments referencing a ConfigMap"""
+    if not configmap_name:
+        return ()
+    consumers: set[str] = set()
+    for depl in _load_yaml_items(deployment_list_yaml, "Deployment"):
+        depl_name = str((depl.get("metadata") or {}).get("name") or "")
+        if not depl_name:
+            continue
+        pod_spec = ((depl.get("spec") or {}).get("template") or {}).get("spec") or {}
+
+        for vol in pod_spec.get("volumes") or []:
+            if not isinstance(vol, dict):
+                continue
+            if (vol.get("configMap") or {}).get("name") == configmap_name:
+                consumers.add(depl_name)
+            for src in (vol.get("projected") or {}).get("sources") or []:
+                if (
+                    isinstance(src, dict)
+                    and (src.get("configMap") or {}).get("name") == configmap_name
+                ):
+                    consumers.add(depl_name)
+
+        containers = list(pod_spec.get("containers") or []) + list(
+            pod_spec.get("initContainers") or []
+        )
+        for container in containers:
+            if not isinstance(container, dict):
+                continue
+            for env_from in container.get("envFrom") or []:
+                if (
+                    isinstance(env_from, dict)
+                    and (env_from.get("configMapRef") or {}).get("name")
+                    == configmap_name
+                ):
+                    consumers.add(depl_name)
+            for env in container.get("env") or []:
+                if not isinstance(env, dict):
+                    continue
+                cm_ref = (env.get("valueFrom") or {}).get("configMapKeyRef") or {}
+                if cm_ref.get("name") == configmap_name:
+                    consumers.add(depl_name)
+    return tuple(sorted(consumers))
+
+
+def parse_service_consumers(
+    deployment_list_yaml: str,
+    service_name: str,
+    service_selector: Mapping[str, str] | None = None,
+) -> tuple[str, ...]:
+    """Return Deployments backing/referencing a Service"""
+    if not service_name:
+        return ()
+    svc_ref_re = re.compile(
+        rf"(?:^|://|[@,;\s]){re.escape(service_name)}(?:[:/.@\s,]|$)"
+    )
+    consumers: set[str] = set()
+    for depl in _load_yaml_items(deployment_list_yaml, "Deployment"):
+        depl_name = str((depl.get("metadata") or {}).get("name") or "")
+        if not depl_name:
+            continue
+        template = (depl.get("spec") or {}).get("template") or {}
+        labels = (template.get("metadata") or {}).get("labels") or {}
+        if service_selector and all(
+            str(labels.get(key)) == str(value) 
+            for key, value in service_selector.items()
+        ):
+            consumers.add(depl_name)
+
+        pod_spec = template.get("spec") or {}
+        containers = list(pod_spec.get("containers") or []) + list(
+            pod_spec.get("initContainers") or []
+        )
+        for container in containers:
+            if not isinstance(container, dict):
+                continue
+            for env in container.get("env") or []:
+                if isinstance(env, dict) and svc_ref_re.search(
+                    str(env.get("value") or "")
+                ):
+                    consumers.add(depl_name)
+    return tuple(sorted(consumers))
+
+
+async def resolve_consumer_workloads(
+    kubectl_mcp,
+    namespace: str,
+    target_kind: str,
+    target_name: str,
+    *,
+    topology: ClusterTopologySnapshot | None = None,
+) -> tuple[str, ...]:
+    """Query namespace for Deployments that use a ConfigMap/Service"""
+    if target_kind not in {"ConfigMap", "Service"} or not target_name:
+        return ()
+    try:
+        res = await call_tool(
+            kubectl_mcp,
+            "get_resource_yaml",
+            {"kind": "Deployment", "namespace": namespace, "name": ""},
+        )
+        depl_yaml = _extract_text(res)
+    except Exception as exc:
+        log.debug(
+            "consumer Deployment scan skipped for %s/%s: %s", 
+            target_kind, target_name, exc
+        )
+        return ()
+
+    if target_kind == "ConfigMap":
+        return parse_configmap_consumers(depl_yaml, target_name)
+
+    selector: Mapping[str, str] | None = None
+    if topology is not None:
+        for svc in topology.services:
+            if svc.service_name == target_name and svc.namespace == namespace:
+                selector = svc.selector
+                break
+    return parse_service_consumers(depl_yaml, target_name, selector)
+
+
+def hosts_for_workloads(
+    topology: ClusterTopologySnapshot | None,
+    workload_names: Sequence[str],
+) -> tuple[str, ...]:
+    """Return nodes hosting a given workload (Fallback: all known nodes)"""
+    if topology is None:
+        return ()
+    targets = {name.strip() for name in workload_names if name and name.strip()}
+    if not targets:
+        return()
+    hosts = {
+        pod.node_name
+        for pod in topology.pods
+        if pod.node_name
+        and (
+            pod.owner_name in targets
+            or _pod_workload_base(pod.pod_name) in targets
+        )
+    }
+    if hosts:
+        return tuple(sorted(hosts))
+    return topology.nodes

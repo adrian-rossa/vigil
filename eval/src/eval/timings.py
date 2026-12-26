@@ -185,7 +185,10 @@ def compute_run_timing(
     # Post Remediation (Gate, Flux, Watchdog)
     merge_sha = record.get("merge_commit_sha")
     is_git_run = bool(merge_sha or record.get("gate_status"))
-    merge_ts = _git_commit_ts(str(merge_sha), repo_root) if merge_sha else None
+    gate_end_ts = parse_iso(record.get("gate_ended_at"))
+    if gate_end_ts is None and merge_sha:
+        gate_end_ts = _git_commit_ts(str(merge_sha), repo_root)
+    reconcile_end_ts = parse_iso(record.get("reconcile_ready_at"))
 
     if not has_remediation:
         # Escalated
@@ -195,23 +198,38 @@ def compute_run_timing(
     elif is_git_run:
         # Git Remediation
         gate_s = (
-            merge_ts - rem_end
-            if merge_ts is not None and rem_end is not None
+            gate_end_ts - rem_end
+            if gate_end_ts is not None and rem_end is not None
             else None
         )
-        rec_s = reconcile_s
-        post_anchor = merge_ts if merge_ts is not None else rem_end
-        if ended_ts is not None and post_anchor is not None:
-            watchdog_s = ended_ts - post_anchor - (rec_s or 0.0)
+        if reconcile_s is not None:
+            rec_s = reconcile_s
+        elif reconcile_end_ts is not None and gate_end_ts is not None:
+            rec_s = reconcile_end_ts - gate_end_ts
         else:
-            watchdog_s = None
+            rec_s = None
+
+        if reconcile_end_ts is not None and ended_ts is not None:
+            watchdog_s = ended_ts - reconcile_end_ts
+        else:
+            post_anchor = gate_end_ts if gate_end_ts is not None else rem_end
+            if ended_ts is not None and post_anchor is not None:
+                watchdog_s = ended_ts - post_anchor - (rec_s or 0.0)
+            else:
+                watchdog_s = None
     else:
         # Non-Git Remediation (nixos_rebuild)
         gate_s = 0.0
-        rec_s = 0.0
+        if reconcile_s is not None:
+            rec_s = reconcile_s
+        elif reconcile_end_ts is not None and rem_end is not None:
+            rec_s = reconcile_end_ts - rem_end
+        else:
+            rec_s = 0.0
+        post_anchor = reconcile_end_ts if reconcile_end_ts is not None else rem_end
         watchdog_s = (
             ended_ts - rem_end
-            if ended_ts is not None and rem_end is not None
+            if ended_ts is not None and post_anchor is not None
             else None
         )
     # MTTR

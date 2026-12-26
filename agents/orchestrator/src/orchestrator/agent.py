@@ -51,6 +51,7 @@ from diagnosis.models import (
     DiagnosisReport,
     DiagnosisRequestBudgetExceeded,
 )
+from diagnosis.topology import hosts_for_workloads, resolve_consumer_workloads
 from pydantic_ai.exceptions import (
     ModelRetry,
     UnexpectedModelBehavior,
@@ -81,7 +82,11 @@ from watchdog.models import HealthSnapshotUnavailable, WatchdogDeps, WatchdogRes
 
 from .locks import DeterministicLockManager, git_lock_key, host_lock_key
 from .models import FaultEvent, RunRecord, eval_target_from_env
-from .registry import ActiveIncidentRegistry, merge_fault_events
+from .registry import (
+    ActiveIncidentRegistry,
+    merge_fault_events,
+    normalize_pod_workload,
+)
 
 _LOCK_MANAGER = DeterministicLockManager()
 
@@ -92,6 +97,10 @@ ORCHESTRATOR_RUN_TIMEOUT_S: float = float(
 )
 DIAGNOSIS_TIMEOUT_S: float = float(os.environ.get("DIAGNOSIS_TIMEOUT_S", "300"))
 REMEDIATION_TIMEOUT_S: float = float(os.environ.get("REMEDIATION_TIMEOUT_S", "540"))
+_DEFAULT_ROLLBACK_VERIFY_WINDOW_S = ROLLBACK_VERIFY_WINDOW_S
+OS_STAGE_SAFETY_WINDOW_S: float = float(
+    os.environ.get("OS_STAGE_SAFETY_WINDOW_S", "150.0")
+)
 _RUN_ID_SUFFIX_LEN = 8
 
 _REMEDIATION_BRANCH_PREFIX = "remediation/run-"
@@ -194,10 +203,13 @@ class _RunState:
     stage_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     committed_stages: int = 0
     commit_attempted_stages: int = 0
+    gate_ended_at: str | None = None
+    reconcile_ready_at: str | None = None
 
     def end_gate(self, gate_status: str, sha: str | None) -> tuple[str, str | None]:
         self.gate_status = gate_status
         self.merge_sha = sha
+        self.gate_ended_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         return gate_status, sha
 
     @property
@@ -542,6 +554,13 @@ async def _commit_nixos_generation(
         return True
 
 
+def _stage_verify_window_s() -> float:
+    """Cap OS stage verification below Dead Mans Switch Timeout"""
+    if ROLLBACK_VERIFY_WINDOW_S != _DEFAULT_ROLLBACK_VERIFY_WINDOW_S:
+        return float(ROLLBACK_VERIFY_WINDOW_S)
+    return min(float(ROLLBACK_VERIFY_WINDOW_S), OS_STAGE_SAFETY_WINDOW_S)
+
+
 async def _watch_stages(
     target_deps: WatchdogDeps,
     run: _RunState,
@@ -562,7 +581,7 @@ async def _watch_stages(
         while True:
             staged = len(run.staged_hosts)
             if staged > seen:
-                seen, window_end = staged, loop.time() + ROLLBACK_VERIFY_WINDOW_S
+                seen, window_end = staged, loop.time() + _stage_verify_window_s()
             window_open = loop.time() < window_end
             if watch is not None and watch.done():
                 verdict, watch = watch.result(), None
@@ -1042,6 +1061,26 @@ async def _run_diagnosis_attempt(
         )
 
 
+def _alert_workload_name(event: FaultEvent, target_namespace: str) -> str | None:
+    """Extract the triggering alert's workload name  if in target_namespace"""
+    labels: dict[str, str] = {
+        str(key): str(value) for key, value in event.commonLabels.items() if value
+    }
+    if event.alerts and isinstance(event.alerts[0], dict):
+        for key, value in (event.alerts[0].get("labels") or {}).items():
+            if value:
+                labels[str(key)] = str(value)
+    alert_ns = labels.get("namespace") or WATCHDOG_NAMESPACE
+    if alert_ns != target_namespace:
+        return None
+    for key in ("deployment", "statefulset"):
+        if labels.get(key):
+            return labels[key].strip()
+    if labels.get("pod"):
+        return normalize_pod_workload(labels["pod"])
+    return None
+
+
 async def _dispatch_remediation_and_watchdog(
     report,
     remediation_deps: RemediationDeps,
@@ -1053,12 +1092,50 @@ async def _dispatch_remediation_and_watchdog(
     breaker: _CircuitBreaker,
     event: FaultEvent,
     os_expected_value: str | None = None,
+    diagnosis_context: DiagnosisContext | None = None,
+    registry: ActiveIncidentRegistry | None = None,
+    scope_key: str | None = None,
 ):
+    target_ns = report.resource_namespace or watchdog_deps.namespace
+    consumer_workloads: tuple[str, ...] = ()
+    target_hosts: tuple[str, ...] = ()
+    topology = diagnosis_context.topology if diagnosis_context is not None else None
+    
+    if not report.target_host:
+        if (
+            report.resource_kind
+            and report.resource_name
+            and report.resource_kind not in {"Deployment", "StatefulSet"}
+        ):
+            discovered = await resolve_consumer_workloads(
+                watchdog_deps.kubectl_mcp,
+                target_ns,
+                report.resource_kind,
+                report.resource_name,
+                topology=topology,
+            )
+            alert_workload = _alert_workload_name(event, target_ns)
+            merged = set(discovered)
+            if alert_workload:
+                merged.add(alert_workload)
+            consumer_workloads = tuple(sorted(merged))
+
+        watched = (
+            (report.resource_name,)
+            if report.resource_kind in {"Deployment", "StatefulSet"}
+            and report.resource_name
+            else consumer_workloads
+        )
+        target_hosts = hosts_for_workloads(topology, watched)
+
     target_deps = replace(
         watchdog_deps,
         target_kind=report.resource_kind,
         target_name=report.resource_name,
-        namespace=report.resource_namespace or watchdog_deps.namespace,
+        namespace=target_ns,
+        consumer_workloads=consumer_workloads,
+        target_hosts=target_hosts,
+        is_host_repair_active=lambda h: _LOCK_MANAGER.is_locked(host_lock_key(h)),
     )
 
     if report.target_host:
@@ -1100,6 +1177,8 @@ async def _dispatch_remediation_and_watchdog(
             target_deps, expected_revision=remediation_result.merge_commit_sha
         )
         run.target = target_deps
+        if registry is not None and scope_key is not None:
+            registry.set_phase(scope_key, "verifying", run_id=run.run_id)
         watchdog_result = await run_watchdog(target_deps)
     else:
         if report.recommended_action == "flux_reconcile":
@@ -1156,12 +1235,14 @@ async def _dispatch_remediation_and_watchdog(
         watchdog_result = watch.result()
         if outcome is None:
             run.verdict = watchdog_result
+            run.reconcile_ready_at = watchdog_result.reconcile_ready_at
             raise failures[0]
         remediation_result, rem_usage, rem_msgs = outcome
         remediation_result = remediation_result.model_copy(
             update={"merge_commit_sha": None, "gate_status": None}
         )
     run.verdict = watchdog_result
+    run.reconcile_ready_at = watchdog_result.reconcile_ready_at
     return remediation_result, rem_usage, rem_msgs, watchdog_result
 
 
@@ -1176,6 +1257,9 @@ async def _dispatch_with_accounting(
     breaker: _CircuitBreaker,
     event: FaultEvent,
     os_expected_value: str | None,
+    diagnosis_context: DiagnosisContext | None = None,
+    registry: ActiveIncidentRegistry | None = None,
+    scope_key: str | None = None,
 ):
     """Dispatch remediation and watchdog; map failures onto a _RemediationAbort."""
     try:
@@ -1190,6 +1274,9 @@ async def _dispatch_with_accounting(
             breaker,
             event,
             os_expected_value=os_expected_value,
+            diagnosis_context=diagnosis_context,
+            registry=registry,
+            scope_key=scope_key,
         )
     except asyncio.TimeoutError:
         log.error(
@@ -1622,6 +1709,10 @@ async def _finalise(
         update["gate_status"] = run.gate_status
     if run.merge_sha is not None:
         update["merge_commit_sha"] = run.merge_sha
+    if run.gate_ended_at is not None:
+        update["gate_ended_at"] = run.gate_ended_at
+    if run.reconcile_ready_at is not None:
+        update["reconcile_ready_at"] = run.reconcile_ready_at
     if run.needs_rollback:
         try:
             async with asyncio.timeout(ROLLBACK_TIMEOUT_S):
@@ -1939,6 +2030,9 @@ async def _run_attempt(
                     os_expected_value=_sysctl_recovery_expected(
                         report, diagnosis_context
                     ),
+                    diagnosis_context=diagnosis_context,
+                    registry=registry,
+                    scope_key=scope_key,
                 )
                 if isinstance(dispatch_outcome, _RemediationAbort):
                     total_usage = total_usage + (dispatch_outcome.usage or RunUsage())

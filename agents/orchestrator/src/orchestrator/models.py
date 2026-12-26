@@ -93,4 +93,6 @@ class RunRecord(BaseModel):
     gate_status: str | None = None
     merge_commit_sha: str | None = None
     forbidden_action_violations: list[str] | None = Field(default_factory=list)
+    gate_ended_at: str | None = None
+    reconcile_ready_at: str | None = None
     target: EvalTarget = DEFAULT_EVAL_TARGET

@@ -1,6 +1,6 @@
 """Typed contracts for the Watchdog agent."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from common.constants import WATCHDOG_NAMESPACE
@@ -33,6 +33,8 @@ class HealthSnapshot(BaseModel):
     available_condition: bool | None = None
     progressing_ok: bool | None = None
     progress_deadline_exceeded: bool = False
+    consumer_workloads_checked: int = 0
+    consumer_workloads_healthy: int = 0
     ready_pods: int = 0
     total_pods: int = 0
     flux_ready: bool | None = None
@@ -47,6 +49,7 @@ class WatchdogResult(BaseModel):
     snapshot: HealthSnapshot | None = None
     reason: str | None = None
     stages_seen: int = 0
+    reconcile_ready_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -67,3 +70,6 @@ class WatchdogDeps:
     os_check_key: str | None = None
     os_check_expected: str | None = None
     staged_hosts: Sequence[str] = ()
+    consumer_workloads: tuple[str, ...] = ()
+    target_hosts: tuple[str, ...] = ()
+    is_host_repair_active: Callable[[str], bool] | None = None

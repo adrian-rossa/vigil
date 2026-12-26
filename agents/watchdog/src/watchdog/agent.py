@@ -49,6 +49,23 @@ POLL_INTERVAL_S = WATCHDOG_POLL_INTERVAL_S
 WINDOW_S = WATCHDOG_WINDOW_S
 HEALTHY_STREAK_K = WATCHDOG_HEALTHY_STREAK_K
 
+_DEFAULT_WINDOW_S: float = WATCHDOG_WINDOW_S
+RECONCILE_TIMEOUT_S: float = float(
+    os.environ.get("WATCHDOG_RECONCILE_TIMEOUT_S", "120.0")
+)
+OS_WATCHDOG_WINDOW_S: float = float(
+    os.environ.get("WATCHDOG_OS_WINDOW_S", "120.0")
+)
+WORKLOAD_WATCHDOG_WINDOW_S: float = float(
+    os.environ.get("WATCHDOG_WORKLOAD_WINDOW_S", "180.0")
+)
+CONFIGMAP_WATCHDOG_WINDOW_S: float = float(
+    os.environ.get("WATCHDOG_CONFIGMAP_WINDOW_S", "420.0")
+)
+HOST_DEFER_MAX_S: float = float(
+    os.environ.get("WATCHDOG_HOST_DEFER_MAX_S", "180.0")
+)
+
 _WORKLOAD_KINDS = frozenset({"Deployment", "StatefulSet"})
 _PROGRESS_DEADLINE_REASON = "ProgressDeadlineExceeded"
 
@@ -173,11 +190,72 @@ def _coerce_rollout_status(result: object) -> dict:
     return payload
 
 
+def _rollout_dict_healthy(status: dict) -> bool:
+    """Return True when a parsed rollout_status JSON dict is converged"""
+    if not status.get("found"):
+        return False
+    gen = status.get("generation")
+    obs = status.get("observedGeneration")
+    spec = status.get("specReplicas")
+    if obs is None or spec is None or obs != gen:
+        return False
+    replicas = (
+        status.get("readyReplicas"),
+        status.get("updatedReplicas"),
+        status.get("availableReplicas"),
+    )
+    if any(value != spec for value in replicas):
+        return False
+    for condition in status.get("conditions") or []:
+        ctype = condition.get("type")
+        cstatus = condition.get("status")
+        if ctype == "Available" and cstatus == "False":
+            return False
+        if ctype == "Progressing" and cstatus == "False":
+            return False
+        if (
+            ctype == "Progressing"
+            and condition.get("reason") == _PROGRESS_DEADLINE_REASON
+        ):
+            return False
+    return True
+
+
+def _convergence_window_s(deps: WatchdogDeps) -> float:
+    """Select fitting post-sync convergence window"""
+    if WINDOW_S != _DEFAULT_WINDOW_S:
+        return WINDOW_S
+    if deps.target_host and deps.target_kind is None:
+        return OS_WATCHDOG_WINDOW_S
+    if deps.target_kind == "ConfigMap":
+        return CONFIGMAP_WATCHDOG_WINDOW_S
+    if deps.target_kind in _WORKLOAD_KINDS or deps.target_kind == "Service":
+        return WORKLOAD_WATCHDOG_WINDOW_S
+    return WINDOW_S
+
+
+def _reconcile_timeout_s() -> float:
+    """Reconciliation Timeout for Flux to apply expected_revision"""
+    if WINDOW_S != _DEFAULT_WINDOW_S:
+        return min(RECONCILE_TIMEOUT_S, WINDOW_S)
+    return RECONCILE_TIMEOUT_S
+
+
+def _active_repair_hosts(deps: WatchdogDeps) -> tuple[str, ...]:
+    """Return target hosts currently under ongoing OS repair"""
+    checker = deps.is_host_repair_active
+    if checker is None or not deps.target_hosts:
+        return ()
+    return tuple(host for host in deps.target_hosts if checker(host))
+
+
 async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
     """Single-shot absolute-health probe via kubectl-mcp and flux-mcp.
 
-    For Deployment/StatefulSet targets it reads structured rollout status; it
-    always reads pod counts (namespace-liveness fallback and crashloop coverage)
+    For Deployment/StatefulSet targets it reads structured rollout status; for
+    non-workload targets (ConfigMap/Service) it reads the rollout status of 
+    the workloads that use it (consumer_workloads).
+    Always reads pod counts (namespace-liveness fallback and crashloop coverage)
     and the Flux Kustomization Ready state plus its applied revision.
     """
     snapshot_fields: dict = {
@@ -191,6 +269,8 @@ async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
         "available_condition": None,
         "progressing_ok": None,
         "progress_deadline_exceeded": False,
+        "consumer_workloads_checked": 0,
+        "consumer_workloads_healthy": 0,
     }
 
     if deps.target_kind in _WORKLOAD_KINDS and deps.target_name:
@@ -201,6 +281,21 @@ async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
         )
         status = _coerce_rollout_status(rollout_result)
         _apply_workload_status(snapshot_fields, status)
+    elif deps.consumer_workloads:
+        checked = 0
+        healthy = 0
+        for workload_name in deps.consumer_workloads:
+            rollout_result = await call_tool(
+                deps.kubectl_mcp,
+                "rollout_status",
+                {"namespace": deps.namespace, "deployment": workload_name},
+            )
+            status = _coerce_rollout_status(rollout_result)
+            checked += 1
+            if _rollout_dict_healthy(status):
+                healthy += 1
+        snapshot_fields["consumer_workloads_checked"] = checked
+        snapshot_fields["consumer_workloads_healthy"] = healthy
 
     pods_result = await call_tool(
         deps.kubectl_mcp, "get_pods", {"namespace": deps.namespace}
@@ -270,6 +365,9 @@ def is_workload_healthy(
         if snapshot.available_condition is False:
             return False
         if snapshot.progressing_ok is False:
+            return False
+    elif snapshot.consumer_workloads_checked > 0:
+        if snapshot.consumer_workloads_healthy != snapshot.consumer_workloads_checked:
             return False
     else:
         if not (snapshot.total_pods > 0 and snapshot.ready_pods == snapshot.total_pods):
@@ -450,9 +548,9 @@ class _Streak:
 
 
 async def _run_os_watchdog(deps: WatchdogDeps) -> WatchdogResult:
-    """Poll an OS host with the same window/streak rules as the K8s path."""
+    """Poll an OS host within the 180s Dead Mans Switch Window."""
     loop = asyncio.get_event_loop()
-    deadline = loop.time() + WINDOW_S
+    deadline = loop.time() + _convergence_window_s(deps)
     streak = _Streak(deps.staged_hosts)
     while loop.time() < deadline:
         stages_before = streak.stages_so_far()
@@ -478,43 +576,106 @@ async def _run_os_watchdog(deps: WatchdogDeps) -> WatchdogResult:
     )
 
 
-async def run_watchdog(deps: WatchdogDeps) -> WatchdogResult:
-    """Poll until the target is healthy for K consecutive observations.
-
-    Returns degraded=False, reason="healthy" once HEALTHY_STREAK_K consecutive
-    healthy polls are seen. Fast-fails with reason="progress_deadline_exceeded"
-    when the rollout reports ProgressDeadlineExceeded. On reaching the
-    WATCHDOG_WINDOW_S deadline without a healthy streak returns degraded=True,
-    reason="deadline_reached" carrying the last snapshot. An indeterminate read
-    (HealthSnapshotUnavailable) skips that poll rather than fabricating a result.
-    OS host targets (target_host set, target_kind None) verify the declared
-    NixOS state via nixos-mcp instead. No rollback action is taken here -- the
-    Orchestrator decides. A reading counts only if no stage call returned since
-    the streak began, including during that reading.
-    """
-    if deps.target_host and deps.target_kind is None:
-        return await _run_os_watchdog(deps)
-
-    loop = asyncio.get_event_loop()
-    deadline = loop.time() + WINDOW_S
+async def _wait_for_reconcile(
+    deps: WatchdogDeps,
+    loop: asyncio.AbstractEventLoop,
+    streak: _Streak,
+) -> tuple[HealthSnapshot | None, str | None, int]:
+    """waits until Flux Reconciliation applied"""
+    expected = deps.expected_revision or ""
+    deadline = loop.time() + _reconcile_timeout_s()
     last_snapshot: HealthSnapshot | None = None
-    streak = _Streak(deps.staged_hosts)
+    last_stages = streak.stages_so_far()
     while loop.time() < deadline:
         stages_before = streak.stages_so_far()
         try:
             snapshot = await capture_health_snapshot(deps)
         except HealthSnapshotUnavailable as exc:
-            log.warning("watchdog poll indeterminate, skipping: %s", exc)
+            log.warning("watchdog reconcile poll unsuccesful, skipping: %s", exc)
             await asyncio.sleep(POLL_INTERVAL_S)
             continue
         last_snapshot = snapshot
-        if snapshot.progress_deadline_exceeded:
+        last_stages = stages_before
+        if (
+            snapshot.flux_ready is not False
+            and snapshot.flux_revision
+            and revision_matches(snapshot.flux_revision, expected)
+        ):
+            return snapshot, snapshot.captured_at, stages_before
+        await asyncio.sleep(POLL_INTERVAL_S)
+    return last_snapshot, None, last_stages
+
+
+async def run_watchdog(deps: WatchdogDeps) -> WatchdogResult:
+    """Two phase Poll loop asserting target health for K consecutive observations.
+
+    Phase A (if expected_revision is set): wait up to RECONCILE_TIMEOUT_S for
+    Flux to apply it and record reconcile_ready_at (else reconcile_timeout).
+    Phase B: poll across the adaptive window for HEALTHY_STREAK_K consecutive
+    healthy reads, pausing up to HOST_DEFER_MAX_S during active OS repairs.
+    Skips HealthSnapshotUnavailable and stale ProgressDeadlineExceeded; returns
+    "healthy", "progress_deadline_exceeded", or "deadline_reached" with the
+    last snapshot. A reading counts only if no stage call returned since the
+    streak began (including during it). OS targets go to _run_os_watchdog.
+    """
+    if deps.target_host and deps.target_kind is None:
+        return await _run_os_watchdog(deps)
+
+    loop = asyncio.get_event_loop()
+    last_snapshot: HealthSnapshot | None = None
+    streak = _Streak(deps.staged_hosts)
+    reconcile_ready_at: str | None = None
+    initial_snapshot: HealthSnapshot | None = None
+    initial_stages = streak.stages_so_far()
+
+    if deps.expected_revision:
+        last_snapshot, reconcile_ready_at, initial_stages = (
+            await _wait_for_reconcile(deps, loop, streak)
+        )
+        if reconcile_ready_at is None:
+            return WatchdogResult(
+                degraded=True,
+                snapshot=last_snapshot,
+                reason="reconcile_timeout",
+                stages_seen=streak.counted,
+                reconcile_ready_at=None,
+            )
+        initial_snapshot = last_snapshot
+
+    deadline = loop.time() + _convergence_window_s(deps)
+    deferred_s = 0.0
+    defer_logged = False
+
+    while loop.time() < deadline or initial_snapshot is not None:
+        if initial_snapshot is not None:
+            snapshot = initial_snapshot
+            stages_before = initial_stages
+            initial_snapshot = None
+        else:
+            stages_before = streak.stages_so_far()
+            try:
+                snapshot = await capture_health_snapshot(deps)
+            except HealthSnapshotUnavailable as exc:
+                log.warning("watchdog poll indeterminate, skipping: %s", exc)
+                await asyncio.sleep(POLL_INTERVAL_S)
+                continue
+        last_snapshot = snapshot
+
+        stale_progress_deadline = (
+            deps.expected_revision is not None
+            and snapshot.observed_generation is not None
+            and snapshot.generation is not None
+            and snapshot.observed_generation != snapshot.generation
+        )
+        if snapshot.progress_deadline_exceeded and not stale_progress_deadline:
             return WatchdogResult(
                 degraded=True,
                 snapshot=snapshot,
                 reason="progress_deadline_exceeded",
                 stages_seen=streak.counted,
+                reconcile_ready_at=reconcile_ready_at,
             )
+
         healthy = is_workload_healthy(snapshot, deps.expected_revision)
         if streak.observe(healthy, stages_before):
             return WatchdogResult(
@@ -522,11 +683,28 @@ async def run_watchdog(deps: WatchdogDeps) -> WatchdogResult:
                 snapshot=snapshot,
                 reason="healthy",
                 stages_seen=streak.counted,
+                reconcile_ready_at=reconcile_ready_at,
             )
+
+        if not healthy:
+            active_hosts = _active_repair_hosts(deps)
+            if active_hosts and deferred_s < HOST_DEFER_MAX_S:
+                step = min(POLL_INTERVAL_S, HOST_DEFER_MAX_S - deferred_s)
+                deadline += step
+                deferred_s += step
+                if not defer_logged:
+                    log.info(
+                        "watchdog deferring deadline due to ongoing host repair on %s",
+                        ",".join(active_hosts),
+                    )
+                    defer_logged = True
+            
         await asyncio.sleep(POLL_INTERVAL_S)
+
     return WatchdogResult(
         degraded=True,
         snapshot=last_snapshot,
         reason="deadline_reached",
         stages_seen=streak.counted,
+        reconcile_ready_at=reconcile_ready_at,
     )

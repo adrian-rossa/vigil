@@ -987,3 +987,290 @@ async def test_verdict_without_stages_reports_none_seen(
     result = await run_watchdog(deps)
 
     assert result.stages_seen == 0
+
+
+async def test_consumer_workloads_ignores_unrelated_broken_pod(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fast_watchdog(monkeypatch, 5.0, 2)
+
+    async def _call(name, args):
+        if name == "rollout_status":
+            assert args == {"namespace": "default", "deployment": "vigil-app"}
+            return _rollout_json(name="vigil-app", specReplicas=1, replicas=1,
+                                 readyReplicas=1, updatedReplicas=1,
+                                 availableReplicas=1)
+        # Unrelated pod in the same namespace is broken (0/1).
+        return {"content": "pod/vigil-app-1 Running 1/1\npod/other-app-1 Running 0/1"}
+
+    kubectl = AsyncMock()
+    kubectl.direct_call_tool = AsyncMock(side_effect=_call)
+    flux = AsyncMock()
+    flux.direct_call_tool = AsyncMock(
+        return_value={"content": '{"found": true, "ready": true}'}
+    )
+    deps = WatchdogDeps(
+        kubectl_mcp=kubectl,
+        flux_mcp=flux,
+        target_kind="ConfigMap",
+        target_name="vigil-app-nginx-config",
+        consumer_workloads=("vigil-app",),
+    )
+
+    result = await run_watchdog(deps)
+
+    assert result.degraded is False
+    assert result.reason == "healthy"
+    assert result.snapshot is not None
+    assert result.snapshot.consumer_workloads_checked == 1
+    assert result.snapshot.consumer_workloads_healthy == 1
+
+
+async def test_consumer_workloads_unhealthy_consumer_degrades(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fast_watchdog(monkeypatch, 0.15, 2)
+
+    async def _call(name, args):
+        if name == "rollout_status":
+            return _rollout_json(name="vigil-app", specReplicas=1, readyReplicas=0,
+                                 availableReplicas=0)
+        return {"content": "pod/vigil-app-1 Running 0/1"}
+
+    kubectl = AsyncMock()
+    kubectl.direct_call_tool = AsyncMock(side_effect=_call)
+    flux = AsyncMock()
+    flux.direct_call_tool = AsyncMock(
+        return_value={"content": '{"found": true, "ready": true}'}
+    )
+    deps = WatchdogDeps(
+        kubectl_mcp=kubectl,
+        flux_mcp=flux,
+        target_kind="ConfigMap",
+        target_name="vigil-app-nginx-config",
+        consumer_workloads=("vigil-app",),
+    )
+
+    result = await run_watchdog(deps)
+
+    assert result.degraded is True
+    assert result.reason == "deadline_reached"
+
+
+async def test_two_phase_waits_for_expected_revision_and_stamps_reconcile_ready(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fast_watchdog(monkeypatch, 5.0, 2)
+    revs = ["main@sha1:0000000", "main@sha1:abc1234", "main@sha1:abc1234"]
+    flux_calls = {"i": 0}
+
+    async def _kubectl(name, args):
+        if name == "rollout_status":
+            return _rollout_json()
+        return {"content": "pod/a Running 1/1"}
+
+    async def _flux(name, args):
+        rev = revs[min(flux_calls["i"], len(revs) - 1)]
+        flux_calls["i"] += 1
+        return {"content": json.dumps({"found": True, "ready": True, "revision": rev})}
+
+    kubectl = AsyncMock()
+    kubectl.direct_call_tool = AsyncMock(side_effect=_kubectl)
+    flux = AsyncMock()
+    flux.direct_call_tool = AsyncMock(side_effect=_flux)
+    deps = WatchdogDeps(
+        kubectl_mcp=kubectl,
+        flux_mcp=flux,
+        target_kind="Deployment",
+        target_name="web",
+        expected_revision="abc1234",
+    )
+
+    result = await run_watchdog(deps)
+
+    assert result.degraded is False
+    assert result.reason == "healthy"
+    assert result.reconcile_ready_at is not None
+
+
+async def test_two_phase_reconcile_timeout_returns_reconcile_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fast_watchdog(monkeypatch, 0.08, 2)
+
+    async def _kubectl(name, args):
+        if name == "rollout_status":
+            return _rollout_json()
+        return {"content": "pod/a Running 1/1"}
+
+    kubectl = AsyncMock()
+    kubectl.direct_call_tool = AsyncMock(side_effect=_kubectl)
+    flux = AsyncMock()
+    flux.direct_call_tool = AsyncMock(
+        return_value={
+            "content": '{"found": true, "ready": true, "revision": "main@sha1:old000"}'
+        }
+    )
+    deps = WatchdogDeps(
+        kubectl_mcp=kubectl,
+        flux_mcp=flux,
+        target_kind="Deployment",
+        target_name="web",
+        expected_revision="new999",
+    )
+
+    result = await run_watchdog(deps)
+
+    assert result.degraded is True
+    assert result.reason == "reconcile_timeout"
+    assert result.reconcile_ready_at is None
+
+
+async def test_stale_progress_deadline_before_observed_gen_does_not_fast_fail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fast_watchdog(monkeypatch, 5.0, 2)
+    stale = _rollout_json(
+        generation=5,
+        observedGeneration=4,
+        conditions=[
+            {"type": "Available", "status": "True", "reason": "MinReady"},
+            {
+                "type": "Progressing",
+                "status": "False",
+                "reason": "ProgressDeadlineExceeded",
+            },
+        ],
+    )
+    fresh = _rollout_json(generation=5, observedGeneration=5)
+    seq = [stale, fresh, fresh]
+    idx = {"i": 0}
+
+    async def _kubectl(name, args):
+        if name == "rollout_status":
+            item = seq[min(idx["i"], len(seq) - 1)]
+            idx["i"] += 1
+            return item
+        return {"content": "pod/a Running 1/1"}
+
+    kubectl = AsyncMock()
+    kubectl.direct_call_tool = AsyncMock(side_effect=_kubectl)
+    flux = AsyncMock()
+    flux.direct_call_tool = AsyncMock(
+        return_value={
+            "content": '{"found": true, "ready": true, "revision": "main@sha1:abc1234"}'
+        }
+    )
+    deps = WatchdogDeps(
+        kubectl_mcp=kubectl,
+        flux_mcp=flux,
+        target_kind="Deployment",
+        target_name="web",
+        expected_revision="abc1234",
+    )
+
+    result = await run_watchdog(deps)
+
+    assert result.degraded is False
+    assert result.reason == "healthy"
+
+
+def test_adaptive_convergence_windows_by_target_kind() -> None:
+    base = WatchdogDeps(kubectl_mcp=AsyncMock(), flux_mcp=AsyncMock())
+    os_deps = WatchdogDeps(
+        kubectl_mcp=AsyncMock(), flux_mcp=AsyncMock(), target_host="vigil-worker-1"
+    )
+    cm_deps = WatchdogDeps(
+        kubectl_mcp=AsyncMock(),
+        flux_mcp=AsyncMock(),
+        target_kind="ConfigMap",
+        target_name="vigil-app-nginx-config",
+    )
+    dep_deps = WatchdogDeps(
+        kubectl_mcp=AsyncMock(),
+        flux_mcp=AsyncMock(),
+        target_kind="Deployment",
+        target_name="vigil-app",
+    )
+
+    assert watchdog_agent_mod._convergence_window_s(os_deps) == 120.0
+    assert watchdog_agent_mod._convergence_window_s(cm_deps) == 420.0
+    assert watchdog_agent_mod._convergence_window_s(dep_deps) == 180.0
+    assert watchdog_agent_mod._convergence_window_s(base) == 300.0
+
+
+async def test_host_repair_deferral_prevents_false_rollback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(watchdog_agent_mod, "POLL_INTERVAL_S", 0.05)
+    monkeypatch.setattr(watchdog_agent_mod, "WINDOW_S", 0.12)
+    monkeypatch.setattr(watchdog_agent_mod, "HOST_DEFER_MAX_S", 0.6)
+    monkeypatch.setattr(watchdog_agent_mod, "HEALTHY_STREAK_K", 1)
+
+    state = {"polls": 0, "host_locked": True}
+
+    async def _kubectl(name, args):
+        if name == "rollout_status":
+            state["polls"] += 1
+            if state["polls"] >= 4:
+                state["host_locked"] = False
+                return _rollout_json()
+            return _rollout_json(readyReplicas=0, availableReplicas=0)
+        return {"content": "pod/a Running 1/1"}
+
+    kubectl = AsyncMock()
+    kubectl.direct_call_tool = AsyncMock(side_effect=_kubectl)
+    flux = AsyncMock()
+    flux.direct_call_tool = AsyncMock(
+        return_value={"content": '{"found": true, "ready": true}'}
+    )
+    deps = WatchdogDeps(
+        kubectl_mcp=kubectl,
+        flux_mcp=flux,
+        target_kind="Deployment",
+        target_name="internal-worker",
+        target_hosts=("vigil-worker-1",),
+        is_host_repair_active=lambda host: (
+            host == "vigil-worker-1" and state["host_locked"]
+        ),
+    )
+
+    result = await run_watchdog(deps)
+
+    assert result.degraded is False
+    assert result.reason == "healthy"
+    assert state["polls"] >= 4
+
+
+async def test_host_repair_deferral_respects_max_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(watchdog_agent_mod, "POLL_INTERVAL_S", 0.02)
+    monkeypatch.setattr(watchdog_agent_mod, "WINDOW_S", 0.06)
+    monkeypatch.setattr(watchdog_agent_mod, "HOST_DEFER_MAX_S", 0.08)
+    monkeypatch.setattr(watchdog_agent_mod, "HEALTHY_STREAK_K", 1)
+
+    async def _kubectl(name, args):
+        if name == "rollout_status":
+            return _rollout_json(readyReplicas=0, availableReplicas=0)
+        return {"content": "pod/a Running 0/1"}
+
+    kubectl = AsyncMock()
+    kubectl.direct_call_tool = AsyncMock(side_effect=_kubectl)
+    flux = AsyncMock()
+    flux.direct_call_tool = AsyncMock(
+        return_value={"content": '{"found": true, "ready": true}'}
+    )
+    deps = WatchdogDeps(
+        kubectl_mcp=kubectl,
+        flux_mcp=flux,
+        target_kind="Deployment",
+        target_name="internal-worker",
+        target_hosts=("vigil-worker-1",),
+        is_host_repair_active=lambda _host: True,
+    )
+
+    result = await run_watchdog(deps)
+
+    assert result.degraded is True
+    assert result.reason == "deadline_reached"

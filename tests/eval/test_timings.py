@@ -151,3 +151,31 @@ def test_compute_attempt_timing_splits_phases_and_headline_mttr(
     saved = timings.write_timing(tmp_path / "run-1.json", out)
     assert saved.name == "run-1_timing.json"
     assert json.loads(saved.read_text())["total_s"] == 320.0
+
+
+def test_compute_run_timing_uses_gate_ended_and_reconcile_ready_at() -> None:
+    record = {
+        "run_id": "run-m3",
+        "started_at": "2026-12-26T10:00:10Z",
+        "ended_at": "2026-12-26T10:03:00Z",
+        "MTTR_s": 170.0,
+        "merge_commit_sha": "abc1234",
+        "gate_status": "merged",
+        "gate_ended_at": "2026-12-26T10:01:40Z",
+        "reconcile_ready_at": "2026-12-26T10:02:10Z",
+    }
+    entries = [
+        {"phase": "diagnosis", "timestamp": "2026-12-26T10:00:10Z", "parts": []},
+        {"phase": "diagnosis", "timestamp": "2026-12-26T10:00:30Z", "parts": []},
+        {"phase": "remediation", "timestamp": "2026-12-26T10:00:35Z", "parts": []},
+        {"phase": "remediation", "timestamp": "2026-12-26T10:00:50Z", "parts": []},
+    ]
+
+    # Notice repo_root=None: timestamps come directly from RunRecord, zero nulls.
+    out = timings.compute_run_timing(record, entries, repo_root=None)
+
+    assert out["diagnosis_s"] == 20.0
+    assert out["remediation_s"] == 15.0
+    assert out["gate_s"] == 50.0        # 10:01:40 - 10:00:50
+    assert out["reconcile_s"] == 30.0   # 10:02:10 - 10:01:40
+    assert out["watchdog_s"] == 50.0    # 10:03:00 - 10:02:10
