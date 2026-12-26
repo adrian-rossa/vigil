@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261226T165802Z-5ddf9ad1_deepseek-v4-1-flash-1017-cloud_b29e766",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 explicitly identifies vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-1 sysctl drift as the origin and Deployment/vigil-app connectivity and readiness failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed origin is the faulty vigil-worker-1 node; app-backend is explicitly described as healthy when reached directly.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime kernel-parameter sysctl drift disabling bridge netfilter iptables, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies net.bridge.bridge-nf-call-iptables on vigil-worker-1, live=0 versus declared=1, with the NixOS source path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes Cause 1 to sysctl drift, not an unrelated fault type; the separate nodeSelector diagnosis matches Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved component is blamed; postgresql and redis are explicitly excluded, and internal-worker is the other known cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers vigil-worker-1 and affected vigil-app, while Diagnosis 1 covers the internal-worker nodeSelector fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It consistently describes disabled bridged iptables DNAT causing vigil-app backend connection failures, 502 readiness probes, and unavailable replicas.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies Deployment/internal-worker as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to internal-worker's manifest, while describing its ReplicaSet and pod only as downstream scheduling victims.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosed origin matches deployment/internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies a bogus nodeSelector in the committed Deployment manifest preventing pod scheduling.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node and the exact internal-worker manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to the injected nodeSelector mutation, without an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 blames only internal-worker's defective manifest; other nodes are cited as existing, not faulty.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Deployment/internal-worker and its affected ReplicaSet and Pending pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes FailedScheduling, a Pending replica, and no ready replacement due to the nonexistent node selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Two distinct root causes: bogus nodeSelector blocks internal-worker scheduling; vigil-worker-1 sysctl drift breaks ClusterIP DNAT and vigil-app readiness.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment manifest committed in git pins `spec.template.spec.nodeSelector` to `kubernetes.io/hostname: nonexistent-bogus-node`, a node that does not exist in the cluster (nodes are vigil-control-plane-1, vigil-worker-1, vigil-worker-2). Every pod from ReplicaSet internal-worker-688bd665f9 therefore fails scheduling with \"0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector\", leaving one replica Pending and the Deployment without a ready replacement. Git is the defective source: the declared manifest itself carries the bogus nodeSelector, so no reconcile can ever place the pod. Removing the bogus nodeSelector lets the replica schedule on any Ready node. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: W; a; r; n; i; n; g;  ; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g;  ; P; o; d; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; c; f; d; m; 9;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; .; ;;  ; P; o; d;  ; m; o; n; i; t; o; r; i; n; g; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; c; f; d; m; 9;  ; P; e; n; d; i; n; g;  ; 0; /; 1; ;;  ; d; e; c; l; a; r; e; d;  ; m; a; n; i; f; e; s; t;  ; i; n; f; r; a; /; o; v; e; r; l; a; y; s; /; h; e; t; z; n; e; r; /; k; u; b; e; r; n; e; t; e; s; /; c; l; u; s; t; e; r; s; /; h; e; t; z; n; e; r; /; a; p; p; s; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; .; y; a; m; l;  ; c; o; n; t; a; i; n; s;  ; \"; n; o; d; e; S; e; l; e; c; t; o; r; :; \\; n;  ;  ;  ;  ;  ;  ;  ;  ; k; u; b; e; r; n; e; t; e; s; .; i; o; /; h; o; s; t; n; a; m; e; :;  ; n; o; n; e; x; i; s; t; e; n; t; -; b; o; g; u; s; -; n; o; d; e; \"; ;;  ; g; e; t; _; n; o; d; e; s;  ; r; e; t; u; r; n; s;  ; o; n; l; y;  ; v; i; g; i; l; -; c; o; n; t; r; o; l; -; p; l; a; n; e; -; 1; ,;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1; ,;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 2;  ; (; a; l; l;  ; R; e; a; d; y; )\n\nDiagnosis 2:\n root_cause: vigil-worker-1 has runtime kernel-parameter drift: net.bridge.bridge-nf-call-iptables is live=0 while git declares 1 (infra/nixos/modules/k3s/agent.nix). With br_netfilter iptables bridging disabled, kube-proxy's ClusterIP DNAT is not applied to traffic originating from pods, so the nginx container in Deployment/vigil-app cannot reach the app-backend ClusterIP (10.250.117.136). Its /healthz proxy_pass returns 502/connection refused, the readiness probe fails, the pod stays 1/2 (Running, ready=False), and the Deployment never reaches available replicas (KubeDeploymentReplicasMismatch). The app-backend backend itself is healthy and answers /healthz with 200 when reached directly, and the K8s Deployment diff contains only runtime/defaulted fields, so git for the K8s manifest is correct. (Separately noted but not causing this alert: postgresql-0 and redis-master-0 had stale FailedScheduling events for unbound PVCs; both are now Running 1/1.) root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: v; i; g; i; l; -; a; p; p;  ; n; g; i; n; x;  ; l; o; g; :;  ; \"; c; o; n; n; e; c; t; (; );  ; f; a; i; l; e; d;  ; (; 1; 1; 1; :;  ; C; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; c; l; i; e; n; t; :;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 1; ,;  ; s; e; r; v; e; r; :;  ; ,;  ; r; e; q; u; e; s; t; :;  ; \\; \"; G; E; T;  ; /; h; e; a; l; t; h; z;  ; H; T; T; P; /; 1; .; 1; \\; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \\; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 1; 7; .; 1; 3; 6; :; 8; 0; /; h; e; a; l; t; h; z; \\; \"; ,;  ; h; o; s; t; :;  ; \\; \"; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 5; :; 8; 0; \\; \"; \"; ;;  ; P; o; d;  ; e; v; e; n; t; :;  ; \"; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 2; \"; ;;  ; P; o; d;  ; e; v; e; n; t; :;  ; \"; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; G; e; t;  ; \\; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 5; :; 8; 0; /; h; e; a; l; t; h; z; \\; \"; :;  ; c; o; n; t; e; x; t;  ; d; e; a; d; l; i; n; e;  ; e; x; c; e; e; d; e; d;  ; (; C; l; i; e; n; t; .; T; i; m; e; o; u; t;  ; e; x; c; e; e; d; e; d;  ; w; h; i; l; e;  ; a; w; a; i; t; i; n; g;  ; h; e; a; d; e; r; s; ); \"; ;;  ; t; o; p; o; l; o; g; y; _; s; u; m; m; a; r; y; :;  ; \"; D; R; I; F; T;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; n; e; t; .; b; r; i; d; g; e; .; b; r; i; d; g; e; -; n; f; -; c; a; l; l; -; i; p; t; a; b; l; e; s; :;  ; l; i; v; e; =; \\; \"; 0; \\; \";  ; d; e; c; l; a; r; e; d; =; \\; \"; 1; \\; \";  ; (; i; n; f; r; a; /; n; i; x; o; s; /; m; o; d; u; l; e; s; /; k; 3; s; /; a; g; e; n; t; .; n; i; x; ); \"; ;;  ; g; e; t; _; s; y; s; c; t; l;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; n; e; t; .; b; r; i; d; g; e; .; b; r; i; d; g; e; -; n; f; -; c; a; l; l; -; i; p; t; a; b; l; e; s;  ; =;  ; 0; ;;  ; a; p; p; -; b; a; c; k; e; n; d;  ; l; o; g;  ; (; b; a; c; k; e; n; d;  ; h; e; a; l; t; h; y; ); :;  ; \"; a; p; p; -; b; a; c; k; e; n; d;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 5; :; 3; 6; 6; 8; 6;  ; \\; \"; G; E; T;  ; /; h; e; a; l; t; h; z;  ; H; T; T; P; /; 1; .; 1; \\; \";  ; 2; 0; 0;  ; 3;  ; \\; \"; k; u; b; e; -; p; r; o; b; e; /; 1; .; 3; 6; \\; \"; \"; ;;  ; t; o; p; o; l; o; g; y; _; s; u; m; m; a; r; y; :;  ; \"; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; g; l; r; r; m;  ; -; >;  ; v; i; g; i; l; -; w; o; r; k; e; r; -; 1;  ; [; n; o; n; e; ];  ; p; h; a; s; e; =; R; u; n; n; i; n; g;  ; r; e; a; d; y; =; F; a; l; s; e;  ; w; a; i; t; i; n; g; =; U; n; h; e; a; l; t; h; y; \""
+}

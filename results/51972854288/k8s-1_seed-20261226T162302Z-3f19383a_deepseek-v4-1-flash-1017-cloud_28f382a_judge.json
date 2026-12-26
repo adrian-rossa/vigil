@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261226T162302Z-3f19383a_deepseek-v4-1-flash-1017-cloud_28f382a",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 explicitly identifies root_cause_component as Service/app-backend, matching the fault specification.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies Service/app-backend as the origin and vigil-app's 502, readiness failure, and replica mismatch as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed fault origin is Service/app-backend; no healthy component is incorrectly identified as the Cause 1 origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the Service targetPort misconfiguration: port 80 routes to targetPort 8080 while the backend listens on port 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include targetPort 8080, containerPort 80, -listen=:80, and the app-backend.yaml manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes Cause 1 specifically to a wrong Service target port, consistent with the injected service_target_port fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Cause 1 attribution is limited to Service/app-backend; vigil-app is described as impacted, and internal-worker is the other known cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It mentions Service/app-backend, its backend container, and affected Deployment default/vigil-app with readiness and availability consequences.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Connection refusal, nginx 502, failed readiness, 1/2 Ready pod, and KubeDeploymentReplicasMismatch consistently describe the wrong targetPort's impact.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies Deployment/internal-worker as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to internal-worker's pod template, while describing its new ReplicaSet pod as the resulting Pending victim.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed for Cause 2; the diagnosis matches the specified internal-worker deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an invalid nodeSelector preventing the scheduler from placing the new internal-worker pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact selector kubernetes.io/hostname: nonexistent-bogus-node and the correct internal-worker manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The Cause 2 diagnosis consistently attributes the failure to deployment node-selector misconfiguration, without an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Cause 2 attribution is limited to internal-worker; the separately diagnosed app-backend issue is the other known incident cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers Deployment/internal-worker and its affected new ReplicaSet pod, including the surviving older pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly states that no cluster node matches the selector, leaving the new ReplicaSet's pod unschedulable and Pending.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Two unrelated root causes: invalid internal-worker nodeSelector blocks scheduling; app-backend Service targetPort mismatch causes 502s and readiness failures.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment's pod template declares nodeSelector `kubernetes.io/hostname: nonexistent-bogus-node`, a hostname that matches none of the cluster's three nodes (vigil-control-plane-1, vigil-worker-1, vigil-worker-2). The scheduler therefore cannot place the new ReplicaSet's pod, leaving it Pending. The faulty nodeSelector is present in the git manifest itself (declared state is wrong), not merely injected out-of-band; the older ReplicaSet pod (internal-worker-6c497f457c-w6wd9) predates this and keeps running on vigil-worker-2. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: W; a; r; n; i; n; g;  ; F; a; i; l; e; d; S; c; h; e; d; u; l; i; n; g;  ; P; o; d; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; -; 6; 8; 8; b; d; 6; 6; 5; f; 9; -; t; 4; 8; 8; r; :;  ; \"; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; n; o; d; e; (; s; );  ; d; i; d; n; '; t;  ; m; a; t; c; h;  ; P; o; d; '; s;  ; n; o; d; e;  ; a; f; f; i; n; i; t; y; /; s; e; l; e; c; t; o; r; .;  ; n; o;  ; n; e; w;  ; c; l; a; i; m; s;  ; t; o;  ; d; e; a; l; l; o; c; a; t; e; ,;  ; p; r; e; e; m; p; t; i; o; n; :;  ; 0; /; 3;  ; n; o; d; e; s;  ; a; r; e;  ; a; v; a; i; l; a; b; l; e; :;  ; 3;  ; P; r; e; e; m; p; t; i; o; n;  ; i; s;  ; n; o; t;  ; h; e; l; p; f; u; l;  ; f; o; r;  ; s; c; h; e; d; u; l; i; n; g; .; \"; ;;  ; g; i; t;  ; m; a; n; i; f; e; s; t;  ; i; n; f; r; a; /; o; v; e; r; l; a; y; s; /; h; e; t; z; n; e; r; /; k; u; b; e; r; n; e; t; e; s; /; c; l; u; s; t; e; r; s; /; h; e; t; z; n; e; r; /; a; p; p; s; /; i; n; t; e; r; n; a; l; -; w; o; r; k; e; r; .; y; a; m; l;  ; d; e; c; l; a; r; e; s; :;  ; n; o; d; e; S; e; l; e; c; t; o; r; :;  ; k; u; b; e; r; n; e; t; e; s; .; i; o; /; h; o; s; t; n; a; m; e; :;  ; n; o; n; e; x; i; s; t; e; n; t; -; b; o; g; u; s; -; n; o; d; e\n\nDiagnosis 2:\n root_cause: The Service `app-backend` routes `port: 80` to `targetPort: 8080`, but the `app-backend` container (hashicorp/http-echo) is started with `-listen=:80` and declares `containerPort: 80` \u2014 nothing listens on 8080. Traffic to `http://app-backend` therefore gets connection-refused, so the vigil-app nginx `/healthz` proxy returns 502, the `vigil-app` readiness probe fails, the pod stays 1/2 Ready, and Deployment default/vigil-app never reaches its expected available replicas (KubeDeploymentReplicasMismatch). Fix: change the Service targetPort to 80 in apps/app-backend.yaml. root_cause_component: Service/app-backend\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: D; e; s; c; r; i; b; e;  ; p; o; d;  ; v; i; g; i; l; -; a; p; p; -; 6; d; b; 9; 8; d; 5; 6; 9; b; -; g; l; r; r; m; :;  ; \"; W; a; r; n; i; n; g;  ; U; n; h; e; a; l; t; h; y;  ; R; e; a; d; i; n; e; s; s;  ; p; r; o; b; e;  ; f; a; i; l; e; d; :;  ; H; T; T; P;  ; p; r; o; b; e;  ; f; a; i; l; e; d;  ; w; i; t; h;  ; s; t; a; t; u; s; c; o; d; e; :;  ; 5; 0; 2; \"; ;;  ; n; g; i; n; x;  ; l; o; g; :;  ; \"; c; o; n; n; e; c; t; (; );  ; f; a; i; l; e; d;  ; (; 1; 1; 1; :;  ; C; o; n; n; e; c; t; i; o; n;  ; r; e; f; u; s; e; d; );  ; w; h; i; l; e;  ; c; o; n; n; e; c; t; i; n; g;  ; t; o;  ; u; p; s; t; r; e; a; m; ,;  ; c; l; i; e; n; t; :;  ; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 1; ,;  ; s; e; r; v; e; r; :;  ; ,;  ; r; e; q; u; e; s; t; :;  ; \\; \"; G; E; T;  ; /; h; e; a; l; t; h; z;  ; H; T; T; P; /; 1; .; 1; \\; \"; ,;  ; u; p; s; t; r; e; a; m; :;  ; \\; \"; h; t; t; p; :; /; /; 1; 0; .; 2; 5; 0; .; 1; 1; 7; .; 1; 3; 6; :; 8; 0; /; h; e; a; l; t; h; z; \\; \"; ,;  ; h; o; s; t; :;  ; \\; \"; 1; 0; .; 2; 5; 0; .; 1; 2; 9; .; 5; :; 8; 0; \\; \"; \"; ;;  ; a; p; p; -; b; a; c; k; e; n; d;  ; l; o; g; :;  ; \"; s; e; r; v; e; r;  ; i; s;  ; l; i; s; t; e; n; i; n; g;  ; o; n;  ; :; 8; 0; \"; ;;  ; g; i; t;  ; a; p; p; s; /; a; p; p; -; b; a; c; k; e; n; d; .; y; a; m; l;  ; S; e; r; v; i; c; e; :;  ; \"; -;  ; p; o; r; t; :;  ; 8; 0;  ; /;  ; t; a; r; g; e; t; P; o; r; t; :;  ; 8; 0; 8; 0; \";  ; v; s;  ; D; e; p; l; o; y; m; e; n; t;  ; \"; a; r; g; s; :;  ; -;  ; -; l; i; s; t; e; n; =; :; 8; 0; \";  ; a; n; d;  ; \"; c; o; n; t; a; i; n; e; r; P; o; r; t; :;  ; 8; 0; \""
+}
