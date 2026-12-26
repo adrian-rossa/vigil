@@ -557,6 +557,13 @@ async def _commit_nixos_generation(
         return True
 
 
+def _stage_verify_window_s() -> float:
+    """Cap OS stage verification below Dead Mans Switch Timeout"""
+    if ROLLBACK_VERIFY_WINDOW_S != _DEFAULT_ROLLBACK_VERIFY_WINDOW_S:
+        return float(ROLLBACK_VERIFY_WINDOW_S)
+    return min(float(ROLLBACK_VERIFY_WINDOW_S), OS_STAGE_SAFETY_WINDOW_S)
+
+
 async def _watch_stages(
     target_deps: WatchdogDeps,
     run: _RunState,
@@ -577,7 +584,7 @@ async def _watch_stages(
         while True:
             staged = len(run.staged_hosts)
             if staged > seen:
-                seen, window_end = staged, loop.time() + ROLLBACK_VERIFY_WINDOW_S
+                seen, window_end = staged, loop.time() + _stage_verify_window_s()
             window_open = loop.time() < window_end
             if watch is not None and watch.done():
                 verdict, watch = watch.result(), None
