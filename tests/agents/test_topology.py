@@ -394,3 +394,93 @@ def test_parse_describe_pod_empty_node_does_not_capture_status() -> None:
     assert edge.node_name == ""
     assert edge.phase == "Pending"
     assert edge.waiting_reason == "FailedScheduling"
+
+
+def test_parse_configmap_and_service_consumers() -> None:
+    from diagnosis.topology import parse_configmap_consumers, parse_service_consumers
+
+    deployments_yaml = """
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: vigil-app
+      namespace: default
+    spec:
+      template:
+        metadata:
+          labels:
+            app: vigil-app
+        spec:
+          containers:
+            - name: vigil-app
+              env:
+                - name: REQUIRED_API_BASE
+                  value: "http://app-backend"
+          volumes:
+            - name: nginx-config
+              configMap:
+                name: vigil-app-nginx-config
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: app-backend
+      namespace: default
+    spec:
+      template:
+        metadata:
+          labels:
+            app: app-backend
+        spec:
+          containers:
+            - name: app-backend
+"""
+    assert parse_configmap_consumers(deployments_yaml, "vigil-app-nginx-config") == (
+        "vigil-app",
+    )
+    assert parse_service_consumers(
+        deployments_yaml, "app-backend", {"app": "app-backend"}
+    ) == ("app-backend", "vigil-app")
+
+
+def test_hosts_for_workloads_scheduled_and_pending_fallback() -> None:
+    from diagnosis.topology import (
+        ClusterTopologySnapshot,
+        PodNodeEdge,
+        hosts_for_workloads,
+    )
+
+    snap = ClusterTopologySnapshot(
+        namespace="default",
+        pods=(
+            PodNodeEdge(
+                pod_name="vigil-app-7b9f8c6d5-xk2pq",
+                namespace="default",
+                node_name="vigil-worker-1",
+                owner_kind="",
+                owner_name="",
+                phase="Running",
+                ready=True,
+            ),
+            PodNodeEdge(
+                pod_name="internal-worker-688bd665f9-2ts5d",
+                namespace="default",
+                node_name="",
+                owner_kind="",
+                owner_name="",
+                phase="Pending",
+                ready=False,
+            ),
+        ),
+        services=(),
+        nodes=("vigil-worker-1", "vigil-worker-2"),
+        sysctl_drifts=(),
+    )
+
+    assert hosts_for_workloads(snap, ("vigil-app",)) == ("vigil-worker-1",)
+    assert hosts_for_workloads(snap, ("internal-worker",)) == (
+        "vigil-worker-1",
+        "vigil-worker-2",
+    )

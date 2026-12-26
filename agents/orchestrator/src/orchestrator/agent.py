@@ -45,16 +45,13 @@ from diagnosis.context import (
     extract_text,
     resolve_source_branch,
 )
-from diagnosis.topology import (
-    hosts_for_workloads,
-    resolve_consumer_workloads
-)
 from diagnosis.models import (
     DiagnosisDeps,
     DiagnosisOutputRetryExhausted,
     DiagnosisReport,
     DiagnosisRequestBudgetExceeded,
 )
+from diagnosis.topology import hosts_for_workloads, resolve_consumer_workloads
 from pydantic_ai.exceptions import (
     ModelRetry,
     UnexpectedModelBehavior,
@@ -86,7 +83,7 @@ from watchdog.models import HealthSnapshotUnavailable, WatchdogDeps, WatchdogRes
 from .locks import DeterministicLockManager, git_lock_key, host_lock_key
 from .models import FaultEvent, RunRecord, eval_target_from_env
 from .registry import (
-    ActiveIncidentRegistry, 
+    ActiveIncidentRegistry,
     merge_fault_events,
     normalize_pod_workload,
 )

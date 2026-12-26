@@ -700,7 +700,8 @@ def parse_service_consumers(
         template = (depl.get("spec") or {}).get("template") or {}
         labels = (template.get("metadata") or {}).get("labels") or {}
         if service_selector and all(
-            str(labels.get(key)) == str(value) for key, value in service_selector.items()
+            str(labels.get(key)) == str(value) 
+            for key, value in service_selector.items()
         ):
             consumers.add(depl_name)
 

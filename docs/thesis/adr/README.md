@@ -22,7 +22,9 @@ and have not yet been exercised against the cluster.
 | [0007](0007-noise-and-fault-selection.md) | Noise factor (`pod_delete` + `cpu_stress`) on SREGym schedule without Chaos Mesh; 2 OS sysctl faults + `internal-worker` | Confirmed |
 | [0008](0008-zero-change-baseline.md) | Zero-change `vigil` baseline (trace-derived RCA, no `RunRecord` patch); teardown by branch reset + orchestrator stop/start | Confirmed |
 | [0009](0009-latency-instrumentation.md) | Derive all timings in `eval/timings.py` from `*_trace.jsonl` and git; `gate_s`/`reconcile_s` null when no PR merges | Confirmed |
-| [0010](0010-cross-layer-topology-context.md) | Deterministic `ClusterTopologySnapshot` (`Pod -> Service -> Node -> OS sysctl`), multi-token/tab sysctl fix, and K8s-triggered OS recovery lookup (Helm deferred) | Pending (Gate 1) |
+| [0010](0010-cross-layer-topology-context.md) | Deterministic `ClusterTopologySnapshot` (`Pod -> Service -> Node -> OS sysctl`), multi-token/tab sysctl fix, and K8s-triggered OS recovery lookup (Helm deferred) | Confirmed |
+| [0011](0011-parallel-orchestration-dlm-registry.md) | Replace `_RUN_LOCK` with resource-scoped DLM + OCC freshness re-check, per-run `git-mcp` sessions, and deterministic `ActiveIncidentRegistry` (deferred webhook replay, no cooldown) | Pending (Gate 2) |
+| [0012](0012-cause-scoped-watchdog-and-adaptive-timers.md) | Cause-scoped `consumer_workloads` Watchdog, two-phase adaptive timers (`120 s` OS / `180 s` workload / `420 s` ConfigMap), bounded host-repair deferral, and `gate_ended_at`/`reconcile_ready_at` timestamps | Pending (Gate 2) |
 
 ## How the decisions depend on each other
 
