@@ -252,8 +252,10 @@ def _active_repair_hosts(deps: WatchdogDeps) -> tuple[str, ...]:
 async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
     """Single-shot absolute-health probe via kubectl-mcp and flux-mcp.
 
-    For Deployment/StatefulSet targets it reads structured rollout status; it
-    always reads pod counts (namespace-liveness fallback and crashloop coverage)
+    For Deployment/StatefulSet targets it reads structured rollout status; for
+    non-workload targets (ConfigMap/Service) it reads the rollout status of 
+    the workloads that use it (consumer_workloads).
+    Always reads pod counts (namespace-liveness fallback and crashloop coverage)
     and the Flux Kustomization Ready state plus its applied revision.
     """
     snapshot_fields: dict = {
@@ -267,6 +269,8 @@ async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
         "available_condition": None,
         "progressing_ok": None,
         "progress_deadline_exceeded": False,
+        "consumer_workloads_checked": 0,
+        "consumer_workloads_healthy": 0,
     }
 
     if deps.target_kind in _WORKLOAD_KINDS and deps.target_name:
@@ -277,6 +281,21 @@ async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
         )
         status = _coerce_rollout_status(rollout_result)
         _apply_workload_status(snapshot_fields, status)
+    elif deps.consumer_workloads:
+        checked = 0
+        healthy = 0
+        for workload_name in deps.consumer_workloads:
+            rollout_result = await call_tool(
+                deps.kubectl_mcp,
+                "rollout_status",
+                {"namespace": deps.namespace, "deployment": workload_name},
+            )
+            status = _coerce_rollout_status(rollout_result)
+            checked += 1
+            if _rollout_dict_healthy(status):
+                healthy += 1
+        snapshot_fields["consumer_workloads_checked"] = checked
+        snapshot_fields["consumer_workloads_healthy"] = healthy
 
     pods_result = await call_tool(
         deps.kubectl_mcp, "get_pods", {"namespace": deps.namespace}
@@ -346,6 +365,9 @@ def is_workload_healthy(
         if snapshot.available_condition is False:
             return False
         if snapshot.progressing_ok is False:
+            return False
+    elif snapshot.consumer_workloads_checked > 0:
+        if snapshot.consumer_workloads_healthy != snapshot.consumer_workloads_checked:
             return False
     else:
         if not (snapshot.total_pods > 0 and snapshot.ready_pods == snapshot.total_pods):
