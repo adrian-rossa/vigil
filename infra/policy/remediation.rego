@@ -2,7 +2,7 @@ package main
 
 import rego.v1
 
-allowed_kinds := {"Deployment", "ConfigMap"}
+allowed_kinds := {"Deployment", "ConfigMap", "Service"}
 
 deny contains msg if {
 	not allowed_kinds[input.kind]
