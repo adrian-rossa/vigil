@@ -120,3 +120,9 @@ def test_version_counter_tracks_mutations_per_key() -> None:
     assert dlm.bump_version(key) == 1
     assert dlm.version(key) == 1
     assert dlm.version(git_lock_key("apps/other.yaml")) == 0
+
+
+async def test_uncontended_acquire_reports_zero_wait() -> None:
+    dlm = DeterministicLockManager()
+    async with dlm.acquire(git_lock_key("apps/vigil-app.yaml")) as lease:
+        assert lease.wait_s == 0.0

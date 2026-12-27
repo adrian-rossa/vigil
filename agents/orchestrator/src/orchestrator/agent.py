@@ -964,6 +964,7 @@ async def _refresh_if_stale(
     model,
     breaker: _CircuitBreaker,
     run: _RunState,
+    version_changed: bool = False,
 ) -> (
     tuple[DiagnosisContext, DiagnosisReport, RunUsage, list[ModelMessage]]
     | _DiagnosisAbort
@@ -973,19 +974,26 @@ async def _refresh_if_stale(
     manifest_path = report.manifest_path or diagnosis_context.manifest_path
     if not manifest_path:
         return None
+    same_file = (
+        diagnosis_context.manifest_path is not None
+        and manifest_path == diagnosis_context.manifest_path
+    )
+    if not same_file and not version_changed:
+        return None
     await call_tool(
         git_mcp,
         "clone_repo",
         {"run_id": run_id, "base_branch": source_branch},
     )
-    fresh_res = await call_tool(
-        git_mcp,
-        "read_file",
-        {"branch": source_branch, "path": manifest_path},
-    )
-    fresh_declared = extract_text(fresh_res)
-    if fresh_declared == diagnosis_context.declared_yaml:
-        return None
+    if same_file:
+        fresh_res = await call_tool(
+            git_mcp,
+            "read_file",
+            {"branch": source_branch, "path": manifest_path},
+        )
+        fresh_declared = extract_text(fresh_res)
+        if fresh_declared == diagnosis_context.declared_yaml:
+            return None
 
     log.info(
         "run %s: %s changed before lock acquisition, re-diagnosing on fresh %s",
@@ -1942,6 +1950,7 @@ async def _run_attempt(
                             model=model,
                             breaker=breaker,
                             run=run,
+                            version_changed=version_changed,
                         )
                         if isinstance(refreshed, _DiagnosisAbort):
                             total_usage = total_usage + (refreshed.usage or RunUsage())
