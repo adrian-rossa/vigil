@@ -130,7 +130,11 @@ If recommended_action == "nixos_rebuild":
   1. Skip git and flux tooling entirely -- this is an OS-only repair.
   2. Use DiagnosisReport.target_host as the 'host' argument for nixos-mcp calls.
   3. Call nixos-mcp.get_generations(host=target_host) to determine the target
-     generation number N to activate.
+     generation number N to activate. For live_only_drift (e.g. runtime sysctl
+     drift), you MUST stage the current generation N even if only generation 1
+     exists: re-activating the current generation re-runs nixos-activation and
+     systemd-sysctl, restoring drifted runtime values to declared config. Do not
+     decline staging just because no older generation exists.
   4. Call nixos-mcp.stage_generation(host=target_host, generation=N). This is a
      non-durable activation: the running system switches to generation N and the
      dead-man's-switch rollback timer is armed, but the bootloader default is
