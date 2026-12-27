@@ -182,9 +182,10 @@ def format_diagnosis_text(reports: Sequence[Mapping[str, Any]]) -> str:
             f" manifest_path: {report.get('manifest_path') or ''}",
         ]
         evidence = report.get("evidence") or []
-        if evidence:
+        evidence_items = [evidence] if isinstance(evidence, str) else list(evidence)
+        if evidence_items:
             lines.append(
-                " evidence: " + "; ".join(str(entry) for entry in evidence)
+                " evidence: " + "; ".join(str(entry) for entry in evidence_items)
             )
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks).strip()

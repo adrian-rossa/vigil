@@ -188,7 +188,8 @@ def _report_matches_fault(
 ) -> tuple[bool, bool]:
     """Return (detected, attributed) for one DiagnosisReport against one fault"""
     evidence = report.get("evidence") or []
-    evidence_text = " ".join(str(item) for item in evidence)
+    evidence_items = [evidence] if isinstance(evidence, str) else list(evidence)
+    evidence_text = " ".join(str(item) for item in evidence_items)
     report_text = " ".join(
         [
             str(report.get("root_cause") or ""),
