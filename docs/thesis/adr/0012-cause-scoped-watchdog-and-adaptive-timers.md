@@ -114,4 +114,15 @@ multi-fault and cascading scenarios were introduced:
 
 - **Local unit suite:** Verified (`test_watchdog.py`, `test_topology.py`,
   `test_orchestrator.py`, `test_nixos_staging.py`, `test_timings.py`).
-- **Live cluster:** Pending **Gate 2** (`exp-m3-parallel-watchdog`).
+- **Live cluster — Gate 2 (`exp-m3-parallel-watchdog`, `results/51972854288`):**
+  - `k8s-cascade-1`: **100%** remediated, **0 rollbacks** (vs. 23 in baseline), Headline
+    MTTR **41.6 min → 5m 30s** (7.6× faster).
+  - `os-drift-sysctl`: **100%** remediated, Headline MTTR **3m 05s** (vs. 8m 16s in M1).
+  - `k8s-pair-1`, `k8s-pair-1-noise`, `cross-pair-1`: parallel execution with **0
+    collisions**, judge `attributed_rate: 1.00 (8/8)`, `relationship_correct_rate: 1.00
+    (4/4)`, `kappa: 1.00`, and cleanly split phase timings (`gate_s`, `reconcile_s`,
+    `watchdog_s`). Remediation stopped at 1/2 faults per pair due to two blockers now
+    fixed: `Service` omitted from `infra/policy/remediation.rego` (shared fix in
+    `baseline-2026-12-27`) and the `nixos_rebuild` prompt failing to instruct
+    re-staging the current generation (`N == current`, even gen `1`) on `live_only_drift`
+    (fixed in `agents/remediation/src/remediation/agent.py`, `fix/gate2-remediation-and-dlm`).

@@ -54,7 +54,12 @@ the branch moves.
 - Neutral: `series_ref` is a fork-only fix for an upstream gap
 - Neutral: the base waits on an upstream release date
 
-**Validation Status:** Confirmed. Verified in the Phase 5 baseline campaign (`baseline-2026-11-29` for thesis, `baseline-2026-12-02-controls` for controls/legacy scenarios).
+**Validation Status:** Confirmed. Initial baseline recorded on `baseline-2026-11-29` (thesis) and `baseline-2026-12-02-controls` (controls/legacy). 
+Superseded for the thesis suite by `baseline-2026-12-27` (`acf906ad`), which applies three shared, confound-free testbed/grader fixes on `feat/baseline-eval-testbed` and merges them into `feat/rq3-multi-fault-remediation`: 
+ 1. allowing `Service` in `infra/policy/remediation.rego` (which blocked valid `k8s-pair-1*` PRs in both baseline and Gate 2), 
+ 2. fixing `str`-vs-`list` `evidence` iteration in `eval/src/eval/score.py` and `eval/src/eval/judge.py`, 
+ 3. and raising `_ALERT_DETECTION_TIMEOUT_S` from `120.0` to `180.0` in `eval/src/eval/harness.py`. 
+Both prior tags remain untouched in git history.
 
 ### Confirmation
 

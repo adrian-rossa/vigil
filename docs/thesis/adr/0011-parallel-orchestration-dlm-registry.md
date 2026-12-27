@@ -122,3 +122,10 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   watchdog false rollbacks (when Workload A recovers while Fault B is still active);
   live multi-fault validation (Gate 2) therefore runs immediately after Milestone 3
   (cause-scoped watchdog + adaptive timers / ADR 0012).
+- **Gate 2 refinement (`fix/gate2-remediation-and-dlm`):** Two subtle OCC edge cases
+  observed in Gate 2 (`results/51972854288`) were tightened: (1) `locks.py` now records
+  `wait_s > 0` only when `lock.locked()` was actually `True` before acquiring (avoiding
+  microsecond elapsed time tripping stale checks on uncontended locks), and
+  (2) `_refresh_if_stale()` only diffs against `diagnosis_context.declared_yaml` when
+  `report.manifest_path == diagnosis_context.manifest_path` (otherwise requiring
+  `version_changed`), preventing unrelated cross-layer files from being compared.
