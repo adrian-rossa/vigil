@@ -80,9 +80,12 @@ class DeterministicLockManager:
         start = time.monotonic()
         deadline = None if timeout_s is None else start + timeout_s
         acquired: list[asyncio.Lock] = []
+        contended = False
         try:
             for key in ordered:
                 lock = self._locks.setdefault(key, asyncio.Lock())
+                if lock.locked():
+                    contended = True
                 if deadline is None:
                     await lock.acquire()
                 else:
@@ -95,7 +98,7 @@ class DeterministicLockManager:
                 lock.release()
             raise
 
-        wait_s = time.monotonic() - start
+        wait_s = time.monotonic() - start if contended else 0.0
         try:
             yield LockLease(keys=ordered, wait_s=wait_s)
         finally:
