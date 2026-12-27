@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from common.validators import coerce_null_sentinels, normalize_enum
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict,Field, model_validator
 from pydantic_ai.mcp import MCPServerStdio
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.usage import RunUsage
@@ -37,9 +37,74 @@ class DiagnosisOutputRetryExhausted(Exception):
         self.messages = messages
 
 
+class Hypothesis(BaseModel):
+    """One candidate root cause evaluated against cluster or OS evidence"""
+    
+    layer: Literal["k8s", "os", "service_dependency", "config"] = Field(
+        description="Layer where this candidate fault resides"
+    )
+    component: str = Field(
+        description=(
+            "Target component (e.g 'Deployment/vigil-app', 'vigil-worker-1', "
+            "'Service/app-backend', 'ConfigMap/vigil-app-nginx')"
+        )
+    )
+    supporting_evidence: str = Field(
+        description=(
+            "Observed log, event, topology, or sysctl evidence "
+            "supporting this Hypothesis"
+        )
+    )
+    refuting_evidence: str = Field(
+        default="",
+        description=(
+            "Observed evidence ruling this hypothesis out, "
+            "or empty string if not refuted"
+        )
+    )
+    verified_by_tool: bool = Field(
+        description=(
+            "True if directly verified via a tool call or "
+            "pre-fetched DiagnosisContext"
+        )
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_fields(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        updated = dict(data)
+        if "layer" in updated:
+            updated["layer"] = normalize_enum(updated["layer"])
+        if updated.get("refuting_evidence") is None:
+            updated["refuting_evidence"] = ""
+        return updated
+
+
+def _require_hypotheses_in_schema(schema: dict[str, Any]) -> None:
+    """Require at least one Hypothesis in LLM JSON schema while backwardscompatible"""
+    required = list(schema.get("required", []))
+    if "hypotheses" not in required:
+        required.insert(0, "hypotheses")
+    schema["required"] = required
+    hyp_prop = schema.get("properties", {}).get("hypotheses")
+    if isinstance(hyp_prop, dict):
+        hyp_prop["minItems"] = 1
+
+
 class DiagnosisReport(BaseModel):
     """Structured output from the Diagnosis agent."""
 
+    model_config = ConfigDict(json_schema_extra=_require_hypotheses_in_schema)
+
+    hypotheses: list[Hypothesis] = Field(
+        default_factory=list,
+        description=(
+            "Candidate root causes evaluated before concluding (at least 1; "
+            "at least 2 across K8s and OS/upstream layers when diff is empty)"
+        ),
+    )
     root_cause: str = Field(
         description=(
             "Concise root cause(s), not symptoms; include every independent defect "
@@ -109,6 +174,13 @@ class DiagnosisReport(BaseModel):
         description=(
             "Full replacement manifest YAML for git_commit_k8s and git_commit_nix;"
             " null for flux_reconcile / nixos_rebuild / escalate."
+        ),
+    )
+    additional_faults_addressed: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Secondary independent defects in the same manifest also fixed in "
+            "patch_body (empty list when only a single defect is present)"
         ),
     )
     discovered_sysctl_key: str | None = Field(
