@@ -19,7 +19,7 @@ Agent model: `deepseek-v4.1-flash:1017-cloud` · Judge model: `kimi-k3.1-pro:clo
 
 ## 2. Thesis Matrix
 
-`detection`: `alert` (`KubePodNotReady` / `KubeContainerOOMKilled` / `KubePodCrashLooping`) with synthetic fallback only if no alert arrives in 120 s.
+`detection`: `alert` (`KubePodNotReady` / `KubeContainerOOMKilled` / `KubePodCrashLooping`) with synthetic fallback only if no alert arrives in 180 s.
 
 | # | Tier | id | group | layer | relationship | workload | noise | fault(s) | status |
 |---:|---:|---|---|---|---|---|---|---|---|
