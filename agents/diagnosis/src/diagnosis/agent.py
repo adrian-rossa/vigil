@@ -24,12 +24,11 @@ from common.toolset_guards import (
 )
 from common.untrusted import UNTRUSTED_DATA_RULE, FencingToolset, fence, new_nonce
 from pydantic_ai import Agent, RunContext
-from pydantic_ai.exceptions import(
-  ModelRetry,
-  UnexpectedModelBehavior,
-  UsageLimitExceeded,
+from pydantic_ai.exceptions import (
+    ModelRetry,
+    UnexpectedModelBehavior,
+    UsageLimitExceeded,
 )
-from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.toolsets.filtered import FilteredToolset
