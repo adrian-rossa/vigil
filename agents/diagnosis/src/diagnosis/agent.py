@@ -300,6 +300,18 @@ def lookup_os_manifest_path(hostname: str) -> str:
     return _lookup_os_manifest_path(hostname)
 
 
+@diagnosis_agent.output_validator
+def _require_hypotheses(
+    _ctx: RunContext[DiagnosisDeps], report: DiagnosisReport
+) -> DiagnosisReport:
+    if not report.hypotheses:
+      raise ModelRetry(
+        "Populate `hypotheses` with at least one Hypothesis evaluated "
+        "against evidence before concluding"
+      )
+    return report
+
+
 def _build_user_message(
     fault: "FaultEvent",
     context: DiagnosisContext,
