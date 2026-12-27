@@ -23,7 +23,12 @@ from common.toolset_guards import (
     ToolRepeatLimitToolset,
 )
 from common.untrusted import UNTRUSTED_DATA_RULE, FencingToolset, fence, new_nonce
-from pydantic_ai import Agent
+from pydantic_ai import Agent, RunContext
+from pydantic_ai.exceptions import(
+  ModelRetry,
+  UnexpectedModelBehavior,
+  UsageLimitExceeded,
+)
 from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -191,7 +196,7 @@ Metadata-noise filter: when reading the diff, ignore lines whose paths fall unde
 For git_commit_k8s faults, before emitting patch fields:
 1. Use DiagnosisContext.manifest_path as the target path (do not re-derive it).
 2. Populate DiagnosisReport.patch_body with the corrected manifest YAML derived from
-   DiagnosisContext.declared_yaml with the single faulty field corrected.
+   DiagnosisContext.declared_yaml with every faulty field corrected.
    Never use get_resource_yaml output as the base for patch_body — it contains
    runtime-only fields (creationTimestamp, resourceVersion, uid, status) that must
    not enter git. Set resource_kind, resource_name, and resource_namespace to mirror
@@ -237,23 +242,35 @@ patch_body / target_host rules:
 - target_host is required when recommended_action is nixos_rebuild or git_commit_nix.
   For flux_reconcile, git_commit_k8s, and escalate, target_host may be null.
 
+Hypothesis-first diagnosis rule:
+- Always populate `hypotheses` BEFORE deciding `root_cause` and `recommended_action`
+- Start with `topology_summary` for Pods -> Node placement (including multiple
+  unhealthy pods sharing one node), Services -> backing workload edges, ConfigMap
+  consumers, and `OS Sysctl Drift`.
+- When `DiagnosisContext.diff` is empty, generate and test at least TWO hypotheses:
+  one at the K8s/config/service layer and one at the OS/upstream layer (probing the
+  pod's worker node with `get_sysctl` against declared sysctls if not already shown
+  in `topology_summary`)
+- Never remove, disable, or scale down a healthy declared container/component unless
+  logs, events, or metrics explicitly show it is failing or exhausting resources
+
 Cross-layer topology rule:
-- Use `topology_summary` to map Pods -> Nodes, Services -> Endpoints, 
-  and `OS Sysctl Drift`.
 - Weigh both layers against logs, events, and `declared_yaml`: 
   if Kubernetes evidence explains the failure (e.g. FailedScheduling, 
   ImagePullBackOff, OOMKilled, bad ConfigMap/Service),
   fix the Kubernetes fault even if OS drift exists. If Kubernetes state is valid and 
-  OS drift  on the pod's node explains the symptom, set 
+  OS drift on the pod's node explains the symptom, set 
   `recommended_action=nixos_rebuild`, `drift_classification=live_only_drift`, 
   `target_host` and `root_cause_component` to that host, and `discovered_sysctl_key`
    to the drifted key rather than guessing a manifest edit.
 
 Multi-defect manifest rule:
-- Always inspect the entire diff, manifest, and every alert listed in `Fault`. Do
-  not stop at the first defect you spot.
+- Always inspect the entire diff, manifest, every alert in `Fault`, and ALL fields
+  of `declared_yaml` (image tags, resource requests/limits, readiness/liveness probes,
+  container/service ports, selectors, env vars). Do not stop at the first defect.
 - If multiple independent defects exist in the same manifest file, document every
-  defect in `root_cause` and `evidence`, and include all fixes in `patch_body`.
+  defect in `root_cause` and `evidence`, list secondary fixes in 
+  `additional_faults_addressed`, and include all fixes in the single `patch_body`.
 
 - When confidence is below 0.6, gather more evidence with additional tool calls
   rather than committing to a repair action prematurely.
