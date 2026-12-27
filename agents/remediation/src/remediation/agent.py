@@ -68,6 +68,8 @@ _FENCED_REPORT_FIELDS: set[str] = {
     "root_cause_component",
     "affected_resources",
     "evidence",
+    "hypotheses",
+    "additional_faults_addressed",
 }
 _EXTERNAL_CONTENT_TOOLS = (
     DIAGNOSIS_GIT_READ_TOOLS
