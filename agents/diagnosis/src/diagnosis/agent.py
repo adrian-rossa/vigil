@@ -41,6 +41,7 @@ from .models import (
     DiagnosisOutputRetryExhausted,
     DiagnosisReport,
     DiagnosisRequestBudgetExceeded,
+    find_patch_structure_errors
 )
 
 DIAGNOSIS_REQUEST_LIMIT: int = int(os.environ.get("DIAGNOSIS_REQUEST_LIMIT", "25"))
@@ -299,8 +300,27 @@ def lookup_os_manifest_path(hostname: str) -> str:
     return _lookup_os_manifest_path(hostname)
 
 
+_PATCH_ERROR_HINTS: dict[str, str] = {
+  "missing_patch_body": (
+    "populate patch_body with the full replacement YAML from "
+    "DiagnosisContext.declared_yaml"
+  ),
+  "invalid_patch_yaml": "fix the YAML syntax error in patch_body",
+  "patch_not_mapping": "patch_body must contain valid Kubernetes YAML mapping(s)",
+  "patch_contains_runtime_fields": (
+    "remove runtime-only fields (status, metadata.uid, resourceVersion, "
+    "managedFields, selfLink); base patch_body on "
+    "DiagnosisContext.declared_yaml, not live_yaml"
+  ),
+  "patch_missing_k8s_identity": (
+    "every document in patch_body must include apiVersion, kind, and "
+    "metadata.name (except Kustomization)"
+  ),
+}
+
+
 @diagnosis_agent.output_validator
-def _require_hypotheses(
+def _validate_diagnosis_report(
     _ctx: RunContext[DiagnosisDeps], report: DiagnosisReport
 ) -> DiagnosisReport:
     if not report.hypotheses:
@@ -308,6 +328,10 @@ def _require_hypotheses(
         "Populate `hypotheses` with at least one Hypothesis evaluated "
         "against evidence before concluding"
       )
+    patch_errors = find_patch_structure_errors(report, require_patch_body=True)
+    if patch_errors:
+      hints: "; ".join(_PATCH_ERROR_HINTS.get(err, err) for err in patch_errors)
+      raise ModelRetry(f"Invalid patch_body for git_commit_k8s: {hints}.")
     return report
 
 
