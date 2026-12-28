@@ -116,7 +116,9 @@ def _declared_subset_of_live(declared: Any, live: Any) -> bool:
     if isinstance(declared, list):
         if not isinstance(live, list) or len(declared) != len(live):
             return False
-        return all(_declared_subset_of_live(decl, liv) for decl, liv in zip(declared, live))
+        return all(
+            _declared_subset_of_live(decl, liv) for decl, liv in zip(declared, live)
+        )
     return declared == live
 
 
@@ -366,7 +368,7 @@ def evaluate_confidence_gate(
         tier == "escalate"
         and report.recommended_action == "nixos_rebuild"
         and review_threshold <= raw < auto_threshold
-        and _has_verified_os_evidence(report, diagnosis_context, tool_csall)
+        and _has_verified_os_evidence(report, diagnosis_context, tool_calls)
     ):
         tier = "auto"
         reasons.append("verified_os_drift_rescue")
@@ -391,7 +393,9 @@ def evaluate_confidence_gate(
         and _has_active_host_os_drift(report, diagnosis_context)
     ):             
         has_verified_k8s_hyp = any(
-            hyp.verified_by_tool and hyp.layer in {"k8s", "config", "service_dependency"}
+            hyp.verified_by_tool and hyp.layer in {
+                "k8s", "config", "service_dependency"
+            }
             for hyp in report.hypotheses
         )
         has_refuted_os_hyp = any(

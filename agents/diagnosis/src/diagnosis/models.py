@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 from typing import Any, Literal
-import yaml
 
+import yaml
 from common.validators import coerce_null_sentinels, normalize_enum
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_ai.mcp import MCPServerStdio

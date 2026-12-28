@@ -41,7 +41,7 @@ from .models import (
     DiagnosisOutputRetryExhausted,
     DiagnosisReport,
     DiagnosisRequestBudgetExceeded,
-    find_patch_structure_errors
+    find_patch_structure_errors,
 )
 
 DIAGNOSIS_REQUEST_LIMIT: int = int(os.environ.get("DIAGNOSIS_REQUEST_LIMIT", "25"))
@@ -330,7 +330,7 @@ def _validate_diagnosis_report(
       )
     patch_errors = find_patch_structure_errors(report, require_patch_body=True)
     if patch_errors:
-      hints: "; ".join(_PATCH_ERROR_HINTS.get(err, err) for err in patch_errors)
+      hints = "; ".join(_PATCH_ERROR_HINTS.get(err, err) for err in patch_errors)
       raise ModelRetry(f"Invalid patch_body for git_commit_k8s: {hints}.")
     return report
 
