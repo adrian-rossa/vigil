@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "os-portrange-1_1_deepseek-v4-1-flash-1017-cloud_a4c181e",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies host vigil-worker-1 as the root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It locates the origin on vigil-worker-1 and treats vigil-app's NotReady status and failed readiness probe as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; the diagnosis explicitly states that Git configuration is correct and the application itself is healthy.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime sysctl drift of net.ipv4.ip_local_port_range causing ephemeral port exhaustion, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact sysctl key, mutated value 32000 32003, declared restore value 32768 60999, and target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to sysctl drift and port exhaustion without introducing an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No additional component is blamed; kubelet, readiness probe, and vigil-app are described only as exhibiting downstream symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes vigil-worker-1 as the fault origin and vigil-app as the affected deployment experiencing NotReady pods.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes four ephemeral ports causing outbound bind exhaustion, failed TCP connections, readiness probe failures, and NotReady pods.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Kernel sysctl net.ipv4.ip_local_port_range on host vigil-worker-1 drifted at runtime to \\\"32000 32003\\\" (only 4 ephemeral ports) from the declared value \\\"32768 60999\\\" in infra/nixos/modules/k3s/agent.nix. Ephemeral port exhaustion prevents outbound TCP connections from binding, so the kubelet readiness probe to vigil-app:80 fails with 'connect: cannot assign requested address', leaving the pod NotReady. Git config is correct; the host must be re-activated. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Unhealthy: Readiness probe failed: Get \"http://10.250.129.6:80/healthz\": dial tcp 10.250.129.6:80: connect: cannot assign requested address; net.ipv4.ip_local_port_range = 32000 32003 (live) vs declared \"32768 60999\" in infra/nixos/modules/k3s/agent.nix; nginx logs: \"GET /healthz ... 200\" (app itself healthy)"
+}
