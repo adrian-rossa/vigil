@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Any, Literal
+import yaml
 
 from common.validators import coerce_null_sentinels, normalize_enum
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -256,6 +257,70 @@ class DiagnosisReport(BaseModel):
                 f" patch_body) must be null when recommended_action='{action}'."
             )
         return self
+
+
+RUNTIME_METADATA_KEYS = frozenset(
+    {"uid", "resourceVersion", "managedFields", "selfLink"}
+)
+
+
+def parse_yaml_docs(text: str) -> list[Any] | None:
+    """Parse multi-doc YAML into non-None documents, or None on syntax error"""
+    try:
+        return [doc for doc in yaml.safe_load_all(text) if doc is not None]
+    except yaml.YAMLError:
+        return None
+
+
+def is_k8s_doc(doc: object) -> bool:
+    if not isinstance(doc, dict):
+        return False
+    if not doc.get("apiVersion") or not doc.get("kind"):
+        return False
+    if doc.get("kind") == "Kustomization":
+        return True
+    metadata = doc.get("metadata")
+    return isinstance(metadata, dict) and bool(metadata.get("name"))
+
+
+def _has_runtime_fields(doc: dict[str, Any]) -> bool:
+    if "status" in doc:
+        return True
+    metadata = doc.get("metadata")
+    return isinstance(metadata, dict) and any(
+        key in metadata for key in RUNTIME_METADATA_KEYS
+    )
+
+
+def find_patch_structure_errors(
+    report: DiagnosisReport,
+    *,
+    require_patch_body: bool = False,
+) -> list[str]:
+    """Return structural K8s YAML errors for git_commit_k8s"""
+    if report.recommended_action != "git_commit_k8s":
+        return []
+
+    if report.patch_body is None or not report.patch_body.strip():
+        return ["missing_patch_body"] if require_patch_body else []
+
+    patch_docs = parse_yaml_docs(report.patch_body)
+    if patch_docs is None:
+        return ["invalid_patch_yaml"]
+    if not patch_docs or not all(isinstance(doc, dict) for doc in patch_docs):
+        return ["patch_not_mapping"]
+
+    errors: list[str] = []
+    if any(_has_runtime_fields(doc) for doc in patch_docs):
+        errors.append("patch_contains_runtime_fields")
+
+    if (report.resource_kind or report.resource_name) and not all(
+        is_k8s_doc(doc) for doc in patch_docs
+    ):
+        errors.append("patch_missing_k8s_identity")
+
+    return errors
+
 
 
 @dataclass(frozen=True)
