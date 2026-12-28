@@ -230,6 +230,15 @@ async def test_breaker_counts_a_fenced_return_as_success() -> None:
 
 _STRIP_FENCES = re.compile(r"<vigil-data-(\w+) .*?</vigil-data-\1>", re.DOTALL)
 _ESCALATE_REPORT = {
+    "hypotheses": [
+        {
+            "layer": "k8s",
+            "component": "Deployment/vigil-app",
+            "supporting_evidence": "none",
+            "refuting_evidence": "",
+            "verified_by_tool": False,
+        }
+    ],
     "root_cause": "unknown",
     "root_cause_component": "Deployment/vigil-app",
     "severity": "low",

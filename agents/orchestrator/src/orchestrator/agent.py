@@ -18,8 +18,6 @@ from typing import Any
 from common import trace
 from common.constants import (
     CIRCUIT_BREAKER_THRESHOLD,
-    CONFIDENCE_AUTO_THRESHOLD,
-    CONFIDENCE_REVIEW_THRESHOLD,
     GATE_REVERT_CALL_TIMEOUT_S,
     GIT_COMMIT_BUDGET,
     GIT_MCP_READ_TIMEOUT_S,
@@ -80,6 +78,7 @@ from watchdog.agent import (
 )
 from watchdog.models import HealthSnapshotUnavailable, WatchdogDeps, WatchdogResult
 
+from .confidence import evaluate_confidence_gate
 from .locks import DeterministicLockManager, git_lock_key, host_lock_key
 from .models import FaultEvent, RunRecord, eval_target_from_env
 from .registry import (
@@ -247,25 +246,6 @@ class _CircuitBreaker:
     @property
     def consecutive(self) -> int:
         return self._consecutive
-
-
-def _confidence_tier(report) -> str:
-    """Map a DiagnosisReport onto a deterministic remediation tier.
-
-    Returns 'auto' (high confidence: dispatch and merge automatically),
-    'review' (medium confidence on a git-commit action: open a PR for a human
-    to merge), or 'escalate' (low confidence, or medium confidence on a
-    non-git action that has no PR to hold). The thresholds are structural and
-    never decided by the model.
-    """
-    if report.confidence >= CONFIDENCE_AUTO_THRESHOLD:
-        return "auto"
-    if (
-        report.confidence >= CONFIDENCE_REVIEW_THRESHOLD
-        and report.recommended_action in _GIT_COMMIT_ACTIONS
-    ):
-        return "review"
-    return "escalate"
 
 
 def _count_tool_calls(msgs: list[ModelMessage]) -> int:
@@ -1970,19 +1950,59 @@ async def _run_attempt(
                                 )
                                 return record
 
-                if registry is not None and scope_key is not None:
-                    registry.set_phase(scope_key, "remediating", run_id=run_id)
+                consumer_workloads: tuple[str, ...] = ()
+                if (
+                    report.recommended_action == "git_commit_k8s"
+                    and report.resource_kind in {"ConfigMap", "Service"}
+                    and report.resource_name
+                ):
+                    target_ns = report.resource_namespace or watchdog_deps.namespace
+                    try:
+                        discovered = await resolve_consumer_workloads(
+                            watchdog_deps.kubectl_mcp,
+                            target_ns,
+                            report.resource_kind,
+                            report.resource_name,
+                            topology=diagnosis_context.topology,
+                        )
+                    except Exception:
+                        discovered = ()
+                    alert_workload = _alert_workload_name(event, target_ns)
+                    merged = set(discovered)
+                    if alert_workload:
+                        merged.add(alert_workload)
+                    consumer_workloads = tuple(sorted(merged))
 
-                tier = _confidence_tier(report)
+                decision = evaluate_confidence_gate(
+                    report,
+                    diagnosis_context,
+                    diag_msgs,
+                    consumer_workloads=consumer_workloads,
+                )
+                tier = decision.tier
+                log.info(
+                    "run %s: confidence gate tier=%s raw=%.2f "
+                    "threshold=%.2f reasons=%s",
+                    run_id,
+                    decision.tier,
+                    decision.raw_confidence,
+                    decision.auto_threshold,
+                    list(decision.reasons),
+                )
                 if tier == "escalate":
                     record = _escalate_record(report, diag_msgs, iteration_count)
                     log.info(
-                        "run %s finished outcome=escalated (confidence=%.2f action=%s)",
+                        "run %s finished outcome=escalated "
+                        "(raw=%.2f action=%s reasons=%s)",
                         run_id,
-                        report.confidence,
+                        decision.raw_confidence,
                         report.recommended_action,
+                        list(decision.reasons),
                     )
                     return record
+
+                if registry is not None and scope_key is not None:
+                    registry.set_phase(scope_key, "remediating", run_id=run_id)
 
                 base_branch = diagnosis_context.source_branch or "main"
                 agent_branch = _REMEDIATION_BRANCH_PREFIX + run_id
