@@ -22,6 +22,7 @@ spec:
           image: nginx:stable
           ports:
             - containerPort: 80
+              protocol: TCP
           env:
             - name: REQUIRED_API_BASE
               value: "http://app-backend"
