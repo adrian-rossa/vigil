@@ -35,8 +35,10 @@ spec:
           resources:
             requests:
               memory: "64Mi"
+              cpu: "100m"
             limits:
               memory: "128Mi"
+              cpu: "500m"
           volumeMounts:
             - name: nginx-config-template
               mountPath: /etc/nginx/templates
@@ -47,8 +49,10 @@ spec:
           resources:
             requests:
               memory: "8Mi"
+              cpu: "100m"
             limits:
               memory: "96Mi"
+              cpu: "200m"
       volumes:
         - name: nginx-config-template
           configMap:
