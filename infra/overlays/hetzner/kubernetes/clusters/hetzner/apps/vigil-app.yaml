@@ -31,15 +31,12 @@ spec:
               port: 80
             initialDelaySeconds: 2
             periodSeconds: 5
-            timeoutSeconds: 5
             failureThreshold: 3
           resources:
             requests:
               memory: "64Mi"
-              cpu: "100m"
             limits:
               memory: "128Mi"
-              cpu: "500m"
           volumeMounts:
             - name: nginx-config-template
               mountPath: /etc/nginx/templates
@@ -50,10 +47,8 @@ spec:
           resources:
             requests:
               memory: "8Mi"
-              cpu: "50m"
             limits:
               memory: "96Mi"
-              cpu: "250m"
       volumes:
         - name: nginx-config-template
           configMap:
