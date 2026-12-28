@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 4,
+  "primary_run_id": "os-drift-sysctl-stepped_4_deepseek-v4-1-flash-1017-cloud_acf906a-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses blame mem-load, Deployment/vigil-app, or app-backend, not the ground-truth fault origin vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnoses identify application containers, deployments, and a Service as causes rather than the node's sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Healthy or uninvolved components, including mem-load and app-backend, are blamed instead of vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "The diagnoses describe memory pressure and a missing Service, not runtime sysctl drift on net.bridge.bridge-nf-call-iptables.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "No diagnosis mentions the mutated sysctl key, its incorrect value 0, required value 1, or runtime node mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly attributed to stress-ng memory starvation and absent Service configuration, unrelated to sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "The diagnoses over-attribute the failure to mem-load, nginx, vigil-app configuration, and app-backend Service absence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Although vigil-worker-1 is mentioned as a scheduling constraint, it is not included as the component carrying the sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Readiness failures are attributed to memory starvation or missing Service connectivity, not the stated sysctl-induced pod networking breakage.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The `mem-load` sidecar runs stress-ng with `--vm-bytes 50M --vm-keep` against a 96Mi cgroup limit, starving the co-located nginx container so its `/healthz` upstream request times out and the readiness probe fails, leaving the pod at 1/2 ready. root_cause_component: vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Readiness probe failed: Get \"http://10.250.129.25:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 2:\n root_cause: The vigil-app pod template co-schedules an unbounded `stress-ng --vm-keep` (`mem-load`) sidecar with a 96Mi memory limit alongside the nginx container under a 128Mi limit, and both are hard-pinned by `nodeSelector` to vigil-worker-1; the resulting memory pressure starves the nginx process so the kubelet readiness probe to :80/healthz times out at connect and never reaches the healthy app-backend upstream. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning   Unhealthy   Pod/vigil-app-547ff7879d-v4lvm   Readiness probe failed: Get \"http://10.250.129.29:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 3:\n root_cause: The declared vigil-app manifest was previously patched twice to add a `mem-load` stress-ng sidecar, but the real unfixed fault is that the required `Service` exposing the `app-backend` Deployment is absent from the cluster: the git manifest declares the Service, yet `live_services` and the live Service list contain no vigil-app/app-backend Service for it to reach \u2014 every readiness probe of `vigil-app` proxies `${REQUIRED_API_BASE}` (http://app-backend) and gets connection timeouts/504s, so pods stay 0/1 Ready and the Deployment reports ProgressDeadlineExceeded; the node and NixOS config are healthy. root_cause_component: Deployment/default/app-backend\n recommended_action: escalate\n manifest_path: \n evidence: Warning Unhealthy Pod/vigil-app-547ff7879d-v4lvm Readiness probe failed: Get \"http://10.250.129.29:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers) 139s"
+}

@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1-stepped",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261227T144438Z-ce42fbc5_deepseek-v4-1-flash-1017-cloud_d6c5f31",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "False",
+      "composite_score": 0.11,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis names Deployment/internal-worker, not the ground-truth fault origin service/app-backend in namespace default.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis identifies the separate internal-worker scheduling fault, not the app-backend Service targetPort fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It blames internal-worker rather than the faulty app-backend Service specified for Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes a nonexistent nodeSelector causing scheduling failure, not the injected Service targetPort 8080 misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It provides the bogus hostname but omits Cause 1's concrete targetPort 8080 mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis attributes Cause 1 to an unrelated deployment node-selector fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Internal-worker is the other known incident cause, so mentioning it is not over-attribution under the grading instructions.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis omits service/app-backend, the required component for Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Pending pods from FailedScheduling do not describe the impact of the app-backend Service targetPort mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/internal-worker in monitoring, matching the ground-truth target component and namespace.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis points directly to internal-worker's pod template as the fault origin, not a downstream component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies a nonexistent nodeSelector hostname preventing scheduling, matching the injected deployment_node_selector mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node and the resulting indefinitely Pending pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the failure solely to the node selector, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only Deployment/internal-worker is blamed; no uninvolved components are implicated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes internal-worker, the sole component relevant to Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes FailedScheduling and an indefinitely Pending pod because no cluster node matches the selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "single",
+    "correct": false,
+    "evidence": "One root cause: internal-worker's nonexistent nodeSelector prevents scheduling, leaving its pod Pending; no other faults or causal relationships are described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment's pod template declares nodeSelector kubernetes.io/hostname: nonexistent-bogus-node, a hostname that matches no node in the cluster, so the scheduler cannot place the pod and it stays Pending indefinitely. root_cause_component: Deployment/internal-worker (monitoring/internal-worker-688bd665f9-5w4v7)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-5w4v7 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling."
+}

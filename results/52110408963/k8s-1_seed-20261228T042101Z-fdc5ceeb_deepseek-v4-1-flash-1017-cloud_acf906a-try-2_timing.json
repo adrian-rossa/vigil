@@ -1,0 +1,53 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+  "inject_s": 0.196,
+  "detect_s": 9.517,
+  "diagnosis_s": 45.147,
+  "remediation_s": 30.19,
+  "gate_s": null,
+  "reconcile_s": null,
+  "watchdog_s": 640.036,
+  "active_run_s": 896.527,
+  "lock_wait_s": 866.0,
+  "total_s": 1031.781,
+  "per_run": [
+    {
+      "run_id": "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a",
+      "inject_s": 0.196,
+      "detect_s": 9.517,
+      "diagnosis_s": 9.733,
+      "remediation_s": 9.782,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 319.922,
+      "active_run_s": 481.464,
+      "total_s": 1031.781
+    },
+    {
+      "run_id": "k8s-1_seed-20261228T042815Z-285123fc_deepseek-v4-1-flash-1017-cloud_acf906a",
+      "inject_s": 0.0,
+      "detect_s": 57.287,
+      "diagnosis_s": 16.776,
+      "remediation_s": 10.7,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 320.114,
+      "active_run_s": 384.112,
+      "total_s": 1031.781
+    },
+    {
+      "run_id": "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+      "inject_s": 0.0,
+      "detect_s": 875.517,
+      "diagnosis_s": 18.638,
+      "remediation_s": 9.708,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 0.0,
+      "active_run_s": 30.951,
+      "total_s": 1031.781
+    }
+  ]
+}

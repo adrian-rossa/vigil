@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 3,
+  "primary_run_id": "os-portrange-1_3_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies vigil-worker-1 and its net.ipv4.ip_local_port_range setting as the root cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The worker-node sysctl is identified as the origin; the vigil-app pod's NotReady state is described as the resulting failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Although root_cause_component names Deployment/vigil-app, the diagnosis clearly attributes the originating fault to vigil-worker-1's kernel parameter.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies live sysctl drift narrowing net.ipv4.ip_local_port_range, matching the injected runtime mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact key, host, mutated value 32000 32003, and resulting four-port ephemeral range.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "No unrelated fault type is proposed; connection failures are consistently attributed to ephemeral-port exhaustion.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The app-backend Service is only the probe destination, not blamed; no uninvolved component is identified as faulty.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both vigil-worker-1 and the affected vigil-app deployment and pod are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes local-port allocation failure, readiness-probe errors, and NotReady status, consistent with the narrowed port range.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The kernel parameter net.ipv4.ip_local_port_range on vigil-worker-1 is set live to \"32000 32003\" (only 4 ephemeral ports), so the vigil-app readiness probe's outbound connection to the app-backend Service cannot obtain a local port and fails with \"cannot assign requested address\"/\"context deadline exceeded\", leaving the pod NotReady. root_cause_component: Deployment/vigil-app (pod vigil-app-6db98d569b-f5fkg, host vigil-worker-1)\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Warning   Unhealthy   Pod/vigil-app-6db98d569b-f5fkg   Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": dial tcp 10.250.130.5:80: connect: cannot assign requested address  \u2014 and get_sysctl(\"vigil-worker-1\", \"net.ipv4.ip_local_port_range\") returned \"net.ipv4.ip_local_port_range = 32000\\t32003\""
+}

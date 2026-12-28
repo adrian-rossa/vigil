@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses blame mem-load, node-exporter firewalling, and nginx DNS resolution, not sysctl drift originating on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnoses identify unrelated application and monitoring components rather than the worker-node sysctl fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Deployment/vigil-app, mem-load, node-exporter, and nginx are blamed instead of the actual vigil-worker-1 sysctl configuration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "CPU starvation, blocked port 9100, and DNS failure are described; none matches runtime sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "No diagnosis mentions net.bridge.bridge-nf-call-iptables, its incorrect value 0, or restoring it to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly attributed to resource starvation, firewall configuration, and unresolved upstream DNS.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Multiple uninvolved components are blamed, including mem-load, node-exporter, nginx, and the host firewall.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Although a vigil-worker-1 file path appears, no diagnosis identifies its sysctl setting as the contributing fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Impacts are described as readiness, scraping, and startup failures, not pod networking breakage from disabled bridge iptables.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load stress-ng sidecar in Deployment/vigil-app declares no CPU request or limit while running an unbounded VM stressor (--timeout 0), starving the co-located nginx container of CPU so its /healthz readiness probe exceeds the 1s timeout and the pod never becomes Ready (1/2), leaving the Deployment short of available replicas. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning   Unhealthy             Readiness probe failed: Get \"http://10.250.129.6:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 2:\n root_cause: The NixOS host firewall on the worker nodes declares only TCP 22/10250 and UDP 8472 in networking.firewall.allowedTCPPorts, so node-exporter (hostNetwork) on port 9100 is blocked, making 2 of 3 scrape targets unreachable. root_cause_component: DaemonSet/kube-prometheus-stack-prometheus-node-exporter:9100\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: Readiness probe failed: Get \"http://10.250.0.11:9100/\": dial tcp 10.250.0.11:9100: connect: connection refused\n\nDiagnosis 3:\n root_cause: The nginx container in Deployment/vigil-app cannot resolve the upstream Service name `app-backend` (declared as `REQUIRED_API_BASE=http://app-backend` and used as a static `proxy_pass` host in the nginx config template), so nginx exits at startup and no pod becomes Ready, leaving the Deployment at 0/1 available replicas. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: 2026/12/28 04:34:45 [emerg] 1#1: host not found in upstream \"app-backend\" in /etc/nginx/conf.d/default.conf:4\nnginx: [emerg] host not found in upstream \"app-backend\" in /etc/nginx/conf.d/default.conf:4\nWarning   Unhealthy   Pod/vigil-app-6db98d569b-p5vz5   Readiness probe failed: Get \"http://10.250.129.6:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

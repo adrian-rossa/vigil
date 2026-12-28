@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-samefile-1",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20261227T200311Z-a098a4db_deepseek-v4-1-flash-1017-cloud_053b7a4",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the originating fault to mem-load's memory limit, treating OOMKilled restarts and back-off as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin; only Deployment/vigil-app:mem-load is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies an excessively low container memory limit causing OOMKilled and restart back-off, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies mem-load, limits.memory=32Mi, and stress-ng --vm-bytes 50M, including the exact mutated memory limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to memory-limit-induced OOM, without introducing an incorrect or unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved components are blamed; the diagnosis remains scoped to Deployment/vigil-app's mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both ground-truth Cause 1 elements, Deployment/vigil-app and container mem-load, are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The stated impact\u2014OOMKilled, failed readiness, restarts, and back-off\u2014is consistent with a 32Mi limit below the workload allocation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/vigil-app",
+      "verdict": "False",
+      "composite_score": 0.22,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.33
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/vigil-app, matching the ground-truth target deployment, though it focuses on the mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis identifies mem-load's memory limit as the origin, not the vigil-app container's readiness probe port misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It attributes the fault to the mem-load container rather than the vigil-app container specified for Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes an OOM-causing memory limit, not the injected readiness probe port misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It provides 32Mi and 50M memory details but omits the mutated readiness probe port 8080.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is characterized as container memory exhaustion, an unrelated mechanism for the targeted readiness-probe fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only mem-load is blamed, which is the other known incident cause and therefore not over-attribution.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The vigil-app container and its readiness probe port 8080 are not mentioned.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Described impact is OOMKilled restart back-off, not readiness failure caused by the probe targeting port 8080.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "single",
+    "correct": false,
+    "evidence": "One root cause: mem-load allocates 50MB under a 32Mi limit, causing OOMKills and restart back-off; no separate or downstream faults described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container in Deployment/vigil-app runs stress-ng --vm-bytes 50M, a workload allocation ~1.5x its own 32Mi memory limit, so the container is OOMKilled and enters restart back-off; the too-low memory limit is declared identically in git and in live state. root_cause_component: Deployment/vigil-app:mem-load (limits.memory=32Mi vs stress-ng --vm-bytes 50M)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: pod status: \"mem-load: Ready=false RestartCount=3\" and event \"Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-7bf747d7b8-hbmrm_default\"; mem-load log: \"stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 683.59MB available memory)\"; declared manifest: \"limits: memory: 32Mi\""
+}

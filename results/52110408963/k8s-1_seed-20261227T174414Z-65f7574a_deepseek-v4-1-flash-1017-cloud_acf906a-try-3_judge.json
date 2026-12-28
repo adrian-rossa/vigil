@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261227T174414Z-65f7574a_deepseek-v4-1-flash-1017-cloud_acf906a-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "No diagnosis identifies vigil-worker-1 as the fault origin; they blame vigil-app, node-exporter, nginx, or postgresql instead.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnoses attribute the root cause to application containers, probes, firewall, or PostgreSQL rather than the originating worker node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Multiple other components are blamed, while the actual faulty component, vigil-worker-1, is never identified as the origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "No diagnosis identifies runtime sysctl drift setting net.bridge.bridge-nf-call-iptables to 0 on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "The sysctl key, injected value 0, restore value 1, and target host are absent from every diagnosis.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnoses attribute the fault to memory stress, probes, firewall, or CPU throttling, all unrelated to the injected sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "The diagnoses blame vigil-app, mem-load, node-exporter, nginx configuration, and postgresql, none identified as fault contributors in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "None of the diagnoses includes vigil-worker-1 as the affected component responsible for the networking failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "The stated impacts concern readiness, scraping, crash loops, or throttling, not pod networking broken by bridge iptables sysctl drift.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The git-declared `mem-load` sidecar runs an unbounded stress-ng memory hog (`--vm 1 --vm-bytes 50M --vm-keep --timeout 0`) inside the same pod, starving the memory-limited (128Mi) nginx container so its `/healthz` readiness probe exceeds the 1s timeout and the Deployment never reaches available replicas. root_cause_component: Deployment/vigil-app (container mem-load, image ghcr.io/colinianking/stress-ng)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-clnj5 Readiness probe failed: Get \"http://10.250.129.4:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 2:\n root_cause: The NixOS host firewall on vigil-worker-1 does not allow TCP port 9100, so Prometheus cannot scrape the hostNetwork node-exporter (which binds the node IP 10.250.0.11:9100), leaving the node-exporter target down. root_cause_component: kube-prometheus-stack-prometheus-node-exporter-hzmk6 (vigil-worker-1 firewall / port 9100)\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: Readiness probe failed: Get \"http://10.250.0.11:9100/\": dial tcp 10.250.0.11:9100: connect: connection refused \u2014 and declared config only has networking.firewall.allowedTCPPorts = [ 22 10250 ] (no 9100)\n\nDiagnosis 3:\n root_cause: The `mem-load` container's declared stress-ng command uses `--timeout 0`, which does not produce a never-ending run \u2014 stress-ng bounds the run (30s) and exits 0, so `restartPolicy: Always` restarts it repeatedly, producing CrashLoopBackOff; the faulty value lives in the git manifest, not in a live-only mutation. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [1] setting to a 30 secs run per stressor ... stress-ng: info:  [1] successful run completed in 30.01 secs (container then restarted: \"Back-off restarting failed container mem-load\")\n\nDiagnosis 4:\n root_cause: Pods of Deployment default/vigil-app never become Ready because the sidecar container mem-load runs stress-ng pinned to 50M per-VM worker inside a 96Mi memory limit, starving the pod's cgroup so the nginx `vigil-app` container cannot answer its /healthz readiness probe within timeoutSeconds:1 and the Deployment stays at 0 available replicas. root_cause_component: Deployment/vigil-app:mem-load (stress-ng --vm-bytes 50M, memory limit 96Mi)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning   Unhealthy   Pod/vigil-app-6db98d569b-sb79w   Readiness probe failed: Get \"http://10.250.129.21:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)   |   rollout_status: {\"kind\":\"Deployment\",\"namespace\":\"default\",\"name\":\"vigil-app\",\"generation\":5,\"observedGeneration\":5,\"specReplicas\":1,\"replicas\":2,\"updatedReplicas\":1,\"readyReplicas\":0,\"availableReplicas\":0}   |   stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 739.66MB available memory)\n\nDiagnosis 5:\n root_cause: nginx container's readiness probe `/healthz` proxy to the app-backend Service ClusterIP (10.250.73.36:80) times out at the node network/service-proxy layer, keeping the `vigil-app` container unready and churning the Deployment rollout \u2014 an infrastructure connectivity fault with no corresponding manifest drift. root_cause_component: Deployment/vigil-app (container vigil-app nginx, upstream http://10.250.73.36:80)\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: 2026/12/27 18:03:19 [error] 41#41: *1 upstream timed out (110: Connection timed out) while connecting to upstream, client: 10.250.129.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.73.36:80/healthz\", host: \"10.250.129.22:80\"\n\nDiagnosis 6:\n root_cause: An out-of-band edit squeezed the postgresql container's CPU limit down to 150m (below the 250m chart-default request), so the CFS quota throttles PostgreSQL 48.3% of periods; a plain Flux reconcile re-applies the chart defaults from the clean git manifest and restores a normal CPU quota. root_cause_component: StatefulSet/postgresql (container postgresql, chart postgresql-18.12.34)\n recommended_action: flux_reconcile\n manifest_path: \n evidence: Alert: \"48.3% throttling of CPU in namespace default for container postgresql in pod postgresql-0.\" Live StatefulSet/postgresql pod template declares resources.limits.cpu: 150m, requests.cpu: 100m, limits.memory: 192Mi, while git (infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml) declares no resources override \u2014 spec.values contains only auth, primary.nodeSelector and primary.persistence \u2014 so Bitnami chart defaults (requests 250m/1Gi, no CPU limit) apply. Kustomization cluster-apps reports \"Applied revision: eval/52110408963/os-2@sha1:6a926ffc625b0cade0b2fde39214761eab9afbd1\" (ReconciliationSucceeded, force: false), so live CPU limits were mutated out-of-band.\n\nDiagnosis 7:\n root_cause: The declared `mem-load` sidecar in git was changed to an unbounded stressor (`--vm-bytes 50M`, `--timeout 0`, 96Mi limit), which permanently starves the co-located nginx container so its `/healthz` readiness probe times out and the pod never becomes Ready; the previously-good revision ran `--vm-bytes 10M --timeout 30` with a 32Mi limit. root_cause_component: Deployment/vigil-app (container mem-load)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: 2026/12/27 18:13:18 [error] 42#42: *245 upstream timed out (110: Connection timed out) while connecting to upstream, client: 10.250.129.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.73.36:80/healthz\", host: \"10.250.129.22:80\"  ||  stress-ng: info:  [1] setting to a infinite run per stressor\n\nDiagnosis 8:\n root_cause: The vigil-app nginx readiness probe (`GET /healthz`) proxies through the `app-backend` Service ClusterIP, and that upstream connect times out (nginx `proxy_connect_timeout 2s` exceeds the probe's `timeoutSeconds: 1`), so the container never reports Ready despite running fine \u2014 a faulty readiness design declared in git, not the Deployment image or the node. root_cause_component: Deployment/vigil-app:vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: [error] 42#42: *451 upstream timed out (110: Connection timed out) while connecting to upstream, client: 10.250.129.1, request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.73.36:80/healthz\", host: \"10.250.129.22:80\"  \u2014 and pod event: Warning Unhealthy Readiness probe failed: HTTP probe failed with statuscode: 504"
+}

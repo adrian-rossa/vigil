@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261227T150332Z-cf42e454_deepseek-v4-1-flash-1017-cloud_20316b5",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.33,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names vigil-worker-1 as root_cause_component, matching the ground-truth target node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-1's host configuration as the origin rather than blaming Prometheus or node-exporter as the root cause.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It generalizes the firewall fault to worker nodes and implicates healthy vigil-worker-2 alongside vigil-worker-1.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims firewall port filtering; ground truth is sysctl drift setting net.bridge.bridge-nf-call-iptables to 0.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It cites ports 22, 10250, and 9100, omitting the mutated sysctl key, injected value 0, and restore value 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The attributed firewall misconfiguration is unrelated to the injected bridge-nf-call-iptables sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames firewall configuration across worker nodes, including vigil-worker-2, which is not a ground-truth contributing component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The ground-truth Cause 1 component, vigil-worker-1, is explicitly included in the diagnosis.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes Prometheus scrape failures from blocked port 9100, not impact from disabled bridge-nf-call-iptables sysctl behavior.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames vigil-worker-1 firewall, not deployment/internal-worker in the monitoring namespace.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It identifies the worker firewall as the origin instead of the internal-worker deployment's faulty node selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis misidentifies vigil-worker-1's firewall as the fault origin; ground truth identifies deployment/internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "It describes blocked TCP port 9100, not a deployment node selector targeting nonexistent-bogus-node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It provides firewall ports 22, 10250, and 9100, but omits the mutated selector and nonexistent-bogus-node hostname.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis attributes the incident to an unrelated firewall misconfiguration rather than deployment_node_selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames the NixOS host firewall on worker nodes, which is not a contributing component for Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never mentions deployment/internal-worker, its monitoring namespace, or its nonexistent node selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes Prometheus scrape failures from blocked port 9100, not internal-worker being unschedulable on a nonexistent node.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "single",
+    "correct": false,
+    "evidence": "One firewall misconfiguration blocks node-exporter port 9100, causing Prometheus scrape failures; no separate or cascading faults described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The NixOS host firewall on the worker nodes only allows TCP ports 22 and 10250; node-exporter's metrics port 9100 is not permitted, so Prometheus cannot scrape the node-exporter targets even though all exporter pods are Running and nodes are Ready. root_cause_component: vigil-worker-1:firewall\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: networking.firewall.allowedTCPPorts = [ 22 10250 ];  (declared worker config; node-exporter port 9100 absent) \u2014 with firewall.service \"Active: active (exited)\" on vigil-worker-1 and vigil-worker-2, and alert \"66.67% of the node-exporter/kube-prometheus-stack-prometheus-node-exporter targets in monitoring namespace are down.\""
+}

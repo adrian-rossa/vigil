@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "os-portrange-1_1_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app and its mem-load sidecar, not the ground-truth origin vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It identifies a sidecar as the root cause rather than the worker node's sysctl drift; readiness failure is downstream.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The mem-load sidecar and nginx container are blamed instead of the actual faulty component, vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims memory starvation from a stress-ng sidecar, not runtime narrowing of net.ipv4.ip_local_port_range.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the sysctl key, mutated range 32000 32003, restore value 32768 60999, and target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly characterized as sidecar memory pressure rather than sysctl drift causing port-range exhaustion.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames the mem-load sidecar, nginx container, and Deployment configuration, none identified as fault contributors.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never mentions vigil-worker-1 or its affected net.ipv4.ip_local_port_range setting.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It attributes readiness failure to nginx memory starvation, inconsistent with the stated node-level port-range narrowing under load.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The git-declared `vigil-app` Deployment spec includes a `mem-load` stress-ng sidecar (50MB VM hogs, unlimited timeout) that consumes memory inside the pod's shared cgroup, starving the co-located `nginx:stable` container under its 128Mi limit so nginx cannot serve, causing the `/healthz` readiness probe to fail and the pod to stay 1/2 Ready (KubePodNotReady). root_cause_component: Deployment/vigil-app (mem-load sidecar: ghcr.io/colinianking/stress-ng)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-4mqdr Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": dial tcp 10.250.130.5:80: connect: cannot assign requested address \u2014 alongside mem-load log: \"stress-ng: info:  [6] vm: using 50MB per stressor instance (total 50MB of 1.30GB available memory)\" while vigil-app container is limited to memory: 128Mi"
+}

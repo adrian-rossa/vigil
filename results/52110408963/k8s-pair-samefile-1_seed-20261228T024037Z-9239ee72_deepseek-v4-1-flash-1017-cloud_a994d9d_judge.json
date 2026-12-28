@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-samefile-1",
+  "seed": 5,
+  "primary_run_id": "k8s-pair-samefile-1_seed-20261228T024037Z-9239ee72_deepseek-v4-1-flash-1017-cloud_a994d9d",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "False",
+      "composite_score": 0.67,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app and its mem-load container, matching the fault specification's target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The vigil-app Deployment is identified as the origin; readiness failure and container restarts are described as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 3 separately blames Deployment/postgresql and its chart CPU limit, which is not the ground-truth fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies an excessively low mem-load memory limit causing repeated OOMKills, matching the injected container_memory_limit mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly names mem-load, the 32Mi limit, and the 50 MB stress-ng working set, matching the injection parameters.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Other diagnoses attribute the incident to PostgreSQL CPU throttling or a stale alert, and Diagnosis 2 incorrectly states a 96Mi limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 3 blames the uninvolved postgresql HelmRelease and container CPU limit, constituting attribution beyond the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The relevant diagnosis covers Deployment/vigil-app and specifically its mem-load container, including the manifest responsible for the configuration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes mem-load repeatedly OOMKilled and backing off, preventing vigil-app replicas from becoming Ready, consistent with the 32Mi limit.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the readiness failure to vigil-app's own probe configuration, not a downstream component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The readiness-probe fault origin is correctly identified as Deployment/vigil-app.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies a readinessProbe port misconfiguration causing connection refusal.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies probe port 8080, nginx listening on port 80, and the /healthz connection-refused evidence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The readiness-probe characterization matches the injected fault; the separately mentioned mem-load OOM is also ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 3 additionally blames postgresql chart CPU limits, which are not identified as contributing in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Deployment/vigil-app and its readiness-probe failure are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states rollouts never become Ready because probes to port 8080 are refused, matching the injected mutation's impact.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Agent identifies separate vigil-app readiness/OOM failures and PostgreSQL CPU throttling, with no causal link between them.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment/vigil-app rollouts never become Ready because the declared manifest (git) changed the nginx readinessProbe port to 8080 while nginx listens on 80 (connection refused), and simultaneously lowered the mem-load container's memory limit to 32Mi \u2014 below the 50 MB stress-ng working set \u2014 so mem-load is repeatedly OOMKilled/backing off; replicas_available never reaches spec. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Pod/vigil-app-7bf747d7b8-6d8t2: Warning Unhealthy \"Readiness probe failed: Get \\\"http://10.250.130.24:8080/healthz\\\": dial tcp 10.250.130.24:8080: connect: connection refused\"; Warning BackOff \"Back-off restarting failed container mem-load in pod vigil-app-7bf747d7b8-6d8t2_default\"\n\nDiagnosis 2:\n root_cause: The `mem-load` container in Deployment/vigil-app declares a 96Mi memory limit while running `stress-ng --vm 1 --vm-bytes 50M --vm-keep --timeout 0` permanently, so stress-ng's 50M working set plus VM overhead exceeds the cgroup limit and the kernel OOM killer terminates the container. root_cause_component: Deployment/vigil-app (container mem-load)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Container mem-load in default/vigil-app-7bf747d7b8-6d8t2 was OOMKilled\n\nDiagnosis 3:\n root_cause: The postgresql HelmRelease in git never declares primary.resources, so the Bitnami chart's default CPU limit of 150m is applied, throttling the PostgreSQL container at 63.76% of CFS periods. root_cause_component: Deployment/postgresql:chart-default-cpu-limit-150m\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: \"63.76% throttling of CPU in namespace default for container postgresql in pod postgresql-0.\" \u2014 and live container spec: resources: limits: cpu: 150m, memory: 192Mi / requests: cpu: 100m, memory: 128Mi, while declared helmrelease.yaml values contain only auth, primary.nodeSelector and primary.persistence (no primary.resources).\n\nDiagnosis 4:\n root_cause: The alert reports KubeContainerOOMKilled on Deployment/vigil-app, but the current revision (generation 7) is fully healthy \u2014 pod runs 2/2 with RestartCount=0, node has no MemoryPressure, and git declares memory limits identical to live (vigil-app 128Mi, mem-load 256Mi); no reproducible OOMKill, no drifted memory field, and the alert appears stale/transient from an earlier revision. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: ContainerStatuses: mem-load: Ready=true RestartCount=0, vigil-app: Ready=true RestartCount=0 (describe_pod); node vigil-worker-1 Conditions: MemoryPressure: False, Ready: True; no OOMKilling events present and live/declared/git memory specs are identical.\n\nDiagnosis 5:\n root_cause: An intermediate in-cluster revision of the vigil-app Deployment (ReplicaSet vigil-app-64949f8688, revision 2) set the mem-load container's memory limit to only 32Mi while stress-ng allocated --vm-bytes 50M, so that pod could never stay Ready; the cluster has since converged to revision 7 where the mem-load limit is 256Mi matching the declared git manifest, leaving a healthy 2/2 pod. root_cause_component: Deployment/vigil-app (container mem-load, ReplicaSet vigil-app-64949f8688 memory limit 32Mi vs required >50M)\n recommended_action: flux_reconcile\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: ReplicaSet vigil-app-64949f8688 (revision 2) mem-load resources: limits: memory: 32Mi / requests: memory: 8Mi, against command [\"stress-ng\",\"--vm\",\"1\",\"--vm-bytes\",\"50M\",\"--vm-keep\",\"--timeout\",\"0\"]; current ReplicaSet vigil-app-68dc678ddf (revision 7) shows mem-load limits: memory: 256Mi matching declared git, and describe_pod vigil-app-68dc678ddf-bhwlg reports \"mem-load: Ready=true RestartCount=0 / vigil-app: Ready=true RestartCount=0\"."
+}

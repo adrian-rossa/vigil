@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261227T152608Z-b83d4e19_deepseek-v4-1-flash-1017-cloud_25d0df1",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app:mem-load, not the ground-truth fault origin vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis identifies a vigil-app sidecar as the origin rather than the vigil-worker-1 node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The mem-load sidecar is blamed despite not being the ground-truth faulty component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims CPU/memory cgroup starvation, not sysctl drift setting bridge-nf-call-iptables to 0.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits net.bridge.bridge-nf-call-iptables, value 0, restore value 1, and vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Resource exhaustion from stress-ng is an unrelated fault type conflicting with the injected sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames the mem-load sidecar and vigil-app, which are not contributing components in Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis does not mention vigil-worker-1, the ground-truth component for Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Readiness failure from resource starvation does not describe impact from bridge-nf-call-iptables being set to 0.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app:mem-load, not deployment/internal-worker in namespace monitoring.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis identifies vigil-app as the origin rather than the ground-truth internal-worker deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The unrelated vigil-app mem-load sidecar is blamed instead of internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes resource starvation from a stress-ng sidecar, not a nonexistent nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the mutated nodeSelector hostname nonexistent-bogus-node and internal-worker manifest details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly characterized as CPU/memory cgroup starvation rather than deployment node-selector misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames vigil-app and its mem-load sidecar, which are not contributors to Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis does not mention deployment/internal-worker or its nonexistent nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Readiness timeouts and unavailable vigil-app replicas do not describe internal-worker being unschedulable on a nonexistent node.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "cascading",
+    "correct": false,
+    "evidence": "mem-load resource exhaustion starves nginx, causing readiness probe timeouts and unavailable replicas.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The unbounded stress-ng sidecar container \"mem-load\" in the vigil-app pod consumes the pod's shared CPU/memory cgroup budget indefinitely, starving the nginx worker so the 2s-proxied /healthz readiness probe times out and the Deployment never reaches 1 available replica. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-pn8k5 Readiness probe failed: Get \"http://10.250.130.22:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

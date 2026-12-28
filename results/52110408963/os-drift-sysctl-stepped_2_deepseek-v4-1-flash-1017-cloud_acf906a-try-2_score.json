@@ -1,0 +1,46 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 2,
+  "primary_run_id": "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+  "detection_used": "synthetic",
+  "n_runs": 2,
+  "fault_run_ids": [
+    "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a-try-2"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a": {
+      "alertname": "KubePodNotReady",
+      "namespace": "default",
+      "node": "vigil-worker-1"
+    },
+    "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a-try-2": {
+      "alertname": "KubePodNotReady",
+      "namespace": "default",
+      "node": "vigil-worker-1"
+    }
+  },
+  "n_faults": 1,
+  "n_detected": 1,
+  "n_attributed": 1,
+  "n_remediated": 1,
+  "all_remediated": true,
+  "time_to_last_fix_s": 1040.693,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-12-27T19:32:00Z",
+      "time_to_restore_s": 1040.693,
+      "touched_paths": []
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 2,
+  "primary_run_id": "os-portrange-1_2_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "detection_used": "synthetic",
+  "inject_s": 0.242,
+  "n_runs": 1,
+  "run_ids": [
+    "os-portrange-1_2_deepseek-v4-1-flash-1017-cloud_acf906a"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-12-27T18:52:46Z",
+  "traffic": {
+    "profile": [
+      50,
+      200,
+      50
+    ],
+    "duration_s": 333.064,
+    "total_requests": 36942,
+    "ok_2xx": 36676,
+    "errors": 266,
+    "http_errors": 0,
+    "transport_errors": 4,
+    "last_error": "ConnectError: All connection attempts failed",
+    "error_rate": 0.0072,
+    "p50_ms": 19.58,
+    "p95_ms": 256.0,
+    "p99_ms": 1290.02
+  },
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

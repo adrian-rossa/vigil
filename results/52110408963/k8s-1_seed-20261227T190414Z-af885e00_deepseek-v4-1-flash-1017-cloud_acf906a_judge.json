@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261227T190414Z-af885e00_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.44,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.33
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly locates the kernel-parameter drift on vigil-worker-1, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The narrative treats host sysctl drift as root cause and longhorn-csi-plugin probe failures as downstream effects.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The structured root_cause_component incorrectly identifies DaemonSet/longhorn-csi-plugin rather than vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime kernel sysctl drift and host reactivation, broadly matching the injected sysctl-drift mechanism.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It cites net.ipv4.tcp_tw_reuse=2 instead of net.bridge.bridge-nf-call-iptables=0 with restore value 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The claimed TCP socket bind/reuse failure from tcp_tw_reuse is an incorrect characterization of the injected bridge sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames longhorn-csi-plugin and an unrelated TCP parameter, neither identified as contributing in Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "vigil-worker-1, the sole target component for Cause 1, is explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "The described longhorn probe EADDRNOTAVAIL restart impact does not follow from the stated bridge-nf-call-iptables mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames DaemonSet/longhorn-csi-plugin on vigil-worker-1, not deployment/internal-worker in namespace monitoring.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It identifies longhorn-csi-plugin as the origin instead of the internal-worker deployment with the faulty node selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis misidentifies longhorn-csi-plugin and its probes as the fault origin, contrary to the internal-worker fault specification.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "It describes tcp_tw_reuse drift causing probe failures, not a deployment node selector targeting nonexistent-bogus-node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It gives tcp_tw_reuse value 2 and EADDRNOTAVAIL, but omits the mutated node selector and nonexistent-bogus-node hostname.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis attributes the incident to unrelated sysctl drift and TCP probe errors rather than deployment_node_selector misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames longhorn-csi-plugin, kubelet health probes, and vigil-worker-1 sysctl state, none contributing to Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never mentions deployment/internal-worker, its monitoring namespace, or its nonexistent node selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes longhorn-csi-plugin probe failures and restart loops, not internal-worker pods remaining unschedulable due to a nonexistent node.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "cascading",
+    "correct": false,
+    "evidence": "Kernel tcp_tw_reuse drift caused socket bind failures, triggering failed liveness probes and repeated container restarts.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: On vigil-worker-1 the live kernel parameter net.ipv4.tcp_tw_reuse has drifted to an out-of-range runtime value (2), breaking TCP socket bind/reuse for the kubelet health probes so the longhorn-csi-plugin container's liveness/startup probes fail with EADDRNOTAVAIL and the container loops through restarts; git declares no conflicting sysctl, so re-activating the host restores the declared state. root_cause_component: DaemonSet/longhorn-csi-plugin (pod longhorn-csi-plugin-5brkr) on node vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Warning Unhealthy Pod/longhorn-csi-plugin-5brkr Liveness probe failed: Get \"http://10.250.129.17:9808/healthz\": dial tcp 10.250.129.17:9808: connect: cannot assign requested address"
+}

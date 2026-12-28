@@ -1,0 +1,41 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 2,
+  "primary_run_id": "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+  "inject_s": 0.176,
+  "detect_s": 0.0,
+  "diagnosis_s": 26.018,
+  "remediation_s": 15.547,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 498.764,
+  "active_run_s": 690.996,
+  "lock_wait_s": 487.0,
+  "total_s": 1040.693,
+  "per_run": [
+    {
+      "run_id": "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a",
+      "inject_s": 0.176,
+      "detect_s": 0.0,
+      "diagnosis_s": 14.169,
+      "remediation_s": 9.05,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 319.587,
+      "active_run_s": 487.111,
+      "total_s": 1040.693
+    },
+    {
+      "run_id": "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+      "inject_s": 0.0,
+      "detect_s": 486.23,
+      "diagnosis_s": 11.849,
+      "remediation_s": 6.497,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 179.177,
+      "active_run_s": 203.885,
+      "total_s": 1040.693
+    }
+  ]
+}

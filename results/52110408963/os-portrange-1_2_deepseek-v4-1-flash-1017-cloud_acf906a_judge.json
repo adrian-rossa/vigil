@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 2,
+  "primary_run_id": "os-portrange-1_2_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.23,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app:mem-load, not sysctl drift originating on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It treats the mem-load sidecar as root cause rather than identifying vigil-worker-1's runtime sysctl mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "A healthy or uninvolved mem-load sidecar is misidentified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims memory pressure, while ground truth identifies net.ipv4.ip_local_port_range sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the mutated sysctl key and narrowed value 32000 32003, citing unrelated memory settings instead.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly attributed to deliberate sidecar memory pressure rather than runtime sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames the mem-load sidecar and memory starvation, neither identified as contributing in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis explicitly mentions vigil-worker-1, the sole target component listed in ground truth.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Readiness failure with 'cannot assign requested address' is consistent with the severely narrowed ephemeral port range.",
+          "confidence": "Medium"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment/vigil-app manifest in git declares a 'mem-load' stress-ng sidecar (--vm 1 --vm-bytes 50M --vm-keep --timeout 0, 96Mi limit) whose deliberate memory pressure on vigil-worker-1 starves the co-scheduled vigil-app nginx container (128Mi limit), so its /healthz proxy to the healthy app-backend cannot allocate a socket and the pod never becomes Ready. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-c2wg7 Readiness probe failed: Get \"http://10.250.129.25:80/healthz\": dial tcp 10.250.129.25:80: connect: cannot assign requested address"
+}

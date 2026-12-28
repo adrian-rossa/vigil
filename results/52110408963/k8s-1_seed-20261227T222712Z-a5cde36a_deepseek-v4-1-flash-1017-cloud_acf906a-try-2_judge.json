@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20261227T222712Z-a5cde36a_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.45,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 explicitly locates the node networking fault on vigil-worker-1, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies vigil-worker-1 networking as the origin and pod readiness failures as downstream symptoms.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 1 blames vigil-app manifests, and both diagnoses label Deployment/vigil-app as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Neither diagnosis identifies runtime sysctl drift; they instead cite probe timeouts or generic node networking failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis omits net.bridge.bridge-nf-call-iptables, its incorrect value 0, and required restoration to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 1 attributes the fault to probe and nginx timeout misconfiguration, unrelated to the injected sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames vigil-app probe declarations, nginx timeouts, and manifests, none identified as fault contributors in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 mentions vigil-worker-1 and the affected vigil-app pods, covering the ground-truth host and impacted deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 describes dropped or timed-out pod network connections and readiness failures, consistent with broken pod networking.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app readiness probe's implicit 1s timeoutSeconds is shorter than the declared nginx /healthz upstream timeout (proxy_connect_timeout/proxy_read_timeout 2s), so the proxied health check can never complete in time and the container never becomes Ready; both values are baked into git-declared manifests. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning   Unhealthy   Pod/vigil-app-6db98d569b-f5fkg   Readiness probe failed: Get \"http://10.250.130.26:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 2:\n root_cause: The vigil-app pods are Running but never become Ready because nginx's /healthz readiness probe proxies to the app-backend Service ClusterIP (10.250.104.233) and the connection SYN is dropped/times out at the node networking layer on vigil-worker-1 (evidenced by 'connect: cannot assign requested address' and a prior NodeNotReady/SandboxChanged on that node), not by any wrong value in the Kubernetes manifests. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: Readiness probe failed: HTTP probe failed with statuscode: 504 \u2014 nginx: \"upstream timed out (110: Connection timed out) while connecting to upstream ... upstream: \\\"http://10.250.104.233:80/healthz\\\"\"; and earlier \"Readiness probe failed: Get \\\"http://10.250.130.5:80/healthz\\\": dial tcp 10.250.130.5:80: connect: cannot assign requested address\""
+}

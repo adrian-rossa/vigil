@@ -1,0 +1,71 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+  "detection_used": "alert",
+  "n_runs": 3,
+  "fault_run_ids": [
+    "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261228T042815Z-285123fc_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a-try-2"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.129.10:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-khrt4",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261228T042815Z-285123fc_deepseek-v4-1-flash-1017-cloud_acf906a": {
+      "alertname": "TargetDown",
+      "job": "node-exporter",
+      "namespace": "monitoring",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-prometheus-node-exporter",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261228T042101Z-fdc5ceeb_deepseek-v4-1-flash-1017-cloud_acf906a-try-2": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.129.10:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-khrt4",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 1,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 1,
+  "all_remediated": true,
+  "time_to_last_fix_s": 1031.781,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "severity": "user_facing",
+      "detected": false,
+      "attributed": false,
+      "remediated": true,
+      "passed_at": "2026-12-28T04:36:30Z",
+      "time_to_restore_s": 1031.781,
+      "touched_paths": []
+    }
+  ]
+}

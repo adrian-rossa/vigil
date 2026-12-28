@@ -1,0 +1,29 @@
+{
+  "scenario": "k8s-pair-samefile-1",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261227T231014Z-e9d28101_deepseek-v4-1-flash-1017-cloud_e906ea8",
+  "inject_s": 68.618,
+  "detect_s": 10.05,
+  "diagnosis_s": 6.256,
+  "remediation_s": 8.91,
+  "gate_s": null,
+  "reconcile_s": null,
+  "watchdog_s": 139.112,
+  "active_run_s": 156.943,
+  "lock_wait_s": 0.0,
+  "total_s": 149.0,
+  "per_run": [
+    {
+      "run_id": "k8s-1_seed-20261227T231014Z-e9d28101_deepseek-v4-1-flash-1017-cloud_e906ea8",
+      "inject_s": 68.618,
+      "detect_s": 10.05,
+      "diagnosis_s": 6.256,
+      "remediation_s": 8.91,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 139.112,
+      "active_run_s": 156.943,
+      "total_s": 149.0
+    }
+  ]
+}

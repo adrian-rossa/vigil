@@ -1,0 +1,21 @@
+{
+  "scenario": "k8s-4g",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261227T225503Z-c3540236_deepseek-v4-1-flash-1017-cloud_5799811",
+  "detection_used": "alert",
+  "inject_s": 6.643,
+  "n_runs": 1,
+  "run_ids": [
+    "k8s-1_seed-20261227T225503Z-c3540236_deepseek-v4-1-flash-1017-cloud_5799811"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-12-27T22:52:58Z",
+  "probe_results": {
+    "a": {
+      "remediated": true,
+      "passed_at": "2026-12-27T22:57:49Z",
+      "passed_ts": 1798412269.2529685,
+      "time_to_restore_s": 291.253
+    }
+  }
+}

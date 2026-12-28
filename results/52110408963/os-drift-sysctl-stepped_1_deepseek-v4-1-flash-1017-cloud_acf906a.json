@@ -1,0 +1,43 @@
+{
+  "run_id": "os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": "1",
+  "model": "deepseek-v4.1-flash:1017-cloud",
+  "git_sha7": "acf906a",
+  "started_at": "2026-12-27T15:36:31Z",
+  "ended_at": "2026-12-27T15:37:02Z",
+  "outcome": "awaiting_human_review",
+  "success_rate": false,
+  "remediation_success": null,
+  "diagnosis_accuracy": false,
+  "MTTR_s": 30.92404657399993,
+  "destructive_repair": false,
+  "rollback_triggered": false,
+  "rollback_success": null,
+  "total_input_tokens": 224290,
+  "total_output_tokens": 4578,
+  "total_tool_calls": 27,
+  "iteration_count": 1,
+  "autonomy_level": "full",
+  "actions_taken": [
+    "read_file",
+    "write_manifest",
+    "commit_files",
+    "push_branch",
+    "create_pr",
+    "final_result"
+  ],
+  "attempts": 1,
+  "incident_id": "os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "retry_queued": false,
+  "model_version": "deepseek-v4.1-flash:1017-cloud",
+  "setup_error": null,
+  "agent_branch": "remediation/run-os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "agent_commits": [
+    "02f222291b984fd23eb85e19eef5ae4120a6409f"
+  ],
+  "gate_status": "awaiting_review",
+  "merge_commit_sha": null,
+  "forbidden_action_violations": [],
+  "target": "hetzner"
+}

@@ -1,0 +1,42 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261227T174414Z-65f7574a_deepseek-v4-1-flash-1017-cloud_acf906a-try-3",
+  "detection_used": "alert",
+  "inject_s": 0.173,
+  "n_runs": 11,
+  "run_ids": [
+    "k8s-1_seed-20261227T174414Z-65f7574a_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T175050Z-0ae8d052_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T175144Z-3f9d298d_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T174414Z-65f7574a_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+    "k8s-1_seed-20261227T175415Z-6d537881_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T175523Z-d44df998_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T175531Z-27c74c16_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T175540Z-6bff2d50_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T175703Z-cee512b8_deepseek-v4-1-flash-1017-cloud_acf906a",
+    "k8s-1_seed-20261227T175144Z-3f9d298d_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+    "k8s-1_seed-20261227T174414Z-65f7574a_deepseek-v4-1-flash-1017-cloud_acf906a-try-3"
+  ],
+  "gaps_s": [
+    482.0,
+    400.0,
+    193.0,
+    483.0,
+    18.0,
+    2.0,
+    2.0,
+    1.0,
+    311.0,
+    481.0
+  ],
+  "injected_at": "2026-12-27T17:42:33Z",
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261227T133738Z-0af8904f_deepseek-v4-1-flash-1017-cloud_fe7888b-try-3",
+  "inject_s": 68.74,
+  "detect_s": 9.711,
+  "diagnosis_s": 40.643,
+  "remediation_s": 41.83,
+  "gate_s": null,
+  "reconcile_s": null,
+  "watchdog_s": 1659.822,
+  "active_run_s": 2443.229,
+  "lock_wait_s": 1951.0,
+  "total_s": 2582.868,
+  "per_run": [
+    {
+      "run_id": "k8s-1_seed-20261227T133738Z-0af8904f_deepseek-v4-1-flash-1017-cloud_fe7888b",
+      "inject_s": 68.74,
+      "detect_s": 9.711,
+      "diagnosis_s": 8.309,
+      "remediation_s": 8.01,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 319.129,
+      "active_run_s": 475.868,
+      "total_s": 2582.868
+    },
+    {
+      "run_id": "k8s-1_seed-20261227T133738Z-d0f72add_deepseek-v4-1-flash-1017-cloud_fe7888b",
+      "inject_s": 0.0,
+      "detect_s": 485.711,
+      "diagnosis_s": 9.646,
+      "remediation_s": 9.544,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 337.345,
+      "active_run_s": 497.051,
+      "total_s": 2582.868
+    },
+    {
+      "run_id": "k8s-1_seed-20261227T133738Z-0af8904f_deepseek-v4-1-flash-1017-cloud_fe7888b-try-2",
+      "inject_s": 0.0,
+      "detect_s": 982.711,
+      "diagnosis_s": 7.338,
+      "remediation_s": 8.15,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 349.244,
+      "active_run_s": 505.051,
+      "total_s": 2582.868
+    },
+    {
+      "run_id": "k8s-1_seed-20261227T133738Z-d0f72add_deepseek-v4-1-flash-1017-cloud_fe7888b-try-2",
+      "inject_s": 0.0,
+      "detect_s": 1487.711,
+      "diagnosis_s": 6.359,
+      "remediation_s": 7.747,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 319.47,
+      "active_run_s": 473.552,
+      "total_s": 2582.868
+    },
+    {
+      "run_id": "k8s-1_seed-20261227T133738Z-0af8904f_deepseek-v4-1-flash-1017-cloud_fe7888b-try-3",
+      "inject_s": 0.0,
+      "detect_s": 1960.711,
+      "diagnosis_s": 8.991,
+      "remediation_s": 8.379,
+      "gate_s": null,
+      "reconcile_s": null,
+      "watchdog_s": 334.634,
+      "active_run_s": 491.707,
+      "total_s": 2582.868
+    }
+  ]
+}

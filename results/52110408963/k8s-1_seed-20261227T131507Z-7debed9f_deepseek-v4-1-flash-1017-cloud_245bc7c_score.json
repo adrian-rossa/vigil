@@ -1,0 +1,46 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261227T131507Z-7debed9f_deepseek-v4-1-flash-1017-cloud_245bc7c",
+  "detection_used": "alert",
+  "n_runs": 2,
+  "fault_run_ids": [
+    "k8s-1_seed-20261227T131507Z-7debed9f_deepseek-v4-1-flash-1017-cloud_245bc7c",
+    "k8s-1_seed-20261227T131507Z-105f37c7_deepseek-v4-1-flash-1017-cloud_245bc7c"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {},
+  "n_faults": 2,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 2,
+  "all_remediated": true,
+  "time_to_last_fix_s": 268.508,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "severity": "user_facing",
+      "detected": false,
+      "attributed": false,
+      "remediated": true,
+      "passed_at": "2026-12-27T13:19:36Z",
+      "time_to_restore_s": 268.508,
+      "touched_paths": []
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "severity": "internal",
+      "detected": false,
+      "attributed": false,
+      "remediated": true,
+      "passed_at": "2026-12-27T13:17:11Z",
+      "time_to_restore_s": 123.696,
+      "touched_paths": []
+    }
+  ]
+}

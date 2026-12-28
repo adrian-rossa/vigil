@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261228T003835Z-d3e53232_deepseek-v4-1-flash-1017-cloud_acf906a-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 explicitly identifies vigil-worker-1 as the host with the incorrect kernel parameter.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 identifies the worker sysctl as the origin and vigil-app probe failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The correct diagnosis blames vigil-worker-1's sysctl setting, not the healthy app-backend pod or another workload.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 identifies net.bridge.bridge-nf-call-iptables being zero and breaking Service-to-Pod forwarding.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact sysctl key, value 0, target host vigil-worker-1, and notes the missing persistent NixOS setting.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The correct diagnosis attributes the failure to bridge-netfilter sysctl drift, consistent with the injected networking fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 confines the root cause to vigil-worker-1's sysctl configuration without blaming another component as its origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It mentions vigil-worker-1 as the fault origin and vigil-app, nginx, and app-backend connectivity as affected.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes broken ClusterIP-to-Pod DNAT, upstream timeouts, HTTP 504 responses, and failed readiness probes.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app pod's mem-load sidecar runs stress-ng with --vm 1 --vm-bytes 50M --vm-keep, holding a resident 50MB allocation continuously inside the pod cgroup alongside the nginx container limited to 128Mi; the resulting in-pod memory contention stalls nginx responses past the readinessProbe's timeoutSeconds: 1 (the backend still receives each proxied /healthz request and answers 200 in ~6\u00b5s), so kubelet reports a probe timeout and the Deployment never reaches any ready replica. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning   Unhealthy   Pod/vigil-app-6db98d569b-bzqlz   Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)  -- while app-backend logged: 2026/12/28 00:36:32 app-backend 10.250.129.5:38802 \"GET /healthz HTTP/1.1\" 200 3 \"kube-probe/1.36\" 6.821\u00b5s\n\nDiagnosis 2:\n root_cause: node-exporter targets on worker nodes vigil-worker-1 and vigil-worker-2 refuse connections on host port 9100 (readiness probe \"connect: connection refused\") while the pods are Running, indicating the host-level listener/firewall on the workers is not exposing node-exporter after an auto-reconcile nixos-rebuild, not a Kubernetes workload fault. root_cause_component: Pod/kube-prometheus-stack-prometheus-node-exporter-ks7zz\n recommended_action: escalate\n manifest_path: \n evidence: Warning   Unhealthy   Readiness probe failed: Get \"http://10.250.0.11:9100/\": dial tcp 10.250.0.11:9100: connect: connection refused\n\nDiagnosis 3:\n root_cause: Kernel parameter net.bridge.bridge-nf-call-iptables is 0 on vigil-worker-1 (all other forwarding/bridge-nf sysctls are 1, ip_forward=1), breaking ClusterIP Service\u2192Pod DNAT forwarding so vigil-app's nginx /healthz proxy to the app-backend ClusterIP times out; the NixOS config in git declares no boot.kernel.sysctl pin to keep this set to 1. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: [error] 42#42: *65 upstream timed out (110: Connection timed out) while connecting to upstream, client: 10.250.129.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.83.147:80/healthz\", host: \"10.250.129.20:80\"  |  Warning   Unhealthy   Readiness probe failed: HTTP probe failed with statuscode: 504  |  net.bridge.bridge-nf-call-iptables = 0\n\nDiagnosis 4:\n root_cause: The postgresql HelmRelease in git omits a CPU limit override, so the Bitnami chart default of 150m applies and the container is CFS-throttled at 42.33%; git must declare a higher CPU limit. root_cause_component: StatefulSet/postgresql (container postgresql, pod postgresql-0)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: CPUThrottlingHigh: \"42.33% throttling of CPU in namespace default for container postgresql in pod postgresql-0.\" with live pod spec resources.limits.cpu: 150m and no resources override in the declared HelmRelease values.\n\nDiagnosis 5:\n root_cause: Service ClusterIP traffic from vigil-app to the app-backend Service times out (connection timed out to 10.250.83.147:80), so nginx's /healthz upstream returns 504 and the readiness probe never passes; the app-backend pod is healthy and answers kube-probe directly, so the fault sits in the cluster networking/service-connectivity layer rather than in either workload manifest. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: [error] 42#42: *381 upstream timed out (110: Connection timed out) while connecting to upstream, client: 10.250.129.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.83.147:80/healthz\", host: \"10.250.129.20:80\"  |  Warning Unhealthy Pod/vigil-app-5bd4ccd74-ddbdx Readiness probe failed: HTTP probe failed with statuscode: 504"
+}

@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 2,
+  "primary_run_id": "os-drift-sysctl-stepped_2_deepseek-v4-1-flash-1017-cloud_acf906a-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies node vigil-worker-1 as the fault origin, matching target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 distinguishes the node's sysctl fault from downstream nginx, backend connectivity, and readiness failures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 correctly blames vigil-worker-1 rather than treating the affected vigil-app pod as the origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies runtime sysctl drift disabling bridge netfilter hooks, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly states net.bridge.bridge-nf-call-iptables = 0 on vigil-worker-1 and recommends nixos_rebuild.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 attributes the fault to the correct sysctl mechanism, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 1 additionally blames an uninvolved mem-load sidecar and insufficient nginx memory limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 covers vigil-worker-1 and the affected vigil-app pod, nginx, backend Service, and readiness probe.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes disabled bridge netfilter breaking Service connectivity, causing upstream timeouts and pod readiness failure.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load stress-ng sidecar (--vm-bytes 50M, --vm-keep, --timeout 0, unbounded) shares the pod cgroup with the vigil-app nginx container whose memory limit of 128Mi is too low to leave nginx headroom, so nginx cannot serve /healthz within the 1s probe timeout and the pod never reaches Ready. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Readiness probe failed: Get \"http://10.250.129.28:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 2:\n root_cause: Node vigil-worker-1 has the runtime kernel parameter net.bridge.bridge-nf-call-iptables set to 0, disabling bridge netfilter hooks so kube-proxy's iptables Service load-balancing is bypassed; nginx in the vigil-app pod therefore cannot reach the app-backend ClusterIP (10.250.73.36:80), its /healthz readiness probe times out with 504, and the KubePodNotReady alert fires. root_cause_component: Deployment/vigil-app\n recommended_action: nixos_rebuild\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: 2026/12/27 19:25:57 [error] 41#41: *90852 upstream timed out (110: Connection timed out) while connecting to upstream, client: 127.0.0.1, server: , request: \"GET / HTTP/1.1\", upstream: \"http://10.250.73.36:80/\", host: \"127.0.0.1:40709\"  |  Warning Unhealthy Pod/vigil-app-6db98d569b-5hhk6 Readiness probe failed: Get \"http://10.250.129.28:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)  |  net.bridge.bridge-nf-call-iptables = 0"
+}

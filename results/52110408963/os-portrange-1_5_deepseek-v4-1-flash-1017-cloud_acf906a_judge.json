@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 5,
+  "primary_run_id": "os-portrange-1_5_deepseek-v4-1-flash-1017-cloud_acf906a",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app, while ground truth identifies node vigil-worker-1 as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis attributes the root cause to the application Deployment and sidecar rather than the originating worker node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The mem-load sidecar and Deployment are blamed instead of vigil-worker-1, misidentifying the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes memory pressure from a stress-ng sidecar, not runtime sysctl drift narrowing net.ipv4.ip_local_port_range.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the sysctl key, mutated range 32000 32003, restore value, and target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly characterized as sidecar memory consumption causing probe failures, an unrelated mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames the vigil-app Deployment and mem-load sidecar, neither identified as contributing in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Diagnosis never mentions vigil-worker-1, the sole component identified in the ground-truth fault specification.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It attributes NotReady and socket errors to memory pressure, inconsistent with the stated runtime port-range narrowing under stepped load.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The git-declared Deployment manifest embeds a `mem-load` stress-ng sidecar (stress-ng --vm 1 --vm-bytes 50M under a 96Mi limit) sharing the pod with the nginx `vigil-app` container, consuming pod memory and causing the nginx readiness probe on /healthz to fail with socket-allocation errors (\"context deadline exceeded\" / \"cannot assign requested address\"), driving the pod NotReady. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: 516s   Warning   Unhealthy             Readiness probe failed: Get \"http://10.250.129.6:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

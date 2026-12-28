@@ -1,0 +1,97 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261227T133738Z-0af8904f_deepseek-v4-1-flash-1017-cloud_fe7888b-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Every diagnosis identifies ConfigMap/vigil-app-nginx-config as the root-cause component, matching the ground-truth target.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The ConfigMap is identified as the origin, while vigil-app startup failure and CrashLoopBackOff are described as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is blamed; all diagnoses consistently attribute the fault to vigil-app-nginx-config.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnoses identify an invalid nginx directive preventing nginx startup and causing vigil-app container crash loops.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "They explicitly quote the injected value \"invalid_directive on;\" and locate it in default.conf.template.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as nginx bad configuration, with no conflicting or unrelated fault type asserted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only the ConfigMap is blamed; nginx, vigil-app, probes, and Flux are discussed as symptoms or reconciliation context.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnoses cover both vigil-app-nginx-config and the affected vigil-app deployment/container, including its crash-looping behavior.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "They describe nginx failing at startup and vigil-app entering CrashLoopBackOff, matching the ground-truth impact.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "cascading",
+    "predicted": "cascading",
+    "correct": true,
+    "evidence": "All diagnoses identify one invalid nginx directive causing startup failure, CrashLoopBackOff, and downstream readiness-probe 502/connection-refused symptoms.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The nginx config template in ConfigMap vigil-app-nginx-config declares an invalid nginx directive (\"invalid_directive on;\"), which makes nginx exit at startup and the vigil-app container crash loop; the bad value is committed in git, so the declared manifest itself must be corrected. root_cause_component: ConfigMap/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2026/12/27 13:36:50 [emerg] 1#1: unknown directive \"invalid_directive\" in /etc/nginx/conf.d/default.conf:2\nnginx: [emerg] unknown directive \"invalid_directive\" in /etc/nginx/conf.d/default.conf:2\n\nDiagnosis 2:\n root_cause: The git-declared ConfigMap vigil-app-nginx-config templates an invalid nginx directive (\"invalid_directive on;\") into /etc/nginx/conf.d/default.conf, so nginx cannot start and the vigil-app container stays in waiting/CrashLoopBackOff, failing the /healthz readiness probe with 502/connection refused. root_cause_component: ConfigMap/vigil-app-nginx-config:default\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: ConfigMap vigil-app-nginx-config data.default.conf.template: \"default.conf.template: |\\n    server {\\n         invalid_directive on;\\n        listen 80;\" \u2014 pod event: \"Warning   Unhealthy             Readiness probe failed: HTTP probe failed with statuscode: 502\"; nginx log: \"[error] 42#42: *145 connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.129.1, server: , request: \\\"GET /healthz HTTP/1.1\\\"\"\n\nDiagnosis 3:\n root_cause: Pod default/vigil-app-cd746d89b-2hjcr crash-looped because the ConfigMap vigil-app-nginx-config in git declares an invalid nginx directive (\"invalid_directive on;\") in default.conf.template, so nginx fails to start; the prior repair commit did not remove it (the declared file still contains it), and although a now-healthy 2/2 pod exists, the git-declared config remains broken and Flux reports Reconciled, so the fault recurs on the next rollout. root_cause_component: ConfigMap/default/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: Back-off restarting failed container vigil-app in pod vigil-app-cd746d89b-2hjcr_default(53839088-7b12-4ab8-8db0-f63806286bc8); git data.default.conf.template still begins \"server {\\n     invalid_directive on;\\n    listen 80;\"; Kustomization cluster-apps reason=ReconciliationSucceeded message=\"Applied revision: eval/52110408963/k8s-1@sha1:3134a64e8b1e62c32e74bab800d2334b4ab94360\"\n\nDiagnosis 4:\n root_cause: The git-declared ConfigMap `vigil-app-nginx-config` contains the invalid nginx directive `invalid_directive on;` in the `default.conf.template` server block; live ConfigMap matches declared byte-for-byte (Flux reports ReconciliationSucceeded), so the fault originates in git and was restored by rollback of the prior repair commit, leaving nginx serving a fallback config that cannot proxy /healthz to app-backend (502). root_cause_component: ConfigMap/default/vigil-app-nginx-config:invalid_directive on;\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2026/12/27 13:18:10 [error] 42#42: *145 connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.129.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.122.230:80/healthz\", host: \"10.250.129.21:80\"  \u2014 with live ConfigMap default.conf.template containing \" server { invalid_directive on;\" and Flux cluster-apps ready=True reason=ReconciliationSucceeded\n\nDiagnosis 5:\n root_cause: The committed nginx template in infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml still declares the invalid nginx directive \"invalid_directive on;\" at the top of the server block, so nginx rejects the generated config and the vigil-app container exits immediately on start, producing the observed CrashLoopBackOff/Readiness 502 cycle; the two previous merges to this file did not actually remove the bad directive. root_cause_component: ConfigMap/default/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: ConfigMap data (live and git-committed branch eval/52110408963/k8s-1) both contain: \"default.conf.template: |\\n    server {\\n         invalid_directive on;\"; and the resulting symptom event on the running pod: \"Warning   Unhealthy             Readiness probe failed: HTTP probe failed with statuscode: 502\"."
+}
