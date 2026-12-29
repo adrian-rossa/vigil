@@ -73,3 +73,4 @@ class WatchdogDeps:
     consumer_workloads: tuple[str, ...] = ()
     target_hosts: tuple[str, ...] = ()
     is_host_repair_active: Callable[[str], bool] | None = None
+    is_revision_applied: Callable[[str | None, str], bool] | None = None
