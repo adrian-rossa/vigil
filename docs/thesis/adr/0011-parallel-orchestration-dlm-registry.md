@@ -73,8 +73,9 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
 ### 2. Active Incident Registry (`orchestrator/registry.py`)
 
 - **Distribution-agnostic noise filtering:** Built-in ignores contain only universal
-  Prometheus meta-alerts (`Watchdog`, `InfoInhibitor`) plus `status == "resolved"`.
-  Cluster-specific excemptions (e.g. k3s `KubeSchedulerDown`,
+  Prometheus meta-alerts (`Watchdog`, `InfoInhibitor`), `status == "resolved"`, and
+  advisory `severity == "info"` alerts (automated remediation acts on `warning` and
+  `critical` incidents). Cluster-specific exemptions (e.g. k3s `KubeSchedulerDown`,
   `KubeControllerManagerDown`, `KubeProxyDown`) are injected via `VIGIL_IGNORED_ALERTS`
   in `infra/terraform/servers.tf`.
 - **Canonical scope grouping:** Deployment, StatefulSet, DaemonSet, and Pod alerts
@@ -129,3 +130,22 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   (2) `_refresh_if_stale()` only diffs against `diagnosis_context.declared_yaml` when
   `report.manifest_path == diagnosis_context.manifest_path` (otherwise requiring
   `version_changed`), preventing unrelated cross-layer files from being compared.
+- **Gate 3 refinement (parallel teardown drain, retry `git-mcp` session, and `info` filter):**
+  Gate 3 (`results/52336030084`) surfaced three edge cases fixed before the final
+  treatment tag:
+  (1) **Parallel teardown drain (`orchestrator/main.py`, `eval/src/eval/harness.py`):**
+  When an unrelated or faster run finished before concurrent runs wrote their first
+  `*_trace.jsonl`, `_wait_for_drain()` exited early and `between-scenarios.sh` ran
+  `systemctl stop` while parallel Watchdogs were still verifying already-merged fixes,
+  triggering fail-safe shutdown rollbacks. `GET /healthz` now exposes `active_runs`,
+  and `harness.py` drains `active_runs == 0` after `poll_health_probes()` before
+  recording `attempt.json` and stopping the service. Scoring (`score.py`), health
+  probes, `timings.py`, `judge.py`, and all `scenario.yaml` files remain identical to
+  `baseline-2026-12-27` (whose single-threaded `_RUN_LOCK` never produces concurrent
+  Watchdogs).
+  (2) **Retry `git-mcp` session (`orchestrator/agent.py`):** `_run_orchestration()`
+  now forwards `git_mcp_factory` into queued retry tasks (`try-2`) so retries open a
+  fresh `git-mcp` subprocess rather than inheriting try 1's closed session.
+  (3) **Advisory severity filter (`orchestrator/registry.py`):** `is_noise_fault()`
+  drops alerts whose severity is strictly `"info"` so advisory alerts (e.g.
+  `CPUThrottlingHigh`) do not trigger remediation without hardcoding alert names.
