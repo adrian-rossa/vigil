@@ -968,6 +968,18 @@ def _in_flight_traces(runs_dir: Path, since: float) -> list[str]:
     return active
 
 
+async def _active_orchestrator_runs(orchestrator_url: str | None) -> int:
+    if not orchestrator_url:
+        return 0
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(f"{orchestrator_url}/healthz", timeout=5)
+            resp.raise_for_status()
+            return int(resp.json().get("active_runs", 0))
+    except Exception:
+        return 0
+
+
 async def _wait_for_drain(
     runs_dir: Path,
     since: float,
