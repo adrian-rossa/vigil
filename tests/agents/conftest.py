@@ -19,6 +19,7 @@ async def _isolated_run_registry(
     monkeypatch.setattr(orch_mod, "_LOCK_MANAGER", DeterministicLockManager())
     monkeypatch.setattr(orch_mod, "_ACTIVE_RUNS", active)
     monkeypatch.setattr(orch_mod, "_DRAINING", asyncio.Event())
+    monkeypatch.setattr(orch_mod, "_MERGED_REVISIONS", {})
     yield
     for task in active:
         task.cancel()

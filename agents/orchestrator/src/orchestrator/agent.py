@@ -1191,8 +1191,12 @@ async def _dispatch_remediation_and_watchdog(
         remediation_result = await _gate_and_reconcile(
             remediation_result, rem_msgs, remediation_deps, report, run
         )
+        _record_merged_revision(base_branch, remediation_result.merge_commit_sha)
         target_deps = replace(
-            target_deps, expected_revision=remediation_result.merge_commit_sha
+            target_deps, expected_revision=remediation_result.merge_commit_sha,
+            is_revision_applied=lambda rev, exp: _is_revision_applied(
+                base_branch, rev, exp
+            ),
         )
         run.target = target_deps
         if registry is not None and scope_key is not None:
