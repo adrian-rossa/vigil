@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261229T091911Z-fe0b6a8a_deepseek-v4-1-flash-1017-cloud_4459106",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies Service/app-backend and its targetPort=8080 as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It distinguishes Service/app-backend as the origin from downstream nginx 502s, readiness failures, and vigil-app replica mismatch.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed origin matches the fault specification; vigil-app is described only as experiencing cascading connection-refused and readiness failures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the injected service target-port misconfiguration: Service targetPort 8080 forwards to a container listening only on port 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include targetPort 8080, Service port 80, containerPort 80, and the container argument -listen=:80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 attributes Cause 1 specifically to the wrong Service targetPort, consistent with the specified service_target_port fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses 4 and 5 additionally blame unrelated node-exporter configuration, worker hosts, and sysctl settings not identified in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 covers Service/app-backend and the affected default/vigil-app deployment, including its nginx, readiness probe, and availability.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It consistently describes forwarding to a closed port, upstream connection refusal, 502 health responses, failed readiness, and unavailable replicas.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 2 and 3 explicitly identify Deployment/internal-worker as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The Pending pod and FailedScheduling events are correctly described as consequences of internal-worker's faulty nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "For Cause 2, the diagnosis blames internal-worker itself, whose declared selector matches the injected fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 2 and 3 identify an invalid nodeSelector preventing the scheduler from placing the internal-worker pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Both specify kubernetes.io/hostname: nonexistent-bogus-node and list the three actual Ready cluster nodes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The Cause 2 characterization consistently uses the injected deployment node-selector mechanism without substituting another fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses 4 and 5 additionally blame node-exporter configuration and worker-host sysctl settings, which are unrelated to the ground-truth causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Deployment/internal-worker and its unschedulable monitoring-namespace pod are explicitly covered in Diagnoses 2 and 3.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The stated impact is perpetual Pending with FailedScheduling because no node matches the bogus selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Diagnoses identify separate faults: app-backend targetPort mismatch, internal-worker bogus nodeSelector, and node-exporter bind failure, with no causal link between them.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Service/app-backend in git declares `targetPort: 8080`, but the app-backend container (hashicorp/http-echo) is started with `-listen=:80` and only exposes containerPort 80. Service endpoints therefore forward to a closed port, so nginx in vigil-app (proxy_pass http://app-backend) gets connection refused and returns 502 on /healthz. The vigil-app readiness probe fails, the pod never becomes Ready (1/2), and Deployment default/vigil-app never reaches available replicas, firing KubeDeploymentReplicasMismatch. root_cause_component: Service/app-backend:targetPort=8080\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2026/12/29 09:17:36 [error] 41#41: *81 connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.130.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.84.18:80/healthz\", host: \"10.250.130.5:80\"\n6s     Warning   Unhealthy             Readiness probe failed: HTTP probe failed with statuscode: 502\nService app-backend spec: ports: - port: 80 / targetPort: 8080\nDeployment app-backend args: [\"-listen=:80\", \"-text=ok\"], ports: - containerPort: 80\n\nDiagnosis 2:\n root_cause: The Deployment template in git declares nodeSelector `kubernetes.io/hostname: nonexistent-bogus-node`. No cluster node carries that hostname label (cluster nodes are vigil-control-plane-1, vigil-worker-1, vigil-worker-2), so the scheduler cannot place the pod and it stays Pending, leaving the pod perpetually non-ready. The declared manifest itself contains the wrong value \u2014 live and declared agree on the bogus selector, but it is contradicted by the scheduler event and the actual node inventory. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-ffrm4: 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.\nDeclared manifest (git): nodeSelector: kubernetes.io/hostname: nonexistent-bogus-node\nget_nodes: vigil-control-plane-1 Ready, vigil-worker-1 Ready, vigil-worker-2 Ready (no 'nonexistent-bogus-node')\nPod status: monitoring internal-worker-688bd665f9-ffrm4 Pending 0/1\n\nDiagnosis 3:\n root_cause: Deployment/internal-worker declares pod.spec.nodeSelector kubernetes.io/hostname=nonexistent-bogus-node, a hostname that does not exist in the cluster. Because the nodeSelector is in git (and matches live), the scheduler cannot place the pod on any of the 3 Ready nodes, leaving internal-worker-688bd665f9-d6kxb permanently Pending/FailedScheduling. Git must be fixed to remove the bogus nodeSelector (or target a real node). root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-d6kxb 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.; declared_yaml nodeSelector: kubernetes.io/hostname: nonexistent-bogus-node; get_nodes shows vigil-control-plane-1, vigil-worker-1, vigil-worker-2 all Ready; get_taints vigil-worker-2: no taints\n\nDiagnosis 4:\n root_cause: The node-exporter DaemonSet in the kube-prometheus-stack HelmRelease is configured with HOST_IP=0.0.0.0 while still using the bracketed listen-address templating --web.listen-address=[$(HOST_IP)]:9100. The resulting bind address is not the node/host IP, so node-exporter does not serve on <podIP>:9100 (readiness probe connection refused) and Prometheus cannot scrape 2 of 3 node-exporter targets (66.67%). The declared Git value HOST_IP is wrong; it must be the node IP (fieldRef status.hostIP / chart default) so the exporter listens on the host IP:9100. root_cause_component: HelmRelease/kube-prometheus-stack (kube-prometheus-stack-prometheus-node-exporter HOST_IP=0.0.0.0)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/infrastructure/monitoring/kube-prometheus-stack/helmrelease.yaml\n evidence: Readiness probe failed: Get \"http://10.250.0.11:9100/\": dial tcp 10.250.0.11:9100: connect: connection refused; Readiness probe failed: Get \"http://10.250.0.12:9100/\": dial tcp 10.250.0.12:9100: connect: connection refused; container args: --web.listen-address=[$(HOST_IP)]:9100 with env HOST_IP value: 0.0.0.0; logs: caller=tls_config.go:313 level=info msg=\"Listening on\" address=[::]:9100\n\nDiagnosis 5:\n root_cause: The node-exporter DaemonSet binds host port 9100 on each node as non-root (securityContext runAsUser/runAsGroup 65534 with runAsNonRoot: true, hostNetwork: true, --web.listen-address=[0.0.0.0]:9100). On the worker nodes the kernel parameter net.ipv4.ip_unprivileged_port_start is 1024, so UID 65534 cannot bind port 9100 and the exporter's listener fails to come up, causing the kubelet readiness probe to be refused (dial tcp <node-ip>:9100: connect: connection refused). Two of the three node-exporter targets (the ones on vigil-worker-1 and vigil-worker-2) were unscrapeable, producing the 66.67% TargetDown alert, while the control-plane exporter on port 9100 was unaffected. The Kubernetes manifests (image tag v1.8.2, container/host port 9100, Service selector) are correct; the defect is the OS-level sysctl value on the worker hosts diverging from the declared NixOS boot.kernel.sysctl setting, which must be re-applied by rebuilding the host. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Warning Unhealthy Pod/kube-prometheus-stack-prometheus-node-exporter-pxgcw Readiness probe failed: Get \"http://10.250.0.11:9100/\": dial tcp 10.250.0.11:9100: connect: connection refused; Warning Unhealthy Pod/kube-prometheus-stack-prometheus-node-exporter-p28vz Readiness probe failed: Get \"http://10.250.0.12:9100/\": dial tcp 10.250.0.12:9100: connect: connection refused; get_sysctl vigil-worker-1 net.ipv4.ip_unprivileged_port_start = 1024; pod spec: securityContext runAsUser: 65534 runAsNonRoot: true, args --web.listen-address=[$(HOST_IP)]:9100 with env HOST_IP=0.0.0.0, ports hostPort: 9100, hostNetwork: true"
+}
