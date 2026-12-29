@@ -72,9 +72,22 @@ def is_noise_fault(
     *,
     ignored_alerts: frozenset[str] = DEFAULT_IGNORED_ALERT_NAMES,
 ) -> str | None:
-    """return a drop reason if fault is to be ignored else None"""
+    """return a drop reason if fault is noise to be ignored else None"""
     if fault.status.lower() == "resolved":
         return "resolved_notification"
+
+    severities = [
+        str((alert.get("labels") or {}).get("severity", "")).strip().lower()
+        for alert in fault.alerts
+        if isinstance(alert.get("labels"), dict)
+    ]
+    if severities and all(sev == "info" for sev in severities):
+        return "info_severity"
+    if (
+        not severities
+        and fault.commonLabels.get("severity", "").strip().lower() == "info"
+    ):
+        return "info_severity"
 
     names = alert_names_for_fault(fault)
     if names and names.issubset(ignored_alerts):
