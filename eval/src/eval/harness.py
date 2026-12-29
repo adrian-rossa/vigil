@@ -984,17 +984,28 @@ async def _wait_for_drain(
     runs_dir: Path,
     since: float,
     timeout_s: float = DEFAULT_TIMEOUT_S,
+    *,
+    orchestrator_url: str | None = None,
 ) -> None:
-    """Wait until every inflight run in window has written .json"""
+    """Wait until every inflight run in window has finished"""
     started = asyncio.get_event_loop().time()
     while True:
-        active = _in_flight_traces(runs_dir, since)
-        if not active:
+        active_traces = _in_flight_traces(runs_dir, since)
+        active_tasks = await _active_orchestrator_runs(orchestrator_url)
+        if not active_traces and active_tasks == 0:
             return
         if asyncio.get_event_loop().time() - started >= timeout_s:
-            log.warning("drain timeout with remaining active runs: %s", active)
+            log.warning(
+                "drain timeout (traces=%s active_tasks=%d)", 
+                active_traces,
+                active_tasks,
+            )
             return
-        log.info("waiting for queued run(s) to finish: %s", active)
+        log.info(
+            "waiting for active run(s) to finish (traces=%s active_tasks=%d)", 
+            active_traces,
+            active_tasks,
+        )
         await asyncio.sleep(_RESULT_POLL_INTERVAL_S)
 
 
