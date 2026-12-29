@@ -145,6 +145,36 @@ _INVALID = "invalid"
 _ACTIVE_RUNS: set[asyncio.Task[RunRecord]] = set()
 _DRAINING = asyncio.Event()
 
+_MERGED_REVISIONS: dict[str, list[str]] = {}
+
+
+def _record_merged_revision(branch: str, sha: str | None) -> None:
+    if not sha:
+        return
+    revs = _MERGED_REVISIONS.setdefault(branch, [])
+    if not any(rev.startswith(sha) or sha.startswith(rev) for rev in revs):
+        revs.append(sha)
+
+
+def _is_revision_applied(
+    branch: str, flux_revision: str | None, expected: str
+) -> bool:
+    if revision_matches(flux_revision, expected):
+        return True
+    revs = _MERGED_REVISIONS.get(branch, [])
+    flux_idx = next(
+        (idx for idx, rev in enumerate(revs) if revision_matches(flux_revision, rev)),
+        None,
+    )
+    exp_idx = next(
+        (
+            idx
+            for idx, rev in enumerate(revs)
+            if rev.startswith(expected) or expected.startswith(rev)
+        ),
+        None,
+    )
+    return flux_idx is not None and exp_idx is not None and flux_idx >= exp_idx
 
 
 def log_task_exception(task: asyncio.Task, logger: logging.Logger) -> None:
