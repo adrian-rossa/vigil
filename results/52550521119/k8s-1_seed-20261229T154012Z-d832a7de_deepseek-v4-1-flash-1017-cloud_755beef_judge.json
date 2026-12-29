@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261229T154012Z-d832a7de_deepseek-v4-1-flash-1017-cloud_755beef",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app:mem-load, not the ground-truth fault origin Service/app-backend in namespace default.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It treats app-backend as a degraded downstream victim and vigil-app's sidecar as the origin, reversing the required localization.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis identifies mem-load and vigil-app's nodeSelector as defects instead of the mutated app-backend Service.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "It describes memory stress and co-location, not the injected Service/app-backend targetPort misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It provides stress-ng and nodeSelector details but omits the concrete mutated targetPort value 8080.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is attributed to an unrelated memory-stress sidecar and restrictive nodeSelector rather than service_target_port.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames vigil-app, its mem-load sidecar, and its nodeSelector, none of which are Cause 1's faulty component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Although app-backend is mentioned as a victim, Service/app-backend and its targetPort mutation are not identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "The stated impact is attributed to memory degradation of app-backend, not traffic being misdirected by the Service's wrong targetPort.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies Deployment/internal-worker, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the origin to internal-worker's declared nodeSelector, not to downstream scheduling or pod symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosed component is the faulty internal-worker Deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the injected mechanism: a nodeSelector referencing a nonexistent node, preventing scheduling.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname=nonexistent-bogus-node and the exact internal-worker manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the fault to the bogus nodeSelector without introducing an unrelated mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 confines blame to internal-worker and its declared nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes Deployment/internal-worker, the sole component relevant to Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes FailedScheduling, a Pending non-ready pod, and zero matching nodes.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Vigil-app readiness failures stem from a memory-stress sidecar; internal-worker Pending stems from an unrelated bogus nodeSelector.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The git-declared Deployment/vigil-app ships an always-on memory stress generator sidecar (container `mem-load`: `stress-ng --vm 1 --vm-bytes 50M --vm-keep --timeout 0`) pinned via nodeSelector to vigil-worker-1, the same node that hosts the app's upstream dependency app-backend. This infinite memory-stress workload degrades the co-located app-backend http-echo upstream, causing intermittent connection-refused / 502 responses when nginx proxies the readinessProbe path /healthz to http://app-backend. The nginx container therefore never becomes Ready, leaving the Deployment at readyReplicas=0 and firing KubeDeploymentReplicasMismatch. Secondary defect: same Declared manifest over-constrains the Deployment with a hard single-host nodeSelector to vigil-worker-1, co-locating the stress sidecar with the critical upstream rather than isolating load generation. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: readiness: \"Warning Unhealthy Pod/vigil-app-6db98d569b-ltswd Readiness probe failed: HTTP probe failed with statuscode: 502\"; nginx: \"2026/12/29 15:38:15 [error] 42#42: *105 connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.130.1, server: , request: \\\"GET /healthz HTTP/1.1\\\", upstream: \\\"http://10.250.82.201:80/healthz\\\", host: \\\"10.250.130.5:80\\\"\"; mem-load: \"stress-ng: info: [1] setting to a infinite run per stressor / stress-ng: info: [1] dispatching hogs: 1 vm / stress-ng: info: [7] vm: using 50MB per stressor instance (total 50MB of 1.47GB available memory)\"; app-backend healthy: \"app-backend 10.250.130.5:52276 \\\"GET /healthz HTTP/1.1\\\" 200 3 \\\"kube-probe/1.36\\\"\"; rollout: \"readyReplicas\":0,\"availableReplicas\":0,\"conditions\":[{\"type\":\"Available\",\"status\":\"False\",\"reason\":\"MinimumReplicasUnavailable\"}]\n\nDiagnosis 2:\n root_cause: The Deployment's pod template declares spec.nodeSelector kubernetes.io/hostname=nonexistent-bogus-node, a hostname that matches no node in the cluster (all 3 nodes Ready). The scheduler therefore cannot place the pod (FailedScheduling \u2014 '3 node(s) didn't match Pod's node affinity/selector'), leaving pod internal-worker-688bd665f9-kpqxw Pending and non-ready. The bogus nodeSelector is present in git (infra/.../apps/internal-worker.yaml), so this is declared drift; the declared manifest itself must be corrected by removing the nodeSelector (matching the previously-good ReplicaSet internal-worker-6c497f457c which schedules without a pin). root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: \"0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector.\"; declared_yaml: \"nodeSelector:\\n        kubernetes.io/hostname: nonexistent-bogus-node\""
+}
