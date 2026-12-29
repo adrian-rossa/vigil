@@ -18,6 +18,15 @@ spec:
     - kind: ConfigMap
       name: prometheus-values
       valuesKey: values.yaml
+  values:
+    prometheus-node-exporter:
+      hostRootFsMount:
+        enabled: true
+      env:
+        - name: HOST_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.hostIP
   install:
     createNamespace: false
     remediation:
