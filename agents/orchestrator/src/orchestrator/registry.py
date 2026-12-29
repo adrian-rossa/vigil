@@ -67,6 +67,16 @@ def alert_names_for_fault(fault: FaultEvent) -> frozenset[str]:
     return frozenset(names)
 
 
+def _alert_matches_rule(labels: dict[str, str], rule: str) -> bool:
+    name_part, sep, kv_part = rule.partition(":")
+    if labels.get("alertname") != name_part:
+        return False
+    if not sep:
+        return True
+    key, eq, expected = kv_part.partition("=")
+    return bool(eq) and labels.get(key) == expected
+
+
 def is_noise_fault(
     fault: FaultEvent,
     *,
@@ -89,10 +99,21 @@ def is_noise_fault(
     ):
         return "info_severity"
 
-    names = alert_names_for_fault(fault)
-    if names and names.issubset(ignored_alerts):
+    merged = _merged_labels(fault)
+    alert_labels_sets = [
+        {**merged, **(alert.get("labels") or {})}
+        for alert in fault.alerts
+        if isinstance(alert.get("labels"), dict)
+    ] or [merged]
+
+    if all(
+        any(_alert_matches_rule(labels, rule) for rule in ignored_alerts)
+        for labels in alert_labels_sets
+    ):
+        names = alert_names_for_fault(fault)
         return f"noise_alert:{','.join(sorted(names))}"
     return None
+
 
 def merge_fault_events(
     primary: FaultEvent,
