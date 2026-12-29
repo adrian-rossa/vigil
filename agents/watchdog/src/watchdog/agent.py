@@ -596,10 +596,11 @@ async def _wait_for_reconcile(
             continue
         last_snapshot = snapshot
         last_stages = stages_before
+        rev_check = deps.is_revision_applied or revision_matches
         if (
             snapshot.flux_ready is not False
             and snapshot.flux_revision
-            and revision_matches(snapshot.flux_revision, expected)
+            and rev_check(snapshot.flux_revision, expected)
         ):
             return snapshot, snapshot.captured_at, stages_before
         await asyncio.sleep(POLL_INTERVAL_S)
