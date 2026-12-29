@@ -4786,3 +4786,17 @@ async def test_deferred_fault_replays_immediately_when_run_completes(
     assert reg.active_count() == 0
     assert len(replayed) == 1
     assert replayed[0].alerts[0]["labels"]["alertname"] == "KubePodNotReady"
+
+
+def test_is_revision_applied_accepts_descendant_merge_on_same_branch() -> None:
+    orch_mod._record_merged_revision("eval/branch-1", "5035a1cf111111")
+    orch_mod._record_merged_revision("eval/branch-1", "1448528a222222")
+    assert orch_mod._is_revision_applied(
+        "eval/branch-1", "eval/branch-1@sha1:1448528a222222", "5035a1cf"
+    )
+    assert not orch_mod._is_revision_applied(
+        "eval/branch-1", "eval/branch-1@sha1:5035a1cf111111", "1448528a"
+    )
+    assert not orch_mod._is_revision_applied(
+        "eval/other", "eval/other@sha1:1448528a222222", "5035a1cf"
+    )

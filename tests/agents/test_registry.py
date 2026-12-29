@@ -6,6 +6,7 @@ import pytest
 from orchestrator.models import FaultEvent
 from orchestrator.registry import (
     ActiveIncidentRegistry,
+    is_noise_fault,
     load_ignored_alert_names,
     normalize_pod_workload,
     scope_key_for_fault,
@@ -248,3 +249,15 @@ def test_independent_faults_start_concurrently() -> None:
     assert reg.register(f_worker, "run-b").decision == "start"
     assert reg.register(f_host, "run-c").decision == "start"
     assert reg.active_count() == 3
+
+
+def test_label_scoped_ignored_alert_rule() -> None:
+    ignored = frozenset({"TargetDown:job=node-exporter"})
+    ne_fault = _fault(
+        {"alertname": "TargetDown", "job": "node-exporter", "severity": "warning"}
+    )
+    app_fault = _fault(
+        {"alertname": "TargetDown", "job": "vigil-app", "severity": "warning"}
+    )
+    assert is_noise_fault(ne_fault, ignored_alerts=ignored) == "noise_alert:TargetDown"
+    assert is_noise_fault(app_fault, ignored_alerts=ignored) is None
