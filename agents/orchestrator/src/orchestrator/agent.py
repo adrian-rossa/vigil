@@ -1572,6 +1572,7 @@ async def run_orchestration(
                     prior_tries=prior_tries,
                     registry=registry,
                     scope_key=scope_key,
+                    git_mcp_factory=git_mcp_factory
                 )
         else:
             ## Fallback Path with shared Git MCP
@@ -1618,6 +1619,7 @@ async def _run_orchestration(
     prior_tries: tuple[str, ...],
     registry: ActiveIncidentRegistry | None = None,
     scope_key: str | None = None,
+    git_mcp_factory: GitMcpFactory | None = None,
 ) -> RunRecord:
     """Drive one diagnosis-remediation-verification try, then finalise it."""
     model_name = model_name or os.environ.get("LLM_MODEL_NAME", "unknown")
@@ -1669,6 +1671,7 @@ async def _run_orchestration(
                     incident_seed=run.seed_str,
                     try_number=next_try,
                     prior_tries=run.prior_tries + (_prior_try_entry(record, run),),
+                    git_mcp_factory=git_mcp_factory,
                 )
             )
         )
