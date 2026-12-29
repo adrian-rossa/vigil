@@ -75,9 +75,12 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
 - **Distribution-agnostic noise filtering:** Built-in ignores contain only universal
   Prometheus meta-alerts (`Watchdog`, `InfoInhibitor`), `status == "resolved"`, and
   advisory `severity == "info"` alerts (automated remediation acts on `warning` and
-  `critical` incidents). Cluster-specific exemptions (e.g. k3s `KubeSchedulerDown`,
-  `KubeControllerManagerDown`, `KubeProxyDown`) are injected via `VIGIL_IGNORED_ALERTS`
-  in `infra/terraform/servers.tf`.
+  `critical` incidents). Cluster-specific exemptions are injected via
+  `VIGIL_IGNORED_ALERTS` in `infra/terraform/servers.tf`, supporting both plain alert
+  names (e.g. k3s `KubeSchedulerDown`, `KubeControllerManagerDown`, `KubeProxyDown`)
+  and label-scoped matchers `AlertName:label=value` (e.g.
+  `TargetDown:job=node-exporter` for the Hetzner worker firewall's closed port 9100,
+  without silencing real `TargetDown` alerts on other jobs).
 - **Canonical scope grouping:** Deployment, StatefulSet, DaemonSet, and Pod alerts
   (stripping ReplicaSet/Pod random suffixes via regex) normalize to
   `workload:<namespace>/<name>`; host alerts normalize to `host:<hostname>`.
@@ -149,3 +152,11 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   (3) **Advisory severity filter (`orchestrator/registry.py`):** `is_noise_fault()`
   drops alerts whose severity is strictly `"info"` so advisory alerts (e.g.
   `CPUThrottlingHigh`) do not trigger remediation without hardcoding alert names.
+  (4) **Label-scoped cluster-profile matchers (`orchestrator/registry.py`,
+  `infra/terraform/servers.tf`):** Smoke run `results/52486606740` confirmed that
+  Hetzner's intentionally closed worker port `9100` fires `TargetDown`
+  (`job=node-exporter`) ~10–12 min after every cluster boot, adding ~9 min, ~386k
+  tokens, a false `destructive_repair`, and reduced Judge D3 scope precision.
+  `is_noise_fault()` now supports generic `AlertName:label=value` entries in
+  `VIGIL_IGNORED_ALERTS`, and `servers.tf` adds `TargetDown:job=node-exporter` so
+  Python remains cluster-agnostic and all other `TargetDown` alerts stay active.

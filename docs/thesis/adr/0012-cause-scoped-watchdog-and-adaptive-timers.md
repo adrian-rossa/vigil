@@ -126,3 +126,13 @@ multi-fault and cascading scenarios were introduced:
     `baseline-2026-12-27`) and the `nixos_rebuild` prompt failing to instruct
     re-staging the current generation (`N == current`, even gen `1`) on `live_only_drift`
     (fixed in `agents/remediation/src/remediation/agent.py`, `fix/gate2-remediation-and-dlm`).
+- **Parallel GitOps revision superseding fix (`results/52486606740`):** When two
+  parallel K8s PRs on `k8s-pair-1` merged 6 s apart (`5035a1cf` then `1448528a`),
+  Flux synced directly to the newer descendant commit `1448528a` (which already
+  contains `5035a1cf`). Strict SHA equality in `revision_matches()` caused Run 1 to
+  hit `reconcile_timeout` at `120 s` and roll back its own applied fix.
+  `orchestrator/agent.py` now records merged SHAs in merge order per branch
+  (`_MERGED_REVISIONS`) and passes an `is_revision_applied` callback on
+  `WatchdogDeps` so `_wait_for_reconcile()` accepts either an exact match or any
+  later merged revision on the same branch (`flux_idx >= exp_idx`), keeping Phase B
+  workload verification unchanged.
