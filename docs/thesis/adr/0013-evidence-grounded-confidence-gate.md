@@ -129,4 +129,7 @@ Chosen option: **Option 5**, implemented across four files:
 
 ## Validation Status
 
-Pending (Gate 3 — `exp-m4-rc1`).
+- **Local unit suite:** Verified (`tests/agents/test_confidence.py`, `test_diagnosis.py`, `test_models.py`, `test_untrusted.py`, `test_orchestrator.py`).
+- **Live cluster Gate 3 (`exp-m4-rc1`, `results/52336030084`) & RC3 sanity (`exp-m4-rc3`, `results/52550521119`):**
+  - `os-portrange-1`, `os-drift-sysctl-stepped`, `k8s-pair-samefile-1` (both faults fixed in 1 PR), `k8s-cascade-1` (`0` rollbacks), and `cross-pair-1-noise` (`2/2` parallel under noise) all passed at `1.00` remediation & `1.00` judge attribution.
+  - Confirmed fail-closed gating live in `results/52550521119` (`8d592142`): when Diagnosis hit its tool budget and proposed deleting the healthy `mem-load` sidecar, the gate held the PR at `awaiting_human_review` (`0` rollbacks, `0` destructive repairs).
