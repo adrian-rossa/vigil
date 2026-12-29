@@ -1388,7 +1388,8 @@ async def run_one(
                 )
             await _wait_for_drain(
                 runs_dir, window_start, 
-                timeout_s or DEFAULT_TIMEOUT_S
+                timeout_s or DEFAULT_TIMEOUT_S,
+                orchestrator_url=orchestrator_url,
             )
     finally:
         noise_summary: dict[str, Any] | None = None
@@ -1398,6 +1399,21 @@ async def run_one(
         if traffic_runner is not None and traffic_started:
             traffic_summary = await traffic_runner.stop()
         if inject_ok:
+            faults_list = list(data.get("faults") or [])
+            if probe_results is None and faults_list:
+                probe_results = await asyncio.to_thread(
+                    score_lib.poll_health_probes,
+                    faults_list,
+                    injected_at=injected_at,
+                    kubeconfig=kubeconfig,
+                )
+            if not no_vigil:
+                await _wait_for_drain(
+                    runs_dir,
+                    window_start,
+                    timeout_s or DEFAULT_TIMEOUT_S,
+                    orchestrator_url=orchestrator_url,
+                )
             records = _records_in_window(runs_dir, window_start, time.time() + 5)
             gaps_s =_log_run_gaps(records)
             attempt_target = path or (
@@ -1406,30 +1422,18 @@ async def run_one(
                 else None
             )
             if attempt_target is not None:
-                faults_list = list(data.get("faults") or [])
-                if probe_results is None and faults_list:
-                    probe_results = (
-                        await asyncio.to_thread(
-                            score_lib.poll_health_probes,
-                            faults_list,
-                            injected_at=injected_at,
-                            kubeconfig=kubeconfig,
-                        )
-                    if faults_list
-                    else None
-                )
                 attempt_path = _write_attempt(
-                    attempt_target, 
-                    scenario_id, 
-                    seed, 
-                    inject_s, 
+                    attempt_target,
+                    scenario_id,
+                    seed,
+                    inject_s,
                     records,
-                    gaps_s, 
+                    gaps_s,
                     detection_used,
                     traffic=traffic_summary,
                     noise=noise_summary,
                     injected_at=injected_at,
-                    probe_results=probe_results or None,
+                    probe_results = probe_results or None,
                 )
                 repo_root = Path(os.environ.get("VIGIL_REPO_ROOT") or ".")
                 _finalize_attempt(
