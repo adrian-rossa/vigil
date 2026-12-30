@@ -130,6 +130,22 @@ def test_is_workload_healthy_true_on_revision_prefix_match() -> None:
     assert is_workload_healthy(snap, "abc123") is True
 
 
+def test_is_workload_healthy_accepts_superseded_parallel_revision() -> None:
+    snap = _healthy_workload_snapshot(
+        flux_revision="chore/eval-cluster-baseline@sha1:222222222222"
+    )
+    assert (
+        is_workload_healthy(
+            snap,
+            "111111111111",
+            is_revision_applied=lambda applied, expected: (
+                "2222222" in applied and expected.startswith("1111111")
+            ),
+        )
+        is True
+    )
+
+
 def test_is_workload_healthy_false_when_flux_not_ready() -> None:
     snap = _healthy_workload_snapshot(flux_ready=False)
     assert is_workload_healthy(snap, None) is False

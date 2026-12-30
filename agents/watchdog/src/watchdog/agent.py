@@ -22,7 +22,7 @@ import json
 import logging
 import os
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 from typing import NamedTuple
 
@@ -332,7 +332,10 @@ async def capture_health_snapshot(deps: WatchdogDeps) -> HealthSnapshot:
 
 
 def is_workload_healthy(
-    snapshot: HealthSnapshot, expected_revision: str | None
+    snapshot: HealthSnapshot, 
+    expected_revision: str | None,
+    *,
+    is_revision_applied: Callable[[str, str], bool] | None = None,
 ) -> bool:
     """Return True when the target has converged to an absolutely healthy state.
 
@@ -376,7 +379,8 @@ def is_workload_healthy(
     if snapshot.flux_ready is False:
         return False
     if expected_revision and snapshot.flux_revision:
-        if not revision_matches(snapshot.flux_revision, expected_revision):
+        rev_check = is_revision_applied or revision_matches
+        if not rev_check(snapshot.flux_revision, expected_revision):
             return False
     return True
 
@@ -677,7 +681,11 @@ async def run_watchdog(deps: WatchdogDeps) -> WatchdogResult:
                 reconcile_ready_at=reconcile_ready_at,
             )
 
-        healthy = is_workload_healthy(snapshot, deps.expected_revision)
+        healthy = is_workload_healthy(
+            snapshot, 
+            deps.expected_revision,
+            is_revision_applied=deps.is_revision_applied,
+        )
         if streak.observe(healthy, stages_before):
             return WatchdogResult(
                 degraded=False,
