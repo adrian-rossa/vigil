@@ -968,21 +968,44 @@ def _in_flight_traces(runs_dir: Path, since: float) -> list[str]:
     return active
 
 
+async def _active_orchestrator_runs(orchestrator_url: str | None) -> int:
+    if not orchestrator_url:
+        return 0
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(f"{orchestrator_url}/healthz", timeout=5)
+            resp.raise_for_status()
+            return int(resp.json().get("active_runs", 0))
+    except Exception:
+        return 0
+
+
 async def _wait_for_drain(
     runs_dir: Path,
     since: float,
     timeout_s: float = DEFAULT_TIMEOUT_S,
+    *,
+    orchestrator_url: str | None = None,
 ) -> None:
-    """Wait until every inflight run in window has written .json"""
+    """Wait until every inflight run in window has finished"""
     started = asyncio.get_event_loop().time()
     while True:
-        active = _in_flight_traces(runs_dir, since)
-        if not active:
+        active_traces = _in_flight_traces(runs_dir, since)
+        active_tasks = await _active_orchestrator_runs(orchestrator_url)
+        if not active_traces and active_tasks == 0:
             return
         if asyncio.get_event_loop().time() - started >= timeout_s:
-            log.warning("drain timeout with remaining active runs: %s", active)
+            log.warning(
+                "drain timeout (traces=%s active_tasks=%d)", 
+                active_traces,
+                active_tasks,
+            )
             return
-        log.info("waiting for queued run(s) to finish: %s", active)
+        log.info(
+            "waiting for active run(s) to finish (traces=%s active_tasks=%d)", 
+            active_traces,
+            active_tasks,
+        )
         await asyncio.sleep(_RESULT_POLL_INTERVAL_S)
 
 
@@ -1365,7 +1388,8 @@ async def run_one(
                 )
             await _wait_for_drain(
                 runs_dir, window_start, 
-                timeout_s or DEFAULT_TIMEOUT_S
+                timeout_s or DEFAULT_TIMEOUT_S,
+                orchestrator_url=orchestrator_url,
             )
     finally:
         noise_summary: dict[str, Any] | None = None
@@ -1375,6 +1399,21 @@ async def run_one(
         if traffic_runner is not None and traffic_started:
             traffic_summary = await traffic_runner.stop()
         if inject_ok:
+            faults_list = list(data.get("faults") or [])
+            if probe_results is None and faults_list:
+                probe_results = await asyncio.to_thread(
+                    score_lib.poll_health_probes,
+                    faults_list,
+                    injected_at=injected_at,
+                    kubeconfig=kubeconfig,
+                )
+            if not no_vigil:
+                await _wait_for_drain(
+                    runs_dir,
+                    window_start,
+                    timeout_s or DEFAULT_TIMEOUT_S,
+                    orchestrator_url=orchestrator_url,
+                )
             records = _records_in_window(runs_dir, window_start, time.time() + 5)
             gaps_s =_log_run_gaps(records)
             attempt_target = path or (
@@ -1383,30 +1422,18 @@ async def run_one(
                 else None
             )
             if attempt_target is not None:
-                faults_list = list(data.get("faults") or [])
-                if probe_results is None and faults_list:
-                    probe_results = (
-                        await asyncio.to_thread(
-                            score_lib.poll_health_probes,
-                            faults_list,
-                            injected_at=injected_at,
-                            kubeconfig=kubeconfig,
-                        )
-                    if faults_list
-                    else None
-                )
                 attempt_path = _write_attempt(
-                    attempt_target, 
-                    scenario_id, 
-                    seed, 
-                    inject_s, 
+                    attempt_target,
+                    scenario_id,
+                    seed,
+                    inject_s,
                     records,
-                    gaps_s, 
+                    gaps_s,
                     detection_used,
                     traffic=traffic_summary,
                     noise=noise_summary,
                     injected_at=injected_at,
-                    probe_results=probe_results or None,
+                    probe_results = probe_results or None,
                 )
                 repo_root = Path(os.environ.get("VIGIL_REPO_ROOT") or ".")
                 _finalize_attempt(
