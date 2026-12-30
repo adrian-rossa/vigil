@@ -1631,7 +1631,13 @@ async def run_orchestration(
     finally:
         if registry is not None and scope_key is not None:
             deferred = registry.complete(scope_key, run_id=run_id)
-        if deferred and on_deferred is not None:
+        skip_workload_replay = (
+            record is not None
+            and record.outcome == "success"
+            and scope_key is not None
+            and scope_key.startswith("workload:")
+        )
+        if deferred and on_deferred is not None and not skip_workload_replay:
             followup = merge_fault_events(deferred[0], deferred[1:])
             on_deferred(followup)
 
