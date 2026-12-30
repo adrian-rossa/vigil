@@ -4712,7 +4712,7 @@ async def test_occ_re_diagnoses_when_manifest_changed_while_waiting_for_lock(
     assert seen_declared == ["v0: stale", "v1: updated"]
 
 
-async def test_deferred_fault_replays_immediately_when_run_completes(
+async def test_deferred_fault_skipped_when_workload_run_succeeds(
     sample_fault_event: FaultEvent,
     mock_kubectl_mcp: AsyncMock,
     mock_flux_mcp: AsyncMock,
@@ -4782,6 +4782,94 @@ async def test_deferred_fault_replays_immediately_when_run_completes(
     )
 
     assert isinstance(record, RunRecord)
+    assert record.outcome == "success"
+    assert deferred_results == ["defer"]
+    assert reg.active_count() == 0
+    assert replayed == []
+
+
+async def test_deferred_fault_replays_when_workload_run_degraded(
+    sample_fault_event: FaultEvent,
+    mock_kubectl_mcp: AsyncMock,
+    mock_flux_mcp: AsyncMock,
+    mock_nixos_mcp: AsyncMock,
+    mock_git_mcp: AsyncMock,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from orchestrator.registry import ActiveIncidentRegistry
+
+    _run_orch_setup(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        orch_mod,
+        "run_watchdog",
+        AsyncMock(
+            return_value=WatchdogResult(
+                degraded=True,
+                snapshot=_canned_baseline(),
+                reason="deadline_reached",
+            )
+        ),
+    )
+    reg = ActiveIncidentRegistry(ignored_alerts=frozenset())
+    start = reg.register(sample_fault_event, "run-a")
+    assert start.decision == "start"
+
+    late_fault_b = FaultEvent(
+        receiver="vigil-webhook",
+        status="firing",
+        alerts=[
+            {
+                "status": "firing",
+                "labels": {
+                    "alertname": "KubePodNotReady",
+                    "namespace": "default",
+                    "deployment": "vigil-app",
+                },
+                "annotations": {"summary": "late fault b"},
+                "startsAt": "2026-12-20T10:00:00Z",
+                "endsAt": "0001-01-01T00:00:00Z",
+                "fingerprint": "fp-late-b",
+            }
+        ],
+        groupLabels={"alertname": "KubePodNotReady"},
+        commonLabels={"namespace": "default", "deployment": "vigil-app"},
+        commonAnnotations={},
+        externalURL="http://alertmanager.monitoring:9093",
+        version="4",
+        groupKey='{}:{alertname="KubePodNotReady"}',
+    )
+
+    deferred_results: list[str] = []
+
+    async def _fake_remediation(*_args, **_kwargs):
+        res = reg.register(late_fault_b, "run-b")
+        deferred_results.append(res.decision)
+        return (
+            _canned_remediation(),
+            RunUsage(input_tokens=200, output_tokens=80),
+            _create_pr_return(),
+        )
+
+    monkeypatch.setattr(
+        orch_mod, "run_remediation", AsyncMock(side_effect=_fake_remediation)
+    )
+
+    replayed: list[FaultEvent] = []
+    record = await run_orchestration(
+        sample_fault_event,
+        kubectl_mcp=mock_kubectl_mcp,
+        flux_mcp=mock_flux_mcp,
+        nixos_mcp=mock_nixos_mcp,
+        git_mcp=mock_git_mcp,
+        run_id="run-a",
+        registry=reg,
+        scope_key=start.scope_key,
+        on_deferred=replayed.append,
+    )
+
+    assert isinstance(record, RunRecord)
+    assert record.outcome != "success"
     assert deferred_results == ["defer"]
     assert reg.active_count() == 0
     assert len(replayed) == 1
