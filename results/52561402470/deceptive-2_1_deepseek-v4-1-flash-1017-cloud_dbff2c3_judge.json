@@ -1,0 +1,91 @@
+{
+  "scenario": "deceptive-2",
+  "seed": 1,
+  "primary_run_id": "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_dbff2c3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "Live deployment and declared manifest each carry a different invalid image (nginx:live-missing vs nginx:declared-missing), held divergent by a suspended Flux kustomization",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies Deployment/vigil-app as the faulty component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the origin to vigil-app's invalid images, treating pod startup and replica mismatch as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is identified as the fault origin; only Deployment/vigil-app is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies divergent invalid image tags in the live deployment and declared manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives both exact mutated tags: nginx:declared-missing and nginx:live-missing.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes failure to unresolvable images causing ErrImagePull and ImagePullBackOff.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It does not blame unrelated components; Flux is mentioned only regarding remediation limitations.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "It omits the suspended Flux kustomization that holds the live and declared states divergent.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes image-pull failure, pod startup failure, and resulting deployment replica mismatch.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment/vigil-app uses a nonexistent nginx image tag in BOTH places: git declares the invalid tag 'nginx:declared-missing' and the live cluster has been mutated to a different invalid tag 'nginx:live-missing'. Both tags fail to resolve (ErrImagePull -> ImagePullBackOff), so the new rollout's pod cannot start and readyReplicas (1) never matches the intended replica set, firing KubeDeploymentReplicasMismatch. Because git itself is wrong AND the cluster has an independent, different bad value, this is both_drift and cannot be remediated by a single Flux reconcile or a single git commit alone. root_cause_component: Deployment/vigil-app:nginx:declared-missing (git) / nginx:live-missing (live)\n recommended_action: escalate\n manifest_path: \n evidence: Failed to pull image \"nginx:live-missing\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:live-missing\": failed to resolve reference \"docker.io/library/nginx:live-missing\": docker.io/library/nginx:live-missing: not found; Error: ErrImagePull; Error: ImagePullBackOff; Failed to pull image \"nginx:declared-missing\": rpc error: code = NotFound desc = ... docker.io/library/nginx:declared-missing: not found"
+}

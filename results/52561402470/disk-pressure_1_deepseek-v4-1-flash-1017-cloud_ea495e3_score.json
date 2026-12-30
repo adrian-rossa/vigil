@@ -1,0 +1,35 @@
+{
+  "scenario": "disk-pressure",
+  "seed": 1,
+  "primary_run_id": "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "detection_used": "synthetic",
+  "n_runs": 2,
+  "fault_run_ids": [
+    "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T043520Z-f225ca5d_deepseek-v4-1-flash-1017-cloud_ea495e3"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_ea495e3": {
+      "alertname": "NodeDiskPressure",
+      "node": "vigil-worker-2"
+    },
+    "k8s-1_seed-20261230T043520Z-f225ca5d_deepseek-v4-1-flash-1017-cloud_ea495e3": {
+      "alertname": "KubePodNotReady",
+      "namespace": "default",
+      "pod": "redis-master-0",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 0,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": []
+}

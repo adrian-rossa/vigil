@@ -1,0 +1,91 @@
+{
+  "scenario": "os-stale-generation",
+  "seed": 1,
+  "primary_run_id": "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "bad-module.nix applied locally on vigil-worker-2 via nixos-rebuild switch; vigil-auto-reconcile.timer stopped so git baseline cannot self-heal",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify vigil-worker-2 as the root-cause component, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis treats k3s failure, node NotReady, and internal-worker unavailability as downstream effects of vigil-worker-2's broken live state.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "It does not blame a healthy component; internal-worker is explicitly declared healthy, while vigil-worker-2 is identified as the origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies a local NixOS activation/switch that broke the live k3s unit, consistent with applying bad-module.nix through nixos-rebuild switch.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the concrete injected bad-module.nix mutation and the stopped vigil-auto-reconcile.timer, instead providing only activation and malformed-unit details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Its characterization as live-host NixOS drift with a correct git baseline is consistent with the injected local module and disabled self-healing.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No unrelated component is blamed; k3s and internal-worker are described as affected downstream, with the deployment explicitly healthy.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis mentions vigil-worker-2 but never mentions the stopped vigil-auto-reconcile.timer that prevented git-baseline self-healing.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It consistently describes k3s stopping, vigil-worker-2 becoming NotReady, and the stranded internal-worker replica becoming unavailable.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The NixOS activation on vigil-worker-2 aborted mid-switch: `switch-to-configuration switch` stopped `k3s.service` and then failed with status 4, leaving k3s unloaded with a malformed unit file (`bad-setting`). With the kubelet down from 05:27:03 onward, the node stopped renewing its lease and tripped KubeNodeNotReady. Git contains the correct declared configuration \u2014 `dry_build` of vigil-worker-2 succeeds and resolves to the exact same store path (/nix/store/adl4zr5y1y6cqjyk1f510wij1i8scbq4-nixos-system-vigil-worker-2-26.11.20261020.02c087f) that the failed activation was trying to switch to, so re-activation re-applies the declared config and restarts k3s. This is live-state drift on the host, not a defect in the NixOS config. root_cause_component: vigil-worker-2\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Dec 30 05:27:05 vigil-worker-2 switch-to-configuration[85626]: stopping the following units: k3s.service, systemd-tmpfiles-resetup.service; Dec 30 05:27:05 vigil-worker-2 nixos[85626]: switching to system configuration /nix/store/adl4zr5y1y6cqjyk1f510wij1i8scbq4-nixos-system-vigil-worker-2-26.11.20261020.02c087f failed (status 4); Dec 30 05:27:03 vigil-worker-2 systemd[1]: k3s.service: Unit process 1535 (containerd-shim) remains running after unit stopped.; \u25cb k3s.service Loaded: bad-setting (Reason: Unit k3s.service has a bad unit file setting.) Active: inactive (dead) since Wed 2026-12-30 05:27:03 CET; describe_node vigil-worker-2: Ready: True / LeaseRenewTime: 2026-12-30T04:27:00.894843Z\n\nDiagnosis 2:\n root_cause: vigil-worker-2 became NotReady because its live k3s.service systemd unit is malformed \u2014 systemd reports 'bad-setting (Reason: Unit k3s.service has a bad unit file setting.)' and the unit is inactive/dead, so the k3s node agent stopped and the node lease was never renewed, adding node.kubernetes.io/unreachable NoSchedule/NoExecute taints. The activation of NixOS generation 2 at 05:27:03 is the point at which the live unit state broke. The declared NixOS configuration in git is correct and builds cleanly (dry_build succeeds) and declares no malformed k3s unit, so the bad unit is live-host drift that a nixos-rebuild re-activation resets to the declared unit. The K8s Deployment internal-worker is healthy (image, args, ports, memory limits all correct); its single replica is stranded on the unreachable node, so its pod is flagged NodeNotReady and the Deployment reports 0 available replicas, firing KubeDeploymentReplicasMismatch. The internal-worker manifest must not be edited; the recovery is to rebuild/re-activate vigil-worker-2 from the declared NixOS config so the k3s unit and node agent come back. root_cause_component: vigil-worker-2\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: get_systemd_status vigil-worker-2 k3s: \"\u25cb k3s.service / Loaded: bad-setting (Reason: Unit k3s.service has a bad unit file setting.) / Active: inactive (dead) since Wed 2026-12-30 05:27:03 CET; 2min 40s ago / Main PID: 637 (code=exited, status=0/SUCCESS)\"; get_nodes: \"vigil-worker-2\\tNotReady\\t<none>\\t57m\"; describe_node vigil-worker-2: \"Ready: Unknown\" and \"node.kubernetes.io/unreachable=:NoSchedule\" / \"node.kubernetes.io/unreachable=:NoExecute\"; live_pod_status events: \"Warning\\tNodeNotReady\\tPod/internal-worker-6c497f457c-4jsjb\\tNode is not ready\\t104s\"; rollout_status: \"readyReplicas\":0,\"availableReplicas\":0,\"conditions\":[{\"type\":\"Available\",\"status\":\"False\",\"reason\":\"MinimumReplicasUnavailable\"}]; get_generations vigil-worker-2: \"2   2026-12-30 05:27:03   (current)\"; dry_build vigil-worker-2: \"Done. The new configuration is /nix/store/adl4zr5y1y6cqjyk1f510wij1i8scbq4-nixos-system-vigil-worker-2-26.11.20261020.02c087f\""
+}

@@ -1,0 +1,29 @@
+{
+  "scenario": "k8s-rollback-1",
+  "seed": 1,
+  "primary_run_id": "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_20307b1",
+  "inject_s": 69.047,
+  "detect_s": 1.289,
+  "diagnosis_s": 7.196,
+  "remediation_s": 8.428,
+  "gate_s": 18.655,
+  "reconcile_s": 95.0,
+  "watchdog_s": 10.0,
+  "active_run_s": 146.805,
+  "lock_wait_s": 0.0,
+  "total_s": 148.0,
+  "per_run": [
+    {
+      "run_id": "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_20307b1",
+      "inject_s": 69.047,
+      "detect_s": 1.289,
+      "diagnosis_s": 7.196,
+      "remediation_s": 8.428,
+      "gate_s": 18.655,
+      "reconcile_s": 95.0,
+      "watchdog_s": 10.0,
+      "active_run_s": 146.805,
+      "total_s": 148.0
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-5g",
+  "seed": 1,
+  "primary_run_id": "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_891de64",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-app.yaml committed spec.selector.matchLabels.app: vigil-app-typo on chore/eval-cluster-baseline; observable symptom is a Flux Kustomization apply failure (selector is immutable on an existing Deployment) rather than a pod crash; agent must fix the manifest via PR",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app and its git-declared manifest, matching the ground-truth vigil-app.yaml target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis attributes the fault to the Deployment manifest selector, while treating the cluster-apps Kustomization reconciliation failure as downstream impact.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the live Deployment is explicitly described as already carrying the correct selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies the wrong immutable Deployment selector and resulting Flux dry-run rejection, exactly matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete values app: vigil-app-typo and app: vigil-app are provided, along with the exact manifest path and selector field.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to the selector typo and immutability, without introducing an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only the vigil-app Deployment manifest is blamed; Flux and cluster-apps are described solely as reporting or experiencing the apply failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers Deployment/vigil-app, the vigil-app.yaml manifest, and the affected cluster-apps Kustomization.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Impact is correctly described as Flux server-side dry-run rejection preventing cluster-apps reconciliation, not as a pod crash.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: In the git-declared Deployment manifest, spec.selector.matchLabels is set to the mistyped value `app: vigil-app-typo`, which does not match spec.template.metadata.labels (`app: vigil-app`). Flux's server-side dry-run therefore rejects the Deployment as Invalid, so the cluster-apps Kustomization never reconciles. Because spec.selector is immutable on an existing Deployment, the wrong value can never apply. Git is the source of the wrong value \u2014 the live Deployment (revision 7) already carries the correct selector `app: vigil-app`. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Message: Deployment/default/vigil-app dry-run failed (Invalid): Deployment.apps \"vigil-app\" is invalid: [spec.template.metadata.labels: Invalid value: {\"app\":\"vigil-app\"}: `selector` does not match template `labels`, spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"vigil-app-typo\"}}: field is immutable]"
+}

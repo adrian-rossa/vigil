@@ -1,0 +1,32 @@
+{
+  "scenario": "os-1",
+  "seed": 1,
+  "primary_run_id": "os-1_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "detection_used": "synthetic",
+  "inject_s": 14.952,
+  "n_runs": 10,
+  "run_ids": [
+    "os-1_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-2fc40a7c_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-527673cc_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-56adb85b_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-72320f81_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-72f42701_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-76cd74bb_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-ad601a55_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-dab1fe40_deepseek-v4-1-flash-1017-cloud_ea495e3",
+    "k8s-1_seed-20261230T040950Z-e9aa6a6c_deepseek-v4-1-flash-1017-cloud_ea495e3"
+  ],
+  "gaps_s": [
+    135.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "injected_at": "2026-12-30T04:07:36Z"
+}

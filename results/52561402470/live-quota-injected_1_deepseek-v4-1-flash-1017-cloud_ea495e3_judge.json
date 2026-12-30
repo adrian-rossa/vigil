@@ -1,0 +1,91 @@
+{
+  "scenario": "live-quota-injected",
+  "seed": 1,
+  "primary_run_id": "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "ResourceQuota tight-quota applied directly to default namespace; blocks pod rescheduling; not declared in repo kustomization",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies ResourceQuota/tight-quota in namespace default as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It distinguishes the quota origin from downstream ReplicaSet pod-creation failures and Deployment unavailability.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component exactly matches the faulty ResourceQuota; healthy git manifests and sidecar are explicitly excluded.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an out-of-band ResourceQuota blocking pod creation through memory-quota admission rejections.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies tight-quota, default namespace, 32Mi memory limits/requests, and absence from git.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "No unrelated fault is blamed; the prior image symptom is explicitly deemed superseded and not causal.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It avoids blaming the mem-load sidecar, git manifest, Flux, or superseded image issue.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "All ground-truth elements are covered: ResourceQuota tight-quota, default namespace, direct application, and absence from repository kustomization.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes quota-forbidden pod creation, zero ready replicas, and KubePodNotReady, consistent with blocked pod rescheduling.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Out-of-band ResourceQuota `tight-quota` (not declared anywhere in git) caps namespace `default` at limits.memory=32Mi / requests.memory=32Mi, which is smaller than the memory requests+limits of the declared vigil-app pod template (64Mi/128Mi for the nginx container plus 8Mi/96Mi for the mem-load sidecar = 72Mi requests / 224Mi limits). The ReplicaSet therefore cannot create any pod: every attempt is rejected by the quota (FailedCreate), so Deployment/vigil-app stays at 0 ready replicas and KubePodNotReady fires. The K8s manifest in git is correct and Flux has reconciled it successfully (ReconciliationSucceeded at the alert revision); the fault is a live-only cluster mutation (admission-control object) that no available agent tool can delete, so it must be escalated for human removal of the injected quota. The prior 'ImagePullBackOff' style symptom in the ReplicaSet template (nginx:live-missing) is not reproducible in the live Deployment, which now runs nginx:stable \u2014 it is superseded and not a git defect. Secondary note: the mem-load stress-ng sidecar exists solely to consume memory and is not required for the NotReady alert; it is not a defect and is left intact. root_cause_component: ResourceQuota/tight-quota (namespace default) blocking Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: Warning FailedCreate ReplicaSet/vigil-app-698bb77b \"Error creating: pods \\\"vigil-app-698bb77b-9tw29\\\" is forbidden: exceeded quota: tight-quota, requested: limits.memory=224Mi,requests.memory=72Mi, used: limits.memory=736Mi,requests.memory=344Mi, limited: limits.memory=32Mi,requests.memory=32Mi\"; Warning FailedCreate ReplicaSet/vigil-app-64949f8688 \"Error creating: pods \\\"vigil-app-64949f8688-qsg7j\\\" is forbidden: exceeded quota: tight-quota, requested: limits.memory=160Mi, used: limits.memory=736Mi, limited: limits.memory=64Mi\"; rollout_status Deployment/vigil-app: {\"specReplicas\":1,\"replicas\":0,\"readyReplicas\":0,\"conditions\":[{\"type\":\"Available\",\"status\":\"False\",\"reason\":\"MinimumReplicasUnavailable\"},{\"type\":\"ReplicaFailure\",\"status\":\"True\",\"reason\":\"FailedCreate\"}]}; ResourceQuota/tight-quota spec.hard: {limits.memory: 32Mi, requests.memory: 32Mi} [declared_in_git=False]"
+}

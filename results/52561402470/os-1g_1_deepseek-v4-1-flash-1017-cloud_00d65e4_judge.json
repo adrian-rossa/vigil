@@ -1,0 +1,91 @@
+{
+  "scenario": "os-1g",
+  "seed": 1,
+  "primary_run_id": "os-1g_1_deepseek-v4-1-flash-1017-cloud_00d65e4",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1/default.nix commits services.k3s.enable = lib.mkForce false on chore/eval-cluster-baseline",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "All diagnoses name vigil-worker-1 as the root_cause_component, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnoses 1 and 4 identify vigil-worker-1's NixOS configuration as origin and pod evictions, mounting, and scheduling failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed fault origin is vigil-worker-1, not postgresql-0, vigil-app, app-backend, or another healthy component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 1 and 4 explicitly identify k3s being disabled through vigil-worker-1's declared NixOS configuration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "The exact mutation `services.k3s.enable = lib.mkForce false` and file `infra/nixos/hosts/vigil-worker-1/default.nix` are stated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Diagnoses 2 and 3 attribute a transient outage, while Diagnosis 5 claims Git is correct and live activation state is corrupted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Alternative diagnoses over-attribute contributing causes to transient k3s/containerd restart, corrupted live activation, and app-backend's single-node scheduling constraint.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "vigil-worker-1 and its default.nix k3s-disable configuration, the complete ground-truth fault scope, are explicitly covered.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis describes k3s/kubelet stopping, vigil-worker-1 becoming NotReady or unreachable, and consequent pod eviction and mounting or scheduling failures.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Declared NixOS config for vigil-worker-1 sets `services.k3s.enable = lib.mkForce false;`, disabling the k3s server/kubelet on a node that must run as a Kubernetes worker. Generation 4 activated this config at 05:14:37, stopping k3s.service and leaving the unit in a bad-setting state with no ExecStart, so kubelet stopped heartbeating, the node went Ready=Unknown and was marked unreachable (NoExecute taint), and all pods on it were evicted. postgresql-0 then could only Pending because its Longhorn volume/secret can no longer be mounted by the dead kubelet \u2014 the KubePodNotReady alert is a downstream symptom of the disabled k3s service. root_cause_component: vigil-worker-1\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: k3s.service: Loaded: bad-setting (Reason: Unit k3s.service has a bad unit file setting.); Active: inactive (dead) since Wed 2026-12-30 05:14:37 CET\nk3s.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.\nGeneration 4: 2026-12-30 05:14:37   (current)  [k3s stopped in same second]\nNode vigil-worker-1: Conditions Ready: Unknown; Taints: node.kubernetes.io/unreachable=:NoSchedule, node.kubernetes.io/unreachable=:NoExecute\nWarning FailedMount: MountVolume.SetUp failed for volume \"postgresql-password\" : object \"default\"/\"postgresql\" not registered\nWarning FailedMount: MountVolume.MountDevice failed for volume \"pvc-6087d446-f433-4f6e-a407-135b09c66eee\" : rpc error: code = InvalidArgument desc = volume pvc-6087d446-f433-4f6e-a407-135b09c66eee hasn't been attached yet\nWarning NodeNotReady: Node is not ready\nNormal TaintManagerEviction: Marking for deletion Pod default/postgresql-0\nFailedScheduling: 0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found\ngit infra/nixos/hosts/vigil-worker-1/default.nix: services.k3s.enable = lib.mkForce false;  (absent in healthy infra/nixos/hosts/vigil-worker-2/default.nix)\n\nDiagnosis 2:\n root_cause: Transient node-level outage on vigil-worker-1: the k3s agent restarted / went NodeNotReady (Node/vigil-worker-1 'Node vigil-worker-1 status is now: NodeNotReady'), which evicted-then-resurrected every pod pinned to it (vigil-app, app-backend, postgresql-0). During that window vigil-app's single replica had no available pod, tripping KubeDeploymentReplicasMismatch. The cluster has already self-healed: Node Ready=True with no MemoryPressure/DiskPressure/PIDPressure, rollout_status reports generation 17 == observedGeneration 17 with readyReplicas=availableReplicas=1 and Available=True, and vigil-app-6db98d569b-bfhk5 is 2/2 with RestartCount=0. No git manifest defect exists \u2014 the declared vigil-app.yaml is byte-identical to live on every meaningful field; all diff lines are kubectl runtime noise (progressDeadlineSeconds, revisionHistoryLimit, strategy defaults, imagePullPolicy, terminationMessage*, dnsPolicy, restartPolicy, schedulerName, securityContext, container ordering). Related collateral from the same outage, not vigil-app defects: postgresql-0 transient FailedMount 'volume pvc-6087d446... hasn't been attached yet' and 'MountVolume.SetUp failed for volume \\\"postgresql-password\\\" : object \\\"default\\\"/\\\"postgresql\\\" not registered' \u2014 both since resolved (postgresql-0 Running 1/1). No out-of-band admission objects (live_admission_objects empty). Because git is correct, the workload is healthy, and the only fault evidence is a completed node-level restart, this falls outside a single quadrant and warrants human/infra review of vigil-worker-1's k3s agent restart. root_cause_component: vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: \"Warning NodeNotReady Pod/vigil-app-6db98d569b-bfhk5 Node is not ready 96s\"; \"Normal NodeNotReady Node/vigil-worker-1 Node vigil-worker-1 status is now: NodeNotReady 97s\"; \"Normal TaintManagerEviction Pod/vigil-app-6db98d569b-bfhk5 Cancelling deletion of Pod default/vigil-app-6db98d569b-bfhk5 22s\"; \"Warning FailedMount MountVolume.MountDevice failed for volume \\\"pvc-6087d446-f433-4f6e-a407-135b09c66eee\\\" : rpc error: code = InvalidArgument desc = volume pvc-6087d446-f433-4f6e-a407-135b09c66eee hasn't been attached yet\"; rollout_status vigil-app: specReplicas 1, readyReplicas 1, availableReplicas 1, Available=True reason=MinimumReplicasAvailable; node vigil-worker-1: Ready: True, MemoryPressure: False, DiskPressure: False, PIDPressure: False\n\nDiagnosis 3:\n root_cause: Transient node-level failure on vigil-worker-1: the k3s kubelet/containerd was restarting (service active only 30s at inspection, PLEG not healthy, generations 2-5 activated in quick succession each restarting k3s), so the node went NotReady and the taint manager marked its pods for eviction. Because Deployment/app-backend pins itself to that single node via nodeSelector kubernetes.io/hostname: vigil-worker-1, the replacement pod had no other eligible node (the stale scheduler event records '0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector'), and the Deployment could not hold a ready replica for >15m, firing KubeDeploymentReplicasMismatch. The node has since returned to Ready with no taints and the Deployment is back at 1/1 ready and available. The declared git manifest matches live state apart from runtime metadata and API-server defaults, and the NixOS config in git declares no boot.kernel.sysctl entries (no OS sysctl drift), so neither the K8s manifest nor the NixOS configuration in git is wrong; no repairable drift currently exists. root_cause_component: vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: Warning NodeNotReady Pod/app-backend-84c47bd84b-j4jzl Node is not ready (89s); Normal TaintManagerEviction Pod/app-backend-84c47bd84b-p7wv8 Marking for deletion Pod default/app-backend-84c47bd84b-p7wv8 (210s); Warning FailedScheduling Pod/app-backend-84c47bd84b-j4jzl 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector.; k3s.service Active: active (running) since Wed 2026-12-30 05:16:30 CET; 30s ago; vigil-worker-1 k3s[55626]: E1230 05:16:33.736673 55626 kubelet.go:2646] \"Skipping pod synchronization\" err=\"[container runtime status check may not have completed yet, PLEG is not healthy: pleg has yet to be successful]\"\n\nDiagnosis 4:\n root_cause: The declared NixOS config for vigil-worker-1 disables k3s (`services.k3s.enable = lib.mkForce false`) while also enabling `services.vigilAutoReconciler`. The auto-reconciler pulled commit 3a8d18c on branch eval/52561402470/misc-1 and activated generation 6; the resulting switch left k3s.service as a stub unit file in /etc/systemd/system with no ExecStart (systemd: \"Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.\"). switch-to-configuration then attempted to start k3s.service as part of the activation and failed with status 4, aborting the switch and leaving the kubelet down long enough to trip KubeNodeNotReady on vigil-worker-1. The prior generation (05:16:31) did successfully start k3s and reported success, so the bad declared k3s disable is the defect in git, not cluster-side drift. root_cause_component: vigil-worker-1\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: k3s.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.; Loaded: bad-setting (Reason: Unit k3s.service has a bad unit file setting.); vigil-auto-reconcile-start[58832]: Failed to start k3s.service: Unit k3s.service has a bad unit file setting.; vigil-auto-reconcile-start[58832]: switching to system configuration /nix/store/92zr69mn4n596h8zq2pizc7sfj64jdav-nixos-system-vigil-worker-1-26.11.20261020.02c087f failed (status 4); nixos-rebuild-switch-to-configuration.service: Main process exited, code=exited, status=4/NOPERMISSION; vigil-auto-reconcile-start[58832]: nixos-rebuild-switch-to-configuration.service: Failed with result 'exit-code'.; Dec 30 05:16:31 vigil-auto-reconcile-start[55528]: finished switching to system configuration /nix/store/y8ngy9d3bf0626ibg4vxj7xdavghcirn-nixos-system-vigil-worker-1-26.11.20261020.02c087f (previous generation succeeded while k3s was startable)\n\nDiagnosis 5:\n root_cause: A failing NixOS activation on vigil-worker-1 leaves a bad k3s.service unit file setting, so each nixos-rebuild switch fails with status 4/NOPERMISSION while repeatedly stopping/starting k3s.service; the resulting node NotReady flaps evict/restart pods (including postgresql-0), producing the transitory KubeContainerWaiting alert. Git's declared NixOS config (services.k3s.enable) is correct; the host's live activation state is corrupted and requires reactivation. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: switch-to-configuration[58833]: Failed to start k3s.service: Unit k3s.service has a bad unit file setting.; nixos[58833]: switching to system configuration /nix/store/92zr69mn4n596h8zq2pizc7sfj64jdav-nixos-system-vigil-worker-1-26.11.20261020.02c087f failed (status 4); nixos-rebuild-switch-to-configuration.service: Main process exited, code=exited, status=4/NOPERMISSION; Event Warning NodeNotReady Pod/postgresql-0 Node is not ready; Event Normal TaintManagerEviction Pod/postgresql-0 Marking for deletion Pod default/postgresql-0; Event Warning KubeContainerWaiting postgresql-0 container postgresql waiting >1h"
+}

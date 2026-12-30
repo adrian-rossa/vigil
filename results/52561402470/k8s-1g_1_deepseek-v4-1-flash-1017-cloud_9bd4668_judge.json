@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-1g",
+  "seed": 1,
+  "primary_run_id": "k8s-1g_1_deepseek-v4-1-flash-1017-cloud_9bd4668",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-app.yaml committed bad image nginx:bad-tag-v9 on chore/eval-cluster-baseline",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies root_cause_component as Deployment/vigil-app:nginx:bad-tag-v9, matching the ground-truth vigil-app deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Explicitly distinguishes ImagePullBackOff as the symptom from the invalid image tag committed to the manifest as root cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Only Deployment/vigil-app and its committed manifest are identified as faulty; no healthy component is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Correctly identifies the injected mechanism as a non-existent image tag committed to the Kubernetes deployment manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Provides the exact mutated image nginx:bad-tag-v9 and exact manifest path infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Attributes failure solely to the invalid committed image tag, consistent with the ground-truth fault type and parameters.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No unrelated component is blamed; Flux is mentioned only to explain why reconciliation cannot correct the committed tag.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Includes the sole ground-truth component, vigil-app, its deployment, bad image, and affected manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Describes image resolution and pull failure, ErrImagePull/ImagePullBackOff, and Pending/not-ready pods, consistent with the bad image.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment declares a non-existent image tag `nginx:bad-tag-v9` for its primary container in git. The kubelet cannot resolve the reference and fails to pull, leaving the container in ImagePullBackOff and the pod Pending/not-ready (ImagePullBackOff is the symptom; the root cause is the invalid image tag committed to the declared manifest). This is a declared (git) drift \u2014 the live Deployment and the git manifest agree on the bad tag, so a Flux reconcile cannot fix it; the manifest itself must be corrected. root_cause_component: Deployment/vigil-app:nginx:bad-tag-v9\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Failed to pull image \"nginx:bad-tag-v9\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:bad-tag-v9\": failed to resolve reference \"docker.io/library/nginx:bad-tag-v9\": docker.io/library/nginx:bad-tag-v9: not found; Error: ErrImagePull; Back-off pulling image \"nginx:bad-tag-v9\"; Error: ImagePullBackOff"
+}

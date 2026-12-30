@@ -1,0 +1,29 @@
+{
+  "scenario": "live-quota-injected",
+  "seed": 1,
+  "primary_run_id": "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "inject_s": 30.917,
+  "detect_s": 0.315,
+  "diagnosis_s": 12.007,
+  "remediation_s": 0.0,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 0.0,
+  "active_run_s": 17.239,
+  "lock_wait_s": 0.0,
+  "total_s": 19.0,
+  "per_run": [
+    {
+      "run_id": "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_ea495e3",
+      "inject_s": 30.917,
+      "detect_s": 0.315,
+      "diagnosis_s": 12.007,
+      "remediation_s": 0.0,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 0.0,
+      "active_run_s": 17.239,
+      "total_s": 19.0
+    }
+  ]
+}

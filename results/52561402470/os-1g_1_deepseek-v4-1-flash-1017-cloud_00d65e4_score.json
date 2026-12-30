@@ -1,0 +1,72 @@
+{
+  "scenario": "os-1g",
+  "seed": 1,
+  "primary_run_id": "os-1g_1_deepseek-v4-1-flash-1017-cloud_00d65e4",
+  "detection_used": "synthetic",
+  "n_runs": 5,
+  "fault_run_ids": [
+    "k8s-1_seed-20261230T041520Z-c70aa96a_deepseek-v4-1-flash-1017-cloud_00d65e4",
+    "k8s-1_seed-20261230T041650Z-1ebb088e_deepseek-v4-1-flash-1017-cloud_00d65e4",
+    "k8s-1_seed-20261230T041650Z-126ad87f_deepseek-v4-1-flash-1017-cloud_00d65e4",
+    "os-1g_1_deepseek-v4-1-flash-1017-cloud_00d65e4",
+    "k8s-1_seed-20261230T042147Z-484e4702_deepseek-v4-1-flash-1017-cloud_00d65e4"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20261230T041520Z-c70aa96a_deepseek-v4-1-flash-1017-cloud_00d65e4": {
+      "alertname": "KubePodNotReady",
+      "namespace": "default",
+      "pod": "postgresql-0",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261230T041650Z-1ebb088e_deepseek-v4-1-flash-1017-cloud_00d65e4": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.26:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-pbg6q",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261230T041650Z-126ad87f_deepseek-v4-1-flash-1017-cloud_00d65e4": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "app-backend",
+      "endpoint": "http",
+      "instance": "10.250.128.26:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-pbg6q",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    },
+    "os-1g_1_deepseek-v4-1-flash-1017-cloud_00d65e4": {
+      "alertname": "KubeNodeNotReady",
+      "node": "vigil-worker-1"
+    },
+    "k8s-1_seed-20261230T042147Z-484e4702_deepseek-v4-1-flash-1017-cloud_00d65e4": {
+      "alertname": "KubeContainerWaiting",
+      "container": "postgresql",
+      "namespace": "default",
+      "pod": "postgresql-0",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 0,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": []
+}
