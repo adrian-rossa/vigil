@@ -165,6 +165,9 @@ OS-level fault rules:
   is the root cause and the action is nixos_rebuild, set discovered_sysctl_key to the
   drifted key so recovery can be verified against the declared value. Do not report an
   expected value; the orchestrator derives it from git.
+- OS/node conditions caused by mutable runtime state outside NixOS configuration (e.g
+  exhausted host ressources that re-activation cannot clear) cannot be resolved by
+  nixos_rebuild or git_commit_nix; escalate instead of forcing a rebuild.
 
 Drift classification from DiagnosisContext:
 Use the provided diff field from DiagnosisContext to classify drift direction.
