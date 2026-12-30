@@ -16,7 +16,7 @@ spec:
         app: vigil-app
     spec:
       nodeSelector:
-        kubernetes.io/hostname: nonexistent-bogus-node
+        kubernetes.io/hostname: vigil-worker-1
       containers:
       - name: vigil-app
         image: nginx:stable
