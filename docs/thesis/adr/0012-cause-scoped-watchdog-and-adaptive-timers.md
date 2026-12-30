@@ -134,5 +134,18 @@ multi-fault and cascading scenarios were introduced:
   `orchestrator/agent.py` now records merged SHAs in merge order per branch
   (`_MERGED_REVISIONS`) and passes an `is_revision_applied` callback on
   `WatchdogDeps` so `_wait_for_reconcile()` accepts either an exact match or any
-  later merged revision on the same branch (`flux_idx >= exp_idx`), keeping Phase B
-  workload verification unchanged.
+  later merged revision on the same branch (`flux_idx >= exp_idx`). The full 5-seed
+  campaign (`results/52561108440`) then revealed that Phase B
+  (`is_workload_healthy()`) still called strict `revision_matches()`, causing 14
+  false rollbacks across `k8s-pair-1*` after Phase A had accepted a superseding
+  parallel commit. `is_workload_healthy()` now accepts the optional
+  `is_revision_applied` callback (passed from `run_watchdog()` via
+  `deps.is_revision_applied`), covered by
+  `test_is_workload_healthy_accepts_superseded_parallel_revision` in
+  `tests/agents/test_watchdog.py`, while all replica and condition convergence checks
+  remain strict.
+- **Controls campaign OS generation refinement (`results/52561402470`):**
+  `agents/remediation/src/remediation/agent.py` now distinguishes broken current
+  NixOS generations (rolling back to `N = current - 1`, fixing `os-1` and
+  `os-stale-generation`) from runtime parameter drift while the current generation is
+  valid (re-staging `N = current`, preserving `os-drift-sysctl*` and `os-portrange-1`).

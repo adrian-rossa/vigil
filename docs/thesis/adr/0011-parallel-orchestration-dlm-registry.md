@@ -78,9 +78,11 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   `critical` incidents). Cluster-specific exemptions are injected via
   `VIGIL_IGNORED_ALERTS` in `infra/terraform/servers.tf`, supporting both plain alert
   names (e.g. k3s `KubeSchedulerDown`, `KubeControllerManagerDown`, `KubeProxyDown`)
-  and label-scoped matchers `AlertName:label=value` (e.g.
-  `TargetDown:job=node-exporter` for the Hetzner worker firewall's closed port 9100,
-  without silencing real `TargetDown` alerts on other jobs).
+  and generic label-scoped matchers `AlertName:label=value`. After opening TCP port
+  `9100` in `infra/nixos/modules/k3s/common.nix` (shared across `baseline-2026-12-30`
+  and treatment) resolved `TargetDown:job=node-exporter` at the cluster layer,
+  `servers.tf` now silences only the three k3s embedded control-plane scrape alerts
+  (`KubeSchedulerDown,KubeControllerManagerDown,KubeProxyDown`).
 - **Canonical scope grouping:** Deployment, StatefulSet, DaemonSet, and Pod alerts
   (stripping ReplicaSet/Pod random suffixes via regex) normalize to
   `workload:<namespace>/<name>`; host alerts normalize to `host:<hostname>`.
@@ -96,7 +98,11 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
 - **Event-driven deferred re-dispatch (no cooldown timer):**
   - On the webhook path (`main.py`), `complete()` pops queued `deferred_faults` and
     triggers `on_deferred()` immediately so a late second fault is never lost despite
-    Alertmanager's `repeat_interval: 12h`.
+    Alertmanager's `repeat_interval: 12h`. However, when a `workload:` scope run
+    finishes with `outcome == "success"` (Watchdog already verified that exact
+    workload healthy for 3 consecutive readings), deferred alerts on that same
+    `workload:` scope are skipped instead of replayed; failed/degraded `workload:`
+    runs and all `host:` scopes still replay via `on_deferred()`.
   - On the poller path (`poller.py`), the global `active_run_count()` blocker is removed
     and `"defer"` fingerprints are left unmarked so the next poll retries automatically.
   - Post-remediation cooldown timers are deliberately omitted: Watchdog's
@@ -116,12 +122,11 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
 - **Positive:** Eliminates global pipeline queuing across independent faults, prevents
   same-file overwrite collisions via DLM + OCC, deduplicates alert storms deterministically,
   and allows same-file multi-fault scenarios to resolve in a single PR.
-- **Trade-off (accepted):** If Run A already fixed a deferred Fault B before finishing,
-  `on_deferred` still runs one fresh diagnosis pass on Fault B, which observes clean
-  state (`no_drift`) and exits without mutating. We deliberately do not pre-query
-  Prometheus `/api/v1/alerts` to skip it, because doing so would re-couple webhook mode
-  to Prometheus (violating ADR-0005), break synthetic `/webhook` triggers, and remain
-  vulnerable to Prometheus's 15–60 s resolution lag.
+- **Trade-off (accepted):** Skipping `on_deferred` replay on `workload:` scopes after
+  `outcome == "success"` eliminates redundant symptom runs, while `host:` scopes and
+  failed/degraded `workload:` runs still replay one fresh diagnosis pass without
+  re-coupling webhook mode to Prometheus `/api/v1/alerts` (preserving ADR-0005,
+  synthetic `/webhook` triggers, and immunity to Prometheus's 15–60 s resolution lag).
 - **Prerequisite for live multi-fault validation:** Parallel remediation exposes global
   watchdog false rollbacks (when Workload A recovers while Fault B is still active);
   live multi-fault validation (Gate 2) therefore runs immediately after Milestone 3
@@ -142,10 +147,11 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   `systemctl stop` while parallel Watchdogs were still verifying already-merged fixes,
   triggering fail-safe shutdown rollbacks. `GET /healthz` now exposes `active_runs`,
   and `harness.py` drains `active_runs == 0` after `poll_health_probes()` before
-  recording `attempt.json` and stopping the service. Scoring (`score.py`), health
-  probes, `timings.py`, `judge.py`, and all `scenario.yaml` files remain identical to
-  `baseline-2026-12-27` (whose single-threaded `_RUN_LOCK` never produces concurrent
-  Watchdogs).
+  recording `attempt.json` and stopping the service. These shared harness/testbed
+  updates (`GET /healthz.active_runs`, `eval/src/eval/harness.py`,
+  `eval/src/eval/timings.py`, `between-scenarios.sh` Alertmanager pod reset, and
+  `infra/nixos/modules/k3s/common.nix` port `9100`) were subsequently synced onto
+  `baseline-2026-12-30` to eliminate baseline/treatment asymmetry.
   (2) **Retry `git-mcp` session (`orchestrator/agent.py`):** `_run_orchestration()`
   now forwards `git_mcp_factory` into queued retry tasks (`try-2`) so retries open a
   fresh `git-mcp` subprocess rather than inheriting try 1's closed session.
@@ -158,5 +164,18 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   (`job=node-exporter`) ~10–12 min after every cluster boot, adding ~9 min, ~386k
   tokens, a false `destructive_repair`, and reduced Judge D3 scope precision.
   `is_noise_fault()` now supports generic `AlertName:label=value` entries in
-  `VIGIL_IGNORED_ALERTS`, and `servers.tf` adds `TargetDown:job=node-exporter` so
-  Python remains cluster-agnostic and all other `TargetDown` alerts stay active.
+  `VIGIL_IGNORED_ALERTS`, and `servers.tf` originally added `TargetDown:job=node-exporter`
+  so Python remains cluster-agnostic and all other `TargetDown` alerts stay active.
+- **Post-campaign refinement (`results/52561108440`, `results/52561402470`):**
+  (1) **Workload deferred-replay skip (`orchestrator/agent.py`):** When a `workload:`
+  scope run ends with `outcome == "success"`, `run_orchestration()` now skips replaying
+  same-scope `deferred_faults` (eliminating redundant `ESC` / duplicate-PR runs on
+  `k8s-3g*` and `k8s-cascade-1`), while still replaying on `host:` scopes and on
+  failed/degraded `workload:` runs (covered by `tests/agents/test_orchestrator.py`).
+  (2) **Shared testbed symmetry (`infra/nixos/modules/k3s/common.nix`,
+  `infra/terraform/servers.tf`, `eval/scripts/between-scenarios.sh`):** TCP port
+  `9100` is now open on all k3s nodes (removing `TargetDown:job=node-exporter` from
+  `VIGIL_IGNORED_ALERTS`), and `between-scenarios.sh` deletes and waits for
+  Alertmanager's ephemeral `emptyDir` pod between trials (eliminating cross-trial
+  `os-drift-sysctl -> cross-pair-1` Alertmanager notification carryover) on both
+  `baseline-2026-12-30` and treatment.

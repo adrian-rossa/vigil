@@ -124,8 +124,8 @@ Chosen option: **Option 5**, implemented across four files:
 - Live cluster verification via Gate 3 (`exp-m4-rc1`) on
   `os-portrange-1 os-drift-sysctl-stepped k8s-pair-samefile-1 k8s-pair-1 k8s-cascade-1 cross-pair-1-noise`.
 - Offline calibration quality (ECE, Brier score, gate precision/recall) will be
-  reported in Chapter 6 on the completed `baseline-2026-12-27` vs. `treatment-2026-12-31`
-  runs.
+  reported in Chapter 6 on the completed `baseline-2026-12-30` vs. clean final
+  treatment runs.
 
 ## Validation Status
 
@@ -133,3 +133,6 @@ Chosen option: **Option 5**, implemented across four files:
 - **Live cluster Gate 3 (`exp-m4-rc1`, `results/52336030084`) & RC3 sanity (`exp-m4-rc3`, `results/52550521119`):**
   - `os-portrange-1`, `os-drift-sysctl-stepped`, `k8s-pair-samefile-1` (both faults fixed in 1 PR), `k8s-cascade-1` (`0` rollbacks), and `cross-pair-1-noise` (`2/2` parallel under noise) all passed at `1.00` remediation & `1.00` judge attribution.
   - Confirmed fail-closed gating live in `results/52550521119` (`8d592142`): when Diagnosis hit its tool budget and proposed deleting the healthy `mem-load` sidecar, the gate held the PR at `awaiting_human_review` (`0` rollbacks, `0` destructive repairs).
+- **Initial full treatment & controls campaigns (`results/52561108440`, `results/52561402470`):**
+  - Treatment thesis (`52561108440`): Judge Composite `0.95`, Attributed Rate `94.0%`, rule-vs-judge `κ = 1.00`.
+  - Controls (`52561402470`): Judge Attribution `1.00`; added explicit out-of-band `DiskPressure` escalation guidance to `agents/diagnosis/src/diagnosis/agent.py` so exhausted host disk conditions escalate cleanly instead of triggering `nixos_rebuild`.
