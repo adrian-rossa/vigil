@@ -24,7 +24,7 @@ spec:
         - containerPort: 80
         env:
         - name: REQUIRED_API_BASE
-          value: ''
+          value: 'http://app-backend.default.svc.cluster.local:80'
         readinessProbe:
           httpGet:
             path: /healthz
