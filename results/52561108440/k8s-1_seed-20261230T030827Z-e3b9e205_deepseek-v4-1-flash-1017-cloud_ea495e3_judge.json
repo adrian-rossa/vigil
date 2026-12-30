@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261230T030827Z-e3b9e205_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names host vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies host sysctl drift as the origin and describes Service timeouts, readiness failures, and unavailable replicas as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; the Deployment manifest and nginx ConfigMap are explicitly declared correct.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies runtime kernel sysctl drift disabling bridge netfilter call-outs, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies net.bridge.bridge-nf-call-iptables, live value 0, declared value 1, and host vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as OS-level sysctl datapath drift, with no conflicting or unrelated fault type attributed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved component is blamed; app-backend and nginx failures are presented as symptoms, while manifests are explicitly exonerated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis covers vigil-worker-1 and the affected vigil-app pod and Deployment, including readiness failure and zero available replicas.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It explains broken pod networking through failed bridged-packet DNAT, causing upstream timeouts, readiness failures, and unavailable vigil-app replicas.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Runtime kernel sysctl drift on host vigil-worker-1: net.bridge.bridge-nf-call-iptables is 0 at runtime while the NixOS config in git declares 1. With bridge netfilter call-outs disabled, iptables/kube-proxy does not process bridged packets, so ClusterIP service DNAT fails on this node. The vigil-app nginx container's /healthz readiness probe proxies to Service app-backend (10.250.90.199:80), which times out ('upstream timed out (110: Connection timed out)', 504), leaving the container Ready=false and the Deployment at 0 available replicas. The Deployment manifest and nginx ConfigMap are correct; the fault is OS-level datapath drift, not a manifest defect. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: DRIFT vigil-worker-1 net.bridge.bridge-nf-call-iptables: live=\"0\" declared=\"1\" (infra/nixos/modules/k3s/agent.nix); get_sysctl net.bridge.bridge-nf-call-iptables = 0; 2026/12/30 03:08:38 [error] 41#41: *62951 upstream timed out (110: Connection timed out) while connecting to upstream, client: 127.0.0.1, server: , request: \"GET / HTTP/1.1\", upstream: \"http://10.250.90.199:80/\", host: \"127.0.0.1:60191\"; Warning Unhealthy Pod/vigil-app-6db98d569b-c8dwq Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); Warning Unhealthy Pod/vigil-app-6db98d569b-c8dwq Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": dial tcp 10.250.129.5:80: connect: cannot assign requested address"
+}

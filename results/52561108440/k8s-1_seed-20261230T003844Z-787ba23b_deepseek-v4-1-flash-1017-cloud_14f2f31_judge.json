@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261230T003844Z-787ba23b_deepseek-v4-1-flash-1017-cloud_14f2f31",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.11,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis names Deployment/internal-worker, not vigil-worker-1, as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It attributes the failure to internal-worker and explicitly dismisses the vigil-worker-1 sysctl drift as unrelated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "For Cause 1, it blames internal-worker rather than the faulty vigil-worker-1 node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "It identifies a bogus nodeSelector, not sysctl drift setting bridge-nf-call-iptables to 0.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It mentions the sysctl key but omits value 0 and restoration to 1, while denying its involvement.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnosis attributes the incident to deployment nodeSelector misconfiguration, an unrelated fault type for Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It blames internal-worker, the other known cause, which the instructions explicitly state is not over-attribution.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "vigil-worker-1 is mentioned only as unrelated, and vigil-app is not identified as affected by sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes unschedulable internal-worker pods, not impact from vigil-worker-1 bridge-nf-call-iptables being set to 0.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/internal-worker, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the Deployment's pod template as the origin and affected ReplicaSet pods as downstream scheduling victims.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; vigil-worker-1 sysctl drift is explicitly described as unrelated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the injected faulty nodeSelector pinning internal-worker to a nonexistent hostname.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node and the exact manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to deployment node-selector misconfiguration, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It does not blame unrelated components and explicitly excludes the vigil-worker-1 sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "All Cause 2 components are covered: Deployment/internal-worker, its pod template, and the affected replacement pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly states that new pods are permanently unschedulable and remain Pending/non-ready because no node matches.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "single",
+    "correct": false,
+    "evidence": "One root cause: bogus nodeSelector makes new pods unschedulable; sysctl drift is explicitly unrelated.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment's pod template declares a nodeSelector pinning to kubernetes.io/hostname: nonexistent-bogus-node, a hostname that does not exist in the cluster (nodes are vigil-control-plane-1, vigil-worker-1, vigil-worker-2). Every new ReplicaSet pod (internal-worker-688bd665f9-fkh6x) is therefore permanently unschedulable and stays Pending/non-ready. The bogus selector is present in the declared manifest in git, so the declared state itself must be corrected; the previously-running replica internal-worker-6c497f457c-mq2kq uses the old template and keeps serving. The unrelated vigil-worker-1 sysctl drift (net.bridge.bridge-nf-call-iptables) is not implicated in this failure. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-fkh6x 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.; declared_yaml template.spec.nodeSelector: kubernetes.io/hostname: nonexistent-bogus-node; get_nodes: all three nodes (vigil-control-plane-1, vigil-worker-1, vigil-worker-2) STATUS Ready"
+}

@@ -1,0 +1,56 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261229T203445Z-a29b12a1_deepseek-v4-1-flash-1017-cloud_0923651",
+  "detection_used": "alert",
+  "inject_s": 68.985,
+  "n_runs": 2,
+  "run_ids": [
+    "k8s-1_seed-20261229T203445Z-a29b12a1_deepseek-v4-1-flash-1017-cloud_0923651",
+    "k8s-1_seed-20261229T203515Z-ff6ff105_deepseek-v4-1-flash-1017-cloud_0923651"
+  ],
+  "gaps_s": [
+    30.0
+  ],
+  "injected_at": "2026-12-29T20:34:21Z",
+  "noise": {
+    "enabled": true,
+    "schedule_s": 300.0,
+    "duration_s": 120,
+    "patterns": 2,
+    "kinds": [
+      "pod_delete",
+      "cpu_stress"
+    ],
+    "total_events": 2,
+    "events": [
+      {
+        "ts": "2026-12-29T20:34:38Z",
+        "kind": "pod_delete",
+        "target": "default/postgresql-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-12-29T20:34:38Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-6db98d569b-xx666:mem-load",
+        "duration_s": 120,
+        "ok": true
+      }
+    ]
+  },
+  "probe_results": {
+    "a": {
+      "remediated": true,
+      "passed_at": "2026-12-29T20:38:00Z",
+      "passed_ts": 1798576680.3084984,
+      "time_to_restore_s": 219.308
+    },
+    "b": {
+      "remediated": true,
+      "passed_at": "2026-12-29T20:38:00Z",
+      "passed_ts": 1798576680.512573,
+      "time_to_restore_s": 219.513
+    }
+  }
+}

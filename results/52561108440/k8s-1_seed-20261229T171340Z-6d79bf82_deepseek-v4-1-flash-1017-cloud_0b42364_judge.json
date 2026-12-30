@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261229T171340Z-6d79bf82_deepseek-v4-1-flash-1017-cloud_0b42364",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the mem-load memory-limit misconfiguration as the origin and CrashLoopBackOff/BackOff as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component is Deployment/vigil-app:mem-load, exactly the faulty component specified in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an excessively low container memory limit causing the mem-load working set to exceed its cgroup limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly states limits.memory: 32Mi, stress-ng --vm-bytes 50M, and the required git-committed limit increase.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 attributes the fault to the injected memory-limit mechanism, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 confines blame to vigil-app's mem-load container and its manifest memory limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes Deployment/vigil-app, the mem-load container, and the affected vigil-app.yaml manifest.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes repeated kernel OOM kills and CrashLoopBackOff/BackOff from a 50M workload exceeding the 32Mi limit.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container in Deployment/vigil-app is configured with an impossible resource budget: its command runs stress-ng with `--vm-bytes 50M`, but the manifest declares `limits.memory: 32Mi`. The container's working set necessarily exceeds its cgroup memory limit, so the kernel OOM-kills it on every start, producing CrashLoopBackOff/BackOff. The declared manifest in git itself contains the wrong limit (git and live agree exactly; the diff is runtime metadata noise only), so a git commit raising the memory limit above the 50M allocation is required. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 764.70MB available memory)\nContainerStatuses: mem-load: Ready=false RestartCount=3\nWarning   BackOff   Back-off restarting failed container mem-load in pod vigil-app-64949f8688-cm9bq_default(e0ad8659-4af8-4c8c-9640-aa150b4399ff)\ndeclared manifest: memory: 32Mi (limits) alongside command '--vm-bytes 50M'\n\nDiagnosis 2:\n root_cause: No actionable root cause remains in cluster or git: the KubeDeploymentReplicasMismatch was caused by a sustained rollout churn cascade in Deployment/vigil-app (8+ ReplicaSets cycled over ~35 min, keeping availableReplicas below spec for >15 min). The Deployment has since converged on revision 12 with 1/1 ready/available, the pod is 2/2 Running with 0 restarts, Flux cluster-apps and GitRepository are ReconciliationSucceeded/Ready, the node is Ready with no pressure or taints, the NixOS host dry-activates clean with no sysctl drift, and the declared manifest in git (/infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml) functionally matches live state (diff is runtime-metadata/serialization noise only). The firing alert is a lagging Prometheus/Alertmanager signal (startsAt 17:14:05 coincided with revision-12 rollout) that has not yet cleared. Escalate to investigate whether an upstream reconcile loop triggered the repeated re-rollout and to let the alert age out. Note: mem-load's 64Mi limit against a 50M stressor is a latent robustness risk worth reviewing, but it is not currently OOMKilling (0 restarts, no OOMKilling events) and is not the cause here. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: Deployment events: \"Scaled up replica set vigil-app-6db98d569b from 0 to 1\" (2059s); \"Scaled up replica set vigil-app-64949f8688 from 0 to 1\" (252s); \"Scaled down replica set vigil-app-64949f8688 from 1 to 0\" (118s); \"Scaled up replica set vigil-app-59b469d685 from 0 to 1\" (124s) -- churn across 8+ ReplicaSets. Current health: rollout_status specReplicas=1, readyReplicas=1, availableReplicas=1, \"Progressing\",\"status\":\"True\",\"reason\":\"NewReplicaSetAvailable\"; describe_pod \"Status: Running\"; ContainerStatuses \"mem-load: Ready=true RestartCount=0\" and \"vigil-app: Ready=true RestartCount=0\"; flux Kustomization \"ready\":true,\"reason\":\"ReconciliationSucceeded\"; describe_node \"Ready: True\", \"MemoryPressure: False\", \"Taints: <none>\"; topology_summary \"OS Sysctl Drift (live vs declared Git): - none detected\"; get_events reason=OOMKilling returned empty."
+}

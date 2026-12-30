@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261229T231558Z-6f0b22ce_deepseek-v4-1-flash-1017-cloud_62a2d82",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies Service/app-backend and its targetPort as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It distinguishes the Service misconfiguration from downstream vigil-app 502 responses and readiness-probe failures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component matches the fault specification; vigil-app is described only as a downstream victim.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the injected wrong Service targetPort mechanism, forwarding traffic to a port where nothing listens.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives concrete values: Service targetPort 8080 versus container listener and containerPort 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes Cause 1 solely to the port mismatch, consistent with the injected fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No unrelated component is blamed; internal-worker is the other known ground-truth cause and is separately diagnosed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Service/app-backend and describes the resulting impact on vigil-app's upstream health checks and availability.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Connection refusal, nginx 502 responses, failed readiness probes, and unavailable replicas consistently follow from the wrong targetPort.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies Deployment/internal-worker, matching the ground-truth target component deployment/internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to internal-worker's nodeSelector and treats the pending ReplicaSet pod as the resulting symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the three Ready nodes are described only as not matching the selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an unsatisfiable deployment nodeSelector, exactly matching the injected deployment_node_selector mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly states kubernetes.io/hostname: nonexistent-bogus-node and explains that no cluster node matches it.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to the bad nodeSelector without introducing an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 blames only Deployment/internal-worker and its invalid selector, with no uninvolved component identified as causal.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes internal-worker, its affected ReplicaSet pod, and the relevant scheduling context required for this cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes the internal-worker pod remaining Pending because all three nodes fail its node selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Two separate root causes: app-backend Service targetPort mismatch and internal-worker Deployment's unsatisfiable nodeSelector.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The app-backend Service declares targetPort: 8080, but the app-backend container (hashicorp/http-echo) listens on port 80 (-listen=:80, containerPort 80). ClusterIP:80 traffic is forwarded to pod:8080 where nothing listens, producing connection-refused. vigil-app's nginx reads /healthz by proxying to http://app-backend, receives 502/connection-refused, its readiness probe fails, and the Deployment never reaches available replicas (KubeDeploymentReplicasMismatch). The declared Service targetPort must be corrected to 80. root_cause_component: Service/app-backend:targetPort-8080\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: nginx vigil-app: \"2026/12/29 23:14:28 [error] 41#41: *45 connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.130.1, server: , request: \\\"GET /healthz HTTP/1.1\\\", upstream: \\\"http://10.250.114.67:80/healthz\\\", host: \\\"10.250.130.21:80\\\"\"; pod event: \"Readiness probe failed: HTTP probe failed with statuscode: 502\"; declared app-backend Service: \"ports: - port: 80 / targetPort: 8080\" vs container \"args: - -listen=:80 ... containerPort: 80\"; app-backend healthy baseline: \"app-backend 10.250.130.21:50734 \\\"GET /healthz HTTP/1.1\\\" 200 3\"\n\nDiagnosis 2:\n root_cause: The Deployment declares nodeSelector 'kubernetes.io/hostname: nonexistent-bogus-node', a node that does not exist in the cluster. All 3 available nodes are Ready but none match the selector, so the new ReplicaSet pod (internal-worker-688bd665f9-zpm56) is pinned to an unsatisfiable node and remains Pending. The declared manifest in git itself contains this bad nodeSelector, so git must be corrected to schedule on a real node. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-zpm56 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling."
+}

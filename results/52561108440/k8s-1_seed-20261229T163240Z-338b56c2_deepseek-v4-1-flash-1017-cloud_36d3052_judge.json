@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261229T163240Z-338b56c2_deepseek-v4-1-flash-1017-cloud_36d3052",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app and its mem-load sidecar, matching the ground-truth target component and container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies mem-load's memory limit as the origin and explicitly treats the healthy vigil-app container as unaffected, not causal.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component is Deployment/vigil-app:mem-load; no healthy component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an excessively low container memory limit causing the mem-load sidecar to exceed its cgroup limit and be OOM-killed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies limits.memory: 32Mi, the 50MB stress-ng allocation, repeated OOM kills, and recommends raising the limit with headroom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 attributes the failure specifically to container_memory_limit, consistent with the injected fault type and parameters.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It confines blame to mem-load's configured limit and explicitly rules out secondary defects affecting the vigil-app container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Deployment/vigil-app, the mem-load container, and the committed manifest, encompassing all ground-truth components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes OOM kills, repeated restarts, BackOff, and 1/2 Ready caused by the 32Mi limit being below the working set.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The `mem-load` sidecar container in Deployment/vigil-app is given a memory limit of 32Mi while its declared command (`stress-ng --vm 1 --vm-bytes 50M --vm-keep --timeout 0`) intentionally allocates a 50MB working set that is never released. The container always exceeds its cgroup memory limit and is OOM-killed on every start, causing repeated restarts and leaving the pod 1/2 Ready. The faulty value (limits.memory: 32Mi) is present identically in git and in the cluster, so the manifest itself must be corrected: raise the mem-load memory limit above the 50MB allocation with headroom. This is a single defect; no secondary defects affect pod health (the `vigil-app` container is Ready with 0 restarts). root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 792.71MB available memory); mem-load: Ready=false RestartCount=3; Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-64949f8688-8xs6c_default(2b7fefec-6960-4d42-bfd8-d689bc7ca5ad); Container mem-load in default/vigil-app-64949f8688-8xs6c was OOMKilled\n\nDiagnosis 2:\n root_cause: No persistent defect: the KubeDeploymentReplicasMismatch alert captured a transient availability gap during a single-replica rolling update of Deployment/vigil-app. The current manifest is correct in git (declared_yaml matches live spec apart from apiserver-injected defaults) and Flux cluster-apps is ReconciliationSucceeded on the same revision. The pod was recreated at 16:33:30 (alert fired 16:33:05); with replicas=1 and RollingUpdate maxUnavailable 25% the old ReplicaSet scaled down before the new pod's /healthz readiness passed, briefly leaving 0 available replicas. The rollout has since completed (1/1 updated, ready, available; conditions Available=True, Progressing=NewReplicaSetAvailable), pod Running 2/2 Ready with RestartCount=0, and vigil-worker-1 is Ready with no taints or memory pressure. All live indicators are healthy and the non-metadata diff is clean, so the firing condition is stale/resolved rather than indicative of drift or a broken component. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: rollout_status: {\"generation\":3,\"observedGeneration\":3,\"specReplicas\":1,\"replicas\":1,\"updatedReplicas\":1,\"readyReplicas\":1,\"availableReplicas\":1,\"conditions\":[{\"type\":\"Available\",\"status\":\"True\"},{\"type\":\"Progressing\",\"status\":\"True\",\"reason\":\"NewReplicaSetAvailable\"}]}; get_pods: \"default vigil-app-6db98d569b-42fz9 Running 2/2\"; describe_pod events: \"109s Normal Started Container started\" (pod age ~109s vs alert startsAt 2026-12-29T16:33:05, container start 2026/12/29 16:33:30 per logs); get_logs: \"/docker-entrypoint.sh: Configuration complete; ready for start up\"; get_kustomization_status: {\"ready\":true,\"reason\":\"ReconciliationSucceeded\",\"message\":\"Applied revision: eval/52561108440/k8s-1@sha1:850e134...\"}; describe_node vigil-worker-1: \"MemoryPressure: False DiskPressure: False PIDPressure: False Ready: True Taints: <none>\""
+}

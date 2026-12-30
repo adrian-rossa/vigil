@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-4g",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261230T011730Z-5ee531d4_deepseek-v4-1-flash-1017-cloud_9d30b48",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies Deployment/vigil-app as the root_cause_component, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the origin to the Deployment's git manifest and treats the Pending pod as the resulting symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the listed nodes are described as Ready and simply lacking the required label.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an invalid nodeSelector pinning pods to a nonexistent node, exactly matching the injected scheduling fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname=nonexistent-bogus-node and the exact mutated manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to the bogus node selector without introducing an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Attribution remains limited to vigil-app's Deployment manifest; nodes, Flux, and pods are not blamed as fault origins.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Deployment/vigil-app, its affected Pending pod, and the git manifest containing the faulty selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states that no node matches the selector, so scheduling fails and replicas remain Pending and never Ready.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared Deployment manifest in git pins the pod to a non-existent node via spec.template.spec.nodeSelector.kubernetes.io/hostname=nonexistent-bogus-node. No node in the cluster carries that label (nodes: vigil-control-plane-1, vigil-worker-1, vigil-worker-2), so the scheduler rejects every replica and the pod stays Pending and never becomes Ready. Git itself holds the wrong value \u2014 the live object matches the declared nodeSelector, so Flux reconciliation cannot fix it; the manifest must be corrected. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning FailedScheduling Pod/vigil-app-5c699c5c85-bnfkf 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.\nDeclared git manifest: spec.template.spec.nodeSelector.kubernetes.io/hostname: nonexistent-bogus-node\nNodes (all Ready): vigil-control-plane-1, vigil-worker-1, vigil-worker-2\nPods: default vigil-app-5c699c5c85-bnfkf Pending 0/2 ; default vigil-app-6db98d569b-7xklq Running 2/2"
+}

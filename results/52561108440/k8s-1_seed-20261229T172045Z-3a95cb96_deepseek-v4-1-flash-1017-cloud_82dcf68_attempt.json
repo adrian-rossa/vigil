@@ -1,0 +1,69 @@
+{
+  "scenario": "k8s-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261229T172045Z-3a95cb96_deepseek-v4-1-flash-1017-cloud_82dcf68",
+  "detection_used": "alert",
+  "inject_s": 68.724,
+  "n_runs": 2,
+  "run_ids": [
+    "k8s-1_seed-20261229T172045Z-3a95cb96_deepseek-v4-1-flash-1017-cloud_82dcf68",
+    "k8s-1_seed-20261229T172045Z-33f694ac_deepseek-v4-1-flash-1017-cloud_82dcf68"
+  ],
+  "gaps_s": [
+    1.0
+  ],
+  "injected_at": "2026-12-29T17:20:06Z",
+  "noise": {
+    "enabled": true,
+    "schedule_s": 300.0,
+    "duration_s": 120,
+    "patterns": 2,
+    "kinds": [
+      "pod_delete",
+      "cpu_stress"
+    ],
+    "total_events": 4,
+    "events": [
+      {
+        "ts": "2026-12-29T17:20:22Z",
+        "kind": "pod_delete",
+        "target": "default/redis-master-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-12-29T17:20:22Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-6db98d569b-lpd49:mem-load",
+        "duration_s": 120,
+        "ok": true
+      },
+      {
+        "ts": "2026-12-29T17:25:22Z",
+        "kind": "pod_delete",
+        "target": "default/redis-master-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-12-29T17:25:22Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-6db98d569b-lpd49:mem-load",
+        "duration_s": 120,
+        "ok": true
+      }
+    ]
+  },
+  "probe_results": {
+    "a": {
+      "remediated": true,
+      "passed_at": "2026-12-29T17:28:58Z",
+      "passed_ts": 1798565338.2299266,
+      "time_to_restore_s": 532.23
+    },
+    "b": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

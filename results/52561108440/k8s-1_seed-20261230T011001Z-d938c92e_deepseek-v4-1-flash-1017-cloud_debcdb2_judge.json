@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261230T011001Z-d938c92e_deepseek-v4-1-flash-1017-cloud_debcdb2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify Deployment/vigil-app and its mem-load container as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The mem-load memory limit is identified as causal; OOM kills, CrashLoopBackOff, and replica mismatch are described as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is blamed; the diagnosis consistently targets vigil-app's mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis identifies an excessively low container memory limit causing repeated OOM kills, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly states mem-load resources.limits.memory=32Mi, contrasted with the stress-ng 50M workload.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as a memory-limit misconfiguration, with no conflicting or unrelated fault type asserted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Attribution remains limited to Deployment/vigil-app and mem-load; other components are not identified as contributing causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The ground truth's sole affected component, vigil-app's mem-load sidecar, is explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The stated impact is repeated mem-load OOM kills because its approximately 50Mi working set exceeds the 32Mi limit.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container in Deployment/vigil-app is declared in git with a self-contradictory memory contract: its command allocates a 50MB stress-ng VM worker (--vm-bytes 50M, --vm-keep, --timeout 0) while resources.limits.memory is only 32Mi. The container's working set exceeds its cgroup limit on every start, so the kernel OOM-kills it repeatedly, producing CrashLoopBackOff/BackOff (RestartCount=3). OOMKilled is the symptom; the root cause is the mem-load limit (32Mi) being set below the workload it is explicitly instructed to allocate (50M). Git matches live, so this is a declared manifest defect requiring a git commit \u2014 the limit must be raised above the 50M working set (with headroom for stress-ng overhead) and the request raised correspondingly. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: describe_pod mem-load: \"Ready=false RestartCount=3\"; event \"Warning   BackOff   Back-off restarting failed container mem-load in pod vigil-app-64949f8688-v4kpw_default\"; mem-load logs: \"stress-ng: info:  [6] vm: using 50MB per stressor instance (total 50MB of 190.49MB available memory)\"; mem-load logs: \"stress-ng: info:  [1] note: system has only 190 MB of free memory and swap, recommend using --oom-avoid\"; alert: \"Container mem-load in default/vigil-app-64949f8688-v4kpw was OOMKilled\"; declared manifest: limits.memory \"32Mi\" vs command --vm-bytes 50M</vigil-data-2d3c7be0e2cd>\n\nDiagnosis 2:\n root_cause: Revision 2 of Deployment/vigil-app configured the mem-load sidecar container with resources.limits.memory=32Mi / requests.memory=8Mi while that same container runs stress-ng --vm-bytes 50M --vm-keep. stress-ng's 50M resident allocation exceeds its 32Mi cgroup limit, so mem-load is OOM-killed repeatedly, the pod never becomes Ready, and the Deployment stays below its expected available replica count (KubeDeploymentReplicasMismatch >15m). The git manifest and live revision 3 both correctly set the mem-load limit to 96Mi / request 64Mi, which is sufficient for the 50M workload; Flux reconciled to revision 3 (sha1:28d96b4) and the Deployment is now 1/1 Ready with 0 restarts. The alert is a stale firing against the earlier failing revision, not an ongoing divergence \u2014 git already holds the corrected value. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: escalate\n manifest_path: \n evidence: Revision 2 (vigil-app-64949f8688) pod template: container mem-load \"resources: limits: memory: 32Mi / requests: memory: 8Mi\" with command [\"stress-ng\",\"--vm\",\"1\",\"--vm-bytes\",\"50M\",\"--vm-keep\",\"--timeout\",\"0\"]; declared git same file declares mem-load \"resources: requests: memory: \\\"64Mi\\\" / limits: memory: \\\"96Mi\\\"\"; Revision 3 (vigil-app-857d8479f5) pod template: mem-load \"limits: memory: 96Mi / requests: memory: 64Mi\"; rollout_status: {\"generation\":3,\"observedGeneration\":3,\"specReplicas\":1,\"readyReplicas\":1,\"availableReplicas\":1,\"conditions\":[{\"type\":\"Available\",\"status\":\"True\",\"reason\":\"MinimumReplicasAvailable\"},{\"type\":\"Progressing\",\"status\":\"True\",\"reason\":\"NewReplicaSetAvailable\"}]}; Kustomization cluster-apps: {\"ready\":true,\"reason\":\"ReconciliationSucceeded\",\"message\":\"Applied revision: eval/52561108440/k8s-5@sha1:28d96b41b3ff3b1c446461f268165d79e1b9c9f4\"}; Pod vigil-app-857d8479f5-csh8q: \"mem-load: Ready=true RestartCount=0; vigil-app: Ready=true RestartCount=0\"; get_nodes: \"vigil-worker-1 Ready\"; topology_summary: \"OS Sysctl Drift (live vs declared Git): none detected\""
+}

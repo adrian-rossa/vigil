@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261230T003514Z-05c15ef6_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis explicitly names node vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-1's sysctl as the origin and describes the vigil-app pod readiness failure as downstream impact.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is identified as the fault origin; only vigil-worker-1 is assigned that role.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime sysctl drift: net.bridge.bridge-nf-call-iptables is live 0 despite NixOS configuration declaring 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include the exact sysctl key, mutated value 0, declared restore value 1, and affected node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to sysctl drift and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Kube-proxy, nginx, and the backend Service explain the failure path; none is blamed as an additional fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers vigil-worker-1 and the affected vigil-app Deployment and pod, encompassing the ground-truth components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It explains broken pod networking through bypassed iptables, failed Service traffic, readiness probe timeouts, and unavailable replicas.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Node vigil-worker-1 has live kernel sysctl net.bridge.bridge-nf-call-iptables=0 while the NixOS config in git declares 1 (via lib.mkDefault in infra/nixos/modules/k3s/agent.nix). With nf-call-iptables=0, bridged packets bypass iptables, so kube-proxy's Service DNAT rules do not apply. The nginx readiness probe's /healthz location proxy_passes to the app-backend Service (REQUIRED_API_BASE=http://app-backend); Service traffic fails to reach the backend, so the probe times out with 'context deadline exceeded' and the vigil-app pod stays 1/2 Ready, leaving the Deployment below its expected available replicas. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: topology_summary: \"DRIFT vigil-worker-1 net.bridge.bridge-nf-call-iptables: live=\\\"0\\\" declared=\\\"1\\\" (infra/nixos/modules/k3s/agent.nix)\"; get_sysctl: \"net.bridge.bridge-nf-call-iptables = 0\"; pod event: \"Readiness probe failed: Get \\\"http://10.250.130.5:80/healthz\\\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\""
+}

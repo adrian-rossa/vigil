@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20261229T213239Z-dc68337c_deepseek-v4-1-flash-1017-cloud_8127500",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies root_cause_component as Deployment/vigil-app:mem-load, matching the ground-truth deployment and container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the origin to mem-load's declared memory limit and explicitly reports no secondary defects in other manifest components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component is the faulty vigil-app mem-load container, not a healthy or unrelated component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an excessively low container memory limit causing the mem-load workload to exceed its cgroup limit and be OOMKilled.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies the 32Mi limit, 8Mi request, stress-ng allocation of approximately 50MB, and the exact vigil-app.yaml manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 consistently attributes the fault to container_memory_limit and recommends correcting git, without an unrelated fault-type attribution.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It confines blame to mem-load and explicitly clears nginx, probes, service networking, volumes, and ConfigMap configuration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes both ground-truth components: Deployment/vigil-app and its mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes approximately 50MB usage exceeding 32Mi, producing repeated OOMKills, four restarts, and BackOff, consistent with the injected fault.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container's memory limit in the git-declared Deployment is set to 32Mi (requests 8Mi), but its command runs stress-ng --vm 1 --vm-bytes 50M, which allocates ~50MB per instance \u2014 exceeding the 32Mi cgroup limit and causing repeated OOMKill (RestartCount=4, BackOff). The declared manifest value is wrong; live matches git, so git must be corrected. No secondary defects found in the manifest (nginx container, probes, service selector/ports, volume/configMap all consistent). root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 835.40MB available memory); Warning BackOff: Back-off restarting failed container mem-load in pod vigil-app-64949f8688-w5gc9_default(5cf1a9b1-f40b-4f12-b137-a0b5d2c7fec4); ContainerStatuses: mem-load: Ready=false RestartCount=4\n\nDiagnosis 2:\n root_cause: No reproducible defect. The KubeDeploymentReplicasMismatch alert corresponds to a transient rollout window: Deployment/vigil-app was recreated into a new ReplicaSet revision (pod vigil-app-857d8479f5-bljxf started 2026-12-29T21:33:38, ~60s after the alert fired at 21:32:39), and the deployment has since fully converged. At diagnosis time the Deployment reports specReplicas=1, readyReplicas=1, availableReplicas=1 with observedGeneration 13 == generation 13 and both Progressing/Available conditions True; both containers are Running with RestartCount=0 and no OOMKilled, CrashLoopBackOff, ImagePullBackOff, probe failure, scheduling failure, node pressure, or OS sysctl drift exists. The live-vs-declared diff contains only runtime metadata noise (deployment annotations, server-defaulted strategy/terminationMessagePath/dnsPolicy fields), and Flux Kustomization cluster-apps reports ReconciliationSucceeded at the exact source revision, confirming git and cluster agree. Because the alert asserts a fault while all K8s, service, config, and OS indicators are healthy and no drift is present, this falls outside the four-quadrant model and requires escalation rather than automated repair. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: rollout_status: {\"kind\":\"Deployment\",\"namespace\":\"default\",\"name\":\"vigil-app\",\"generation\":13,\"observedGeneration\":13,\"specReplicas\":1,\"replicas\":1,\"updatedReplicas\":1,\"readyReplicas\":1,\"availableReplicas\":1,\"conditions\":[{\"type\":\"Available\",\"status\":\"True\",\"reason\":\"MinimumReplicasAvailable\"},{\"type\":\"Progressing\",\"status\":\"True\",\"reason\":\"NewReplicaSetAvailable\"}]}; describe_pod vigil-app-857d8479f5-bljxf: \"mem-load: Ready=true RestartCount=0\" / \"vigil-app: Ready=true RestartCount=0\" / \"110s Normal Started Container started\"; topology_summary: \"vigil-app-857d8479f5-bljxf -> vigil-worker-1 [none] phase=Running ready=True\" and \"OS Sysctl Drift (live vs declared Git): - none detected\"; describe_node vigil-worker-1: \"Taints: <none>\", \"MemoryPressure: False\", \"DiskPressure: False\", \"Ready: True\"; get_kustomization_status cluster-apps: \"ready\":true,\"reason\":\"ReconciliationSucceeded\",\"message\":\"Applied revision: eval/52561108440/k8s-3@sha1:60ffbcb1d8d1ed3ac4a745f70160b68b563cf938\"; nginx log: \"/docker-entrypoint.sh: Configuration complete; ready for start up\""
+}

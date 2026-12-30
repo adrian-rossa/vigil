@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261229T192328Z-1cffa801_deepseek-v4-1-flash-1017-cloud_bb0fefb",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the faulty mem-load configuration as the origin, with OOM kills, restarts, and pod unreadiness as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The primary diagnosis blames the faulty vigil-app mem-load container rather than a healthy or unrelated component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an excessively low container memory limit causing stress-ng to exceed the cgroup limit and be OOM-killed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies mem-load, limits.memory=32Mi, requests.memory=8Mi, and a 50MB stress-ng working set.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The primary diagnosis consistently attributes the fault to the injected memory-limit misconfiguration, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 confines blame to vigil-app's mem-load container and does not attribute contributing fault to other components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It names both Deployment/vigil-app and the mem-load container, covering all components identified by the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes immediate OOM kills, repeated restarts with BackOff, and Ready 1/2, consistent with the 32Mi limit.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared Deployment manifest itself is faulty: the mem-load container is configured to allocate a 50MB stress-ng working set (command '--vm-bytes 50M --vm-keep --timeout 0' with an unbounded run) while its container memory limit is only 32Mi (requests 8Mi). The stress-ng process exceeds the 32Mi cgroup limit immediately, so the kernel OOM-kills it on every restart (RestartCount=3, BackOff), leaving the pod Ready 1/2. The live object matches the declared spec (only runtime metadata differs), so git holds the wrong value and must be corrected by raising the mem-load memory limit above the 50M allocation. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 775.07MB available memory); Warning   BackOff   Back-off restarting failed container mem-load in pod vigil-app-64949f8688-bcx9q_default(45f31b70-ca66-4fcf-90b0-c6dfa4254846); mem-load: Ready=false RestartCount=3 (declared resources: requests.memory=8Mi limits.memory=32Mi)\n\nDiagnosis 2:\n root_cause: Transient replica unavailability during a node-level restart of the k3s agent on vigil-worker-1, not a manifest or OS-configuration defect. The k3s service came up at 19:34:30 CET after a restart, causing the vigil-app pod to be rescheduled and recreated (current pod age ~110s); during that window kube_deployment_status_replicas_available fell below spec while replicas_updated remained static, firing KubeDeploymentReplicasMismatch for the 15-minute threshold. The deployment has since fully converged to 1/1 ready/available at generation 14, all containers report RestartCount=0, the node is Ready with no taints or pressure, and OS sysctls match the declared NixOS config with no drift detected. There is no live-only drift for Flux to reconcile and no incorrect declared value in git: live and declared manifests agree on replicas: 1, image nginx:stable, and nodeSelector vigil-worker-1. Additionally, the nodeSelector value kubernetes.io/hostname: nonexistent-bogus-node exists only in the superseded revision-5 ReplicaSet (replicas: 0), so it is historical churn rather than an active fault. Because the cluster is now healthy and no drift direction can be established against git, this fault falls outside the four-quadrant model and requires human review of whether the alert is a stale/flapping evaluation. root_cause_component: vigil-worker-1\n recommended_action: escalate\n manifest_path: \n evidence: k3s.service: \"Active: active (running) since Tue 2026-12-29 19:34:30 CET; 51min ago\"; pod event: \"110s Normal Started Container started\" (both containers); describe_pod: \"mem-load: Ready=true RestartCount=0\" and \"vigil-app: Ready=true RestartCount=0\"; rollout_status: \"\\\"specReplicas\\\":1,\\\"replicas\\\":1,\\\"updatedReplicas\\\":1,\\\"readyReplicas\\\":1,\\\"availableReplicas\\\":1\"; get_kustomization_status: \"\\\"ready\\\":true,\\\"reason\\\":\\\"ReconciliationSucceeded\\\"\"; nginx log: \"20-envsubst-on-templates.sh: Running envsubst on /etc/nginx/templates/default.conf.template to /etc/nginx/conf.d/default.conf\" followed by \"Configuration complete; ready for start up\"; topology_summary: \"OS Sysctl Drift (live vs declared Git): - none detected\""
+}

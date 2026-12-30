@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 2,
+  "primary_run_id": "os-portrange-1_2_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the node's runtime sysctl mutation as origin and vigil-app probe failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosed origin is exactly vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime mutation of net.ipv4.ip_local_port_range, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact key, mutated value 32000 32003, declared value 32768 60999, and target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the fault to sysctl drift and ephemeral-port exhaustion, with no unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Kubelet, probes, and vigil-app are described only as impacted mechanisms or victims, not additional fault origins.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both vigil-worker-1 and the affected vigil-app deployment/pod are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes ephemeral-port exhaustion causing EADDRNOTAVAIL, failed readiness probes, and Unhealthy/NotReady status, consistent with the narrowed range.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The kernel parameter net.ipv4.ip_local_port_range on vigil-worker-1 was mutated at runtime to the tiny range \"32000 32003\" (4 ephemeral ports) instead of the declared \"32768 60999\". kubelet's readiness/exec probes and the container's outbound connections on that node exhaust the ephemeral port pool, so the probe fails with EADDRNOTAVAIL (\"cannot assign requested address\") and the vigil-app pod is marked Unhealthy/NotReady. Git's declared value in infra/nixos/modules/k3s/agent.nix is correct, so a nixos-rebuild re-activation restores the declared sysctl value. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: 506s Warning Unhealthy Pod/vigil-app-6db98d569b-xx666 Readiness probe failed: Get \"http://10.250.131.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); 144s Warning Unhealthy Pod/vigil-app-6db98d569b-xx666 Readiness probe failed: Get \"http://10.250.131.5:80/healthz\": dial tcp 10.250.131.5:80: connect: cannot assign requested address; get_sysctl vigil-worker-1 net.ipv4.ip_local_port_range = 32000\t32003; OS Sysctl Drift: DRIFT vigil-worker-1 net.ipv4.ip_local_port_range: live=\"32000 32003\" declared=\"32768 60999\" (infra/nixos/modules/k3s/agent.nix)"
+}

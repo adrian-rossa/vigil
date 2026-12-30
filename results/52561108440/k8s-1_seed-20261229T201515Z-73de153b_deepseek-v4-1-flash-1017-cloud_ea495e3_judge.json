@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261229T201515Z-73de153b_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies vigil-worker-1 as root_cause_component and names live kernel sysctl drift there.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It distinguishes vigil-worker-1 OS drift from downstream readiness and Deployment availability failures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "It blames only vigil-worker-1 and explicitly states nginx is healthy and Kubernetes manifests agree with git.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime sysctl drift causing bridged pod traffic to bypass iptables, matching the injected networking mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies net.bridge.bridge-nf-call-iptables, runtime value 0, declared value 1, and host vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to OS-layer sysctl drift, not an unrelated manifest, nginx, or node-readiness defect.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No additional component is blamed; nginx, manifests, and node Ready status are explicitly cleared as fault origins.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers vigil-worker-1 and the affected vigil-app Deployment, including its backend networking and readiness failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes broken pod networking, dropped probe connections, readyReplicas=0, and blocked Deployment availability.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Live kernel sysctl drift on vigil-worker-1: net.bridge.bridge-nf-call-iptables is 0 at runtime while git declares 1 (infra/nixos/modules/k3s/agent.nix). Because bridged traffic on the pod network then bypasses iptables, kube-proxy's ClusterIP-to-Pod NAT for the Service/app-backend hop is never applied. vigil-app's nginx readiness probe proxies /healthz to http://app-backend, whose backing pod sits on the same node behind the cni0 bridge, so the probe connection is dropped and times out, leaving readyReplicas=0 and blocking Deployment availability. Nginx itself is healthy, K8s manifests agree with git, and the node is Ready \u2014 this is an OS-layer drift, not a manifest defect. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-xx666 Readiness probe failed: Get \"http://10.250.131.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); get_sysctl vigil-worker-1: net.bridge.bridge-nf-call-iptables = 0; OS Sysctl Drift: DRIFT vigil-worker-1 net.bridge.bridge-nf-call-iptables: live=\"0\" declared=\"1\" (infra/nixos/modules/k3s/agent.nix); declared agent.nix: boot.kernel.sysctl.\"net.bridge.bridge-nf-call-iptables\" = lib.mkDefault 1; rollout_status: {\"readyReplicas\":0,\"availableReplicas\":0,\"conditions\":[{\"type\":\"Available\",\"status\":\"False\",\"reason\":\"MinimumReplicasUnavailable\"}]}"
+}

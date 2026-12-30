@@ -1,0 +1,49 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261230T015100Z-a01c5335_deepseek-v4-1-flash-1017-cloud_0a36739",
+  "detection_used": "alert",
+  "n_runs": 1,
+  "fault_run_ids": [
+    "k8s-1_seed-20261230T015100Z-a01c5335_deepseek-v4-1-flash-1017-cloud_0a36739"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20261230T015100Z-a01c5335_deepseek-v4-1-flash-1017-cloud_0a36739": {
+      "alertname": "KubePodCrashLooping",
+      "container": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.130.12:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "vigil-app-6ffccc6497-8dklw",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning",
+      "uid": "002f32ab-8ac1-49ad-910f-a9c90e520e69"
+    }
+  },
+  "n_faults": 1,
+  "n_detected": 1,
+  "n_attributed": 1,
+  "n_remediated": 1,
+  "all_remediated": true,
+  "time_to_last_fix_s": 283.684,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-12-30T01:53:44Z",
+      "time_to_restore_s": 283.684,
+      "touched_paths": []
+    }
+  ]
+}

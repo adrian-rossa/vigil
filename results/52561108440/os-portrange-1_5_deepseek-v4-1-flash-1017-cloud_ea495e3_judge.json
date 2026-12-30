@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 5,
+  "primary_run_id": "os-portrange-1_5_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-1 sysctl drift as the sole outstanding defect and treats PostgreSQL and Longhorn issues as resolved transients.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed as the fault origin; only vigil-worker-1 is assigned the outstanding defect.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies runtime sysctl drift of net.ipv4.ip_local_port_range, exactly matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the mutated live value 32000 32003 and declared restore value 32768 60999 on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as live-only kernel sysctl drift, with no conflicting fault type proposed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "PostgreSQL readiness and Longhorn provisioning events are explicitly classified as recovered startup transients, not contributing root causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, vigil-worker-1, is included and scoped as hosting the affected default-namespace workloads.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes the narrowed runtime port range as the outstanding OS-layer defect exposed during the alert window.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Runtime kernel parameter net.ipv4.ip_local_port_range on vigil-worker-1 has drifted from the declared NixOS config: the live value is the truncated range \"32000 32003\" while git declares \"32768 60999\" in infra/nixos/modules/k3s/agent.nix. This live-only drift on the worker node that hosts all three default-namespace workloads (app-backend, postgresql-0, vigil-app) is the OS-layer defect that the alert window exposed. The individual KubePodNotReady trigger is fully explained by recovered startup transients \u2014 postgresql-0 readiness probe failures (\"127.0.0.1:5432 - rejecting connections\") and the Longhorn StorageClass/admission-webhook provisioning race \u2014 both of which have since resolved with no restart (RestartCount=0, Attach succeeded, ProvisioningSucceeded, Helm install succeeded). Only one genuine outstanding defect remains: the sysctl drift, which git already declares correctly, so re-activation reapplies the declared value. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: OS Sysctl Drift (live vs declared Git): DRIFT vigil-worker-1 net.ipv4.ip_local_port_range: live=\"32000 32003\" declared=\"32768 60999\" (infra/nixos/modules/k3s/agent.nix); get_sysctl: net.ipv4.ip_local_port_range = 32000\\t32003; git infra/nixos/modules/k3s/agent.nix: boot.kernel.sysctl.\"net.ipv4.ip_local_port_range\" = lib.mkDefault \"32768 60999\"; Warning Unhealthy Pod/postgresql-0 Readiness probe failed: 127.0.0.1:5432 - rejecting connections; Warning ProvisioningFailed PersistentVolumeClaim/data-postgresql-0 storageclass.storage.k8s.io \"longhorn\" not found; Warning FailedAttachVolume Pod/postgresql-0 AttachVolume.Attach failed for volume \"pvc-45528c3d-a624-4449-b0bb-e7770e335663\" : CSINode vigil-worker-1 does not contain driver driver.longhorn.io; Normal SuccessfulAttachVolume Pod/postgresql-0 AttachVolume.Attach succeeded for volume \"pvc-45528c3d-a624-4449-b0bb-e7770e335663\""
+}

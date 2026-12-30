@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20261229T220209Z-988bbf03_deepseek-v4-1-flash-1017-cloud_ec02d8f",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The mem-load memory limit is identified as the origin; BackOff, restarts, and ReplicaSet churn are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is blamed; fault origin remains Deployment/vigil-app:mem-load.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify an insufficient mem-load container memory limit causing OOM kills and restart backoff.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly states resources.limits.memory: 32Mi and the stress-ng 50M allocation, matching the injected limit and workload.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as a container memory-limit problem, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only mem-load is blamed; kubelet, ReplicaSets, and Deployment symptoms are treated as consequences rather than contributing faults.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers Deployment/vigil-app and the affected mem-load container, encompassing all ground-truth components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Repeated OOM kills, BackOff restarts, and workload failure are consistent with a 32Mi limit below the approximately 50Mi working set.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container's declared memory limit (resources.limits.memory: 32Mi) is smaller than the memory the container's own command allocates with stress-ng --vm-bytes 50M, so the kernel OOM-kills it on every start and kubelet backs off restarting it. Both live and declared manifests carry the same wrong limit, so the fix belongs in git. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 858.09MB available memory); Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-64949f8688-kw46c_default(46d72cb0-d657-453e-b1ef-369e948b6e19); mem-load: Ready=false RestartCount=3\n\nDiagnosis 2:\n root_cause: mem-load container memory limit (128Mi) is too low for its infinite stress-ng workload (--vm-bytes 50M --vm-keep --timeout 0). The stressor's working set plus stress-ng overhead exceeds 128Mi, causing repeated OOMKills/BackOff restarts and ReplicaSet churn (547ff7879d -> 64949f8688 -> 66f6888cd4) that keeps the Deployment from matching spec.replicas, firing KubeDeploymentReplicasMismatch. Declared in git, so git must be corrected. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning\tBackOff\tPod/vigil-app-64949f8688-kw46c\tBack-off restarting failed container mem-load in pod vigil-app-64949f8688-kw46c_default(46d72cb0-d657-453e-b1ef-369e948b6e19) 153s; stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 824.32MB available memory) (under limits.memory=128Mi)"
+}

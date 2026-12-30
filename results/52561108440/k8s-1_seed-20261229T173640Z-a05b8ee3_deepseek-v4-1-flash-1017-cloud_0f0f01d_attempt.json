@@ -1,0 +1,42 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261229T173640Z-a05b8ee3_deepseek-v4-1-flash-1017-cloud_0f0f01d",
+  "detection_used": "alert",
+  "inject_s": 68.776,
+  "n_runs": 2,
+  "run_ids": [
+    "k8s-1_seed-20261229T173640Z-a05b8ee3_deepseek-v4-1-flash-1017-cloud_0f0f01d",
+    "k8s-1_seed-20261229T173908Z-234dd41f_deepseek-v4-1-flash-1017-cloud_0f0f01d"
+  ],
+  "gaps_s": [
+    148.0
+  ],
+  "injected_at": "2026-12-29T17:36:53Z",
+  "traffic": {
+    "profile": [
+      50,
+      200,
+      50
+    ],
+    "duration_s": 353.735,
+    "total_requests": 37903,
+    "ok_2xx": 37666,
+    "errors": 237,
+    "http_errors": 0,
+    "transport_errors": 171,
+    "last_error": "ReadError: ",
+    "error_rate": 0.0063,
+    "p50_ms": 19.45,
+    "p95_ms": 107.18,
+    "p99_ms": 981.68
+  },
+  "probe_results": {
+    "a": {
+      "remediated": true,
+      "passed_at": "2026-12-29T17:41:48Z",
+      "passed_ts": 1798566108.996987,
+      "time_to_restore_s": 295.997
+    }
+  }
+}

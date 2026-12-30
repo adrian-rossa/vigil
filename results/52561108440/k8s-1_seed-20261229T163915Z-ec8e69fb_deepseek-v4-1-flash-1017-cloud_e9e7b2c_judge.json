@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-4g",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261229T163915Z-ec8e69fb_deepseek-v4-1-flash-1017-cloud_e9e7b2c",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis explicitly identifies Deployment/vigil-app as the root_cause_component, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the origin to the Deployment's declared nodeSelector, while treating the Pending pod and new ReplicaSet as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Only Deployment/vigil-app is blamed; ConfigMap, Service dependencies, nodes, admission objects, and sysctls are explicitly verified healthy.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis identifies an unsatisfiable nodeSelector causing FailedScheduling and Pending pods, exactly matching the injected scheduling fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact mutated selector, kubernetes.io/hostname: nonexistent-bogus-node, and the correct committed manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "No unrelated fault type is proposed; the diagnosis consistently attributes the failure to the bogus nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis avoids over-attribution and explicitly rules out ConfigMap, Service dependencies, node health, admission objects, and sysctls.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Deployment/vigil-app and its affected Pending pod, encompassing the components and impact identified in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states that no node matches the selector, so the pod remains Pending with 0/2 containers ready, matching ground truth.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment vigil-app declares an unsatisfiable nodeSelector in its pod template: `kubernetes.io/hostname: nonexistent-bogus-node`. No node in the cluster carries that hostname label, so the scheduler rejects the new ReplicaSet's pod, which stays Pending with 0/2 containers ready and can never reach its readiness probe. The same bogus nodeSelector is committed in git, so the declared state itself is wrong and must be corrected at the source. (The ConfigMap, Service dependencies, node health, admission objects, and OS sysctls were all verified healthy and are not contributing defects.) root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning FailedScheduling Pod/vigil-app-5c699c5c85-wxb26 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.; NAMESPACE default NAME vigil-app-5c699c5c85-wxb26 STATUS Pending READY 0/2; declared manifest contains: nodeSelector: kubernetes.io/hostname: nonexistent-bogus-node; get_nodes: vigil-worker-1 Ready, vigil-worker-2 Ready, vigil-control-plane-1 Ready"
+}

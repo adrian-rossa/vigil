@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 4,
+  "primary_run_id": "os-portrange-1_4_deepseek-v4-1-flash-1017-cloud_ea495e3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies vigil-worker-1 sysctl drift as the origin and treats Kubernetes scheduling events as stale, not causal.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosed origin exactly matches vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies runtime drift of net.ipv4.ip_local_port_range from declared NixOS state, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis gives the exact key, mutated live range 32000 32003, and declared restore range 32768 60999.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as runtime sysctl drift, with no conflicting or unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; PostgreSQL and Redis scheduling events are explicitly dismissed as stale indicators.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, vigil-worker-1, is explicitly identified and its affected node-level networking behavior described.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis links the narrowed ephemeral-port range to socket-allocation starvation and transient pod-not-ready conditions, consistent with the injected mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Runtime kernel parameter net.ipv4.ip_local_port_range on the worker node hosting every pod in namespace `default` has drifted from declared NixOS state: live value is the constrained range \"32000 32003\" while git declares \"32768 60999\". Git (infra/nixos/modules/k3s/agent.nix) is correct and the host was never re-activated to the declared value (single generation, current activation). The narrow live ephemeral-port range starves kubelet/container ephemeral socket allocation on this node, producing transient pod-not-ready conditions. The Kubernetes-layer indicators are stale: the FailedScheduling events for postgresql-0 and redis-master-0 predate their PVCs binding, and all pods, rollouts, and Services are now healthy. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: net.ipv4.ip_local_port_range = 32000\t32003 (get_sysctl vigil-worker-1); declared boot.kernel.sysctl.\"net.ipv4.ip_local_port_range\" = lib.mkDefault \"32768 60999\" (infra/nixos/modules/k3s/agent.nix); topology_summary: DRIFT vigil-worker-1 net.ipv4.ip_local_port_range: live=\"32000 32003\" declared=\"32768 60999\"; Warning FailedScheduling Pod/postgresql-0 0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found; Warning FailedScheduling Pod/redis-master-0 0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found"
+}

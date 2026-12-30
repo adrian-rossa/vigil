@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261229T234615Z-cf7b6e81_deepseek-v4-1-flash-1017-cloud_e8428e2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app and its mem-load container, matching the ground-truth target component and container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to mem-load's memory configuration, treating OOMKilled and BackOff as resulting symptoms rather than separate origins.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed origin is Deployment/vigil-app:mem-load; no healthy component is blamed as the root cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the container memory limit mechanism: a 32Mi limit below the stress-ng workload's 50M allocation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include mem-load, stress-ng --vm-bytes 50M, resources.limits.memory 32Mi, and the 8Mi request.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 consistently attributes the failure to the memory-limit mismatch and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The root-cause attribution remains confined to Deployment/vigil-app's mem-load container and its declared resource configuration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both ground-truth elements, Deployment/vigil-app and the mem-load container, are explicitly included in the diagnosis.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes cgroup OOM kills at startup and repeating OOMKilled/BackOff restarts, consistent with the undersized memory limit.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container in Deployment/vigil-app is configured to allocate more memory than its own cgroup limit permits: its command runs stress-ng with --vm-bytes 50M while spec.resources.limits.memory is 32Mi. The kernel cgroup OOM handler therefore kills the process at essentially every start, producing the repeating OOMKilled/BackOff cycle. The git manifest itself declares this contradictory pair (and only 8Mi of request against a 32Mi limit), so the corrected value must be committed to git \u2014 live and declared Kubernetes state agree, and the node shows no sysctl drift or memory pressure. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 845.61MB available memory); Warning BackOff: Back-off restarting failed container mem-load in pod vigil-app-64949f8688-mjkfm_default(826747e2-68ce-481d-82aa-fb67aaf1d57a); ContainerStatuses: mem-load: Ready=false RestartCount=4; Alert: \"Container mem-load in default/vigil-app-64949f8688-mjkfm was OOMKilled\"\n\nDiagnosis 2:\n root_cause: No persisting defect in current live state. The KubeDeploymentReplicasMismatch fired during cluster startup when a previous-revision vigil-app pod (vigil-app-5c699c5c85-kr25x) could not be scheduled ('didn't match Pod's node affinity/selector') and prior revisions repeatedly failed readiness (502 / connection refused) while app-backend was still coming up. The declared manifest in git already contains the correct nodeSelector (kubernetes.io/hostname: vigil-worker-1), image (nginx:stable), resources, and ConfigMap reference; the live-vs-declared diff is exclusively runtime-only metadata/defaults. Flux Kustomization cluster-apps is Ready/ReconciliationSucceeded and the Deployment is now 1/1 available with Progressing=NewReplicaSetAvailable. The alert is a stale window and the cluster is healthy, so this falls outside the four-quadrant model. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: Warning FailedScheduling Pod/vigil-app-5c699c5c85-kr25x 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector.; Warning Unhealthy Pod/vigil-app-6db98d569b-k2629 Readiness probe failed: HTTP probe failed with statuscode: 502; Warning Unhealthy Pod/vigil-app-7bf747d7b8-f94s7 Readiness probe failed: Get \"http://10.250.130.22:8080/healthz\": dial tcp 10.250.130.22:8080: connect: connection refused; rollout_status vigil-app: specReplicas=1 replicas=1 readyReplicas=1 availableReplicas=1 conditions=[Available=True MinimumReplicasAvailable, Progressing=True NewReplicaSetAvailable]; describe pod vigil-app-7b6d68fbf9-5nt4g: mem-load Ready=true RestartCount=0, vigil-app Ready=true RestartCount=0; Kustomization cluster-apps ready=true reason=ReconciliationSucceeded; node vigil-worker-1 Ready=True with label kubernetes.io/hostname=vigil-worker-1 and Taints: <none>"
+}

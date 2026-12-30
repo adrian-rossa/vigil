@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261229T230215Z-90fde6b6_deepseek-v4-1-flash-1017-cloud_12c929d",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app:mem-load, matching the ground-truth deployment/vigil-app and mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the mem-load memory limit as the single actionable defect and treats pod BackOff and reduced readiness as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component is vigil-app's mem-load container, exactly matching the fault origin rather than an unrelated healthy component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an excessively low container memory limit causing immediate cgroup-limit violations and repeated OOMKills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies resources.limits.memory: 32Mi, the sustained 50M stress-ng allocation, and the exact manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the failure to the injected memory-limit fault; the mentioned security-hardening gap is explicitly not implicated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No unrelated component is blamed; missing security hardening is explicitly described as secondary and not implicated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers the vigil-app Deployment, mem-load container, affected pod, and committed manifest, encompassing all ground-truth components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes sustained memory demand exceeding 32Mi, repeated OOMKills, container BackOff, restarts, and pod Ready 1/2.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app Deployment's mem-load container declares an internally contradictory memory budget in Git: stress-ng is launched with --vm 1 --vm-bytes 50M --vm-keep --timeout 0 (a sustained 50MiB VM allocation plus stress-ng overhead) while the container's resources.limits.memory is only 32Mi. The container therefore exceeds its cgroup memory limit immediately after start and is OOMKilled on every restart, leaving pod vigil-app-64949f8688-l7lmk at Ready 1/2 with the mem-load container in BackOff. The live object matches the declared manifest (only runtime metadata differs), so git itself carries the wrong limit and must be corrected. Secondary defect in the same file: no explicit runAsNonRoot/seccomp hardening is set, but it is not implicated here; the single actionable defect is the mem-load memory limit. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: describe_pod vigil-app-64949f8688-l7lmk: \"mem-load: Ready=false RestartCount=3\"; \"48s    Warning   BackOff               Back-off restarting failed container mem-load in pod vigil-app-64949f8688-l7lmk_default(7a4ece4b-3b58-4559-8420-fc2ec684acdc)\"; alert: 'Container mem-load in default/vigil-app-64949f8688-l7lmk was OOMKilled'; get_logs mem-load: \"stress-ng: info:  [1] dispatching hogs: 1 vm\"; declared manifest mem-load: command [\"stress-ng\",\"--vm\",\"1\",\"--vm-bytes\",\"50M\",\"--vm-keep\",\"--timeout\",\"0\"] with resources.limits.memory: \"32Mi\"\n\nDiagnosis 2:\n root_cause: No live fault in default/vigil-app: the KubeDeploymentReplicasMismatch alert is a stale, already-resolved condition. Deployment vigil-app has converged on revision 3 with specReplicas=1 and readyReplicas=1, its pod runs 2/2 with zero restarts, node vigil-worker-1 is Ready with no MemoryPressure or taints, the Flux Kustomization cluster-apps reports ReconciliationSucceeded at the current revision, and there are no out-of-band admission objects. The only semantic difference between live and declared manifests is the runtime-only deployment revision annotation; all other diff lines are server-defaulted fields and YAML formatting. Because every cluster and OS indicator is healthy while the alert still fires, this falls outside the four-quadrant repair model, and no manifest or host change is warranted. The PVC/longhorn event noise in the namespace belongs to postgresql-0 and redis-master-0, which both recovered to Running 1/1, and is unrelated to vigil-app. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: \n evidence: rollout_status: {\"specReplicas\":1,\"replicas\":1,\"updatedReplicas\":1,\"readyReplicas\":1,\"availableReplicas\":1,\"conditions\":[{\"type\":\"Available\",\"status\":\"True\",\"reason\":\"MinimumReplicasAvailable\"},{\"type\":\"Progressing\",\"status\":\"True\",\"reason\":\"NewReplicaSetAvailable\"}]}; get_pods: \"default\tvigil-app-66f6888cd4-q4kwp\tRunning\t2/2\"; describe_pod: \"mem-load: Ready=true RestartCount=0\" / \"vigil-app: Ready=true RestartCount=0\"; get_logs (vigil-app): \"/docker-entrypoint.sh: Configuration complete; ready for start up\" / \"2026/12/29 23:03:20 [notice] 1#1: start worker process 41\"; describe_node vigil-worker-1: \"MemoryPressure: False\" / \"Ready: True\" / \"Taints: <none>\"; get_kustomization_status cluster-apps: {\"ready\":true,\"reason\":\"ReconciliationSucceeded\",\"message\":\"Applied revision: eval/52561108440/k8s-4@sha1:1ab77ad40a86476dac6ed4983e9630aa522625fc\"}"
+}
