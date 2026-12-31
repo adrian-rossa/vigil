@@ -64,10 +64,11 @@ kubectl --kubeconfig "$EVAL_RUNNER_KUBECONFIG" \
 
 echo "between-scenarios: step 4.5/6 - reset Alertmanager notification state" >&2
 kubectl --kubeconfig "$EVAL_RUNNER_KUBECONFIG" \
-  delete pod -n monitoring -l app.kubernetes.io/name=alertmanager --ignore-not-found \
+  delete pod -n monitoring -l app.kubernetes.io/name=alertmanager --ignore-not-found --wait=false \
   || echo "between-scenarios: alertmanager pod delete failed, continuing" >&2
+sleep 5
 kubectl --kubeconfig "$EVAL_RUNNER_KUBECONFIG" \
-  wait --for=condition=Ready pod -n monitoring -l app.kubernetes.io/name=alertmanager --timeout=120s \
+  rollout status statefulset/alertmanager-kube-prometheus-stack-alertmanager -n monitoring --timeout=120s \
   || echo "between-scenarios: alertmanager ready wait timeout, continuing" >&2
  
 echo "between-scenarios: step 5/6 - start vigil-orchestrator" >&2
