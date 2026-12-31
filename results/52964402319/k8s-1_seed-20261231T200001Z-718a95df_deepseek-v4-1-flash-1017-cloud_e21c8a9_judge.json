@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261231T200001Z-718a95df_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Node sysctl drift is identified as the origin; vigil-app readiness and replica failures are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; app-backend is explicitly described as healthy and the Kubernetes manifest as correct.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies runtime sysctl drift disabling bridge netfilter, matching the injected net.bridge.bridge-nf-call-iptables mutation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies net.bridge.bridge-nf-call-iptables live value 0 versus declared value 1 on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as runtime kernel-parameter drift, with no conflicting or unrelated fault type proposed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No additional component is blamed; app-backend, node health, and Kubernetes manifest are explicitly cleared as causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis covers vigil-worker-1 and the affected vigil-app deployment, pod, nginx container, and backend connectivity.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes broken pod networking through ClusterIP, upstream timeouts, readiness failure, and unavailable replicas, consistent with the injected sysctl mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Runtime kernel-parameter drift on worker node vigil-worker-1: `net.bridge.bridge-nf-call-iptables` is live `0` while git (infra/nixos/modules/k3s/agent.nix) declares `lib.mkDefault 1`. With bridge netfilter call-out disabled on this k3s agent, pod-to-Service outbound connections through the ClusterIP are neither DNAT'd nor tracked correctly, so the vigil-app nginx container's proxy connections to app-backend (10.250.92.89:80) time out and eventually fail with 'connect: cannot assign requested address'. The container therefore never passes its /healthz readiness probe, the pod stays 1/2 Ready, the Deployment never reaches available replicas, and KubeDeploymentReplicasMismatch fires. The Kubernetes manifest itself is correct (diff is runtime metadata only) and the upstream app-backend is healthy; the node is Ready with no pressure and no taints, so re-activation of the declared NixOS configuration (which re-applies the declared sysctl) restores the desired state. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: topology_summary: \"DRIFT vigil-worker-1 net.bridge.bridge-nf-call-iptables: live=\\\"0\\\" declared=\\\"1\\\" (infra/nixos/modules/k3s/agent.nix)\"; get_sysctl: \"net.bridge.bridge-nf-call-iptables = 0\"; nginx log: \"2026/12/31 20:00:08 [error] 42#42: *61543 upstream timed out (110: Connection timed out) while connecting to upstream, client: 127.0.0.1, server: , request: \\\"GET / HTTP/1.1\\\", upstream: \\\"http://10.250.92.89:80/\\\"\"; pod event: \"Warning Unhealthy Readiness probe failed: Get \\\"http://10.250.129.5:80/healthz\\\": connect: cannot assign requested address\"; pod status: \"default vigil-app-6db98d569b-6phdm Running 1/2\"; control: app-backend log \"10.250.129.5:41048 \\\"GET /healthz HTTP/1.1\\\" 200 3 \\\"kube-probe/1.36\\\" 8.68\u00b5s\""
+}

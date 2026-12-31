@@ -1,0 +1,81 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261231T145210Z-e85e568d_deepseek-v4-1-flash-1017-cloud_3d8f30a",
+  "detection_used": "alert",
+  "n_runs": 3,
+  "fault_run_ids": [
+    "k8s-1_seed-20261231T145210Z-7ec0dcf2_deepseek-v4-1-flash-1017-cloud_3d8f30a",
+    "k8s-1_seed-20261231T145210Z-e85e568d_deepseek-v4-1-flash-1017-cloud_3d8f30a",
+    "k8s-1_seed-20261231T145210Z-7ec0dcf2_deepseek-v4-1-flash-1017-cloud_3d8f30a-try-2"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20261231T145210Z-7ec0dcf2_deepseek-v4-1-flash-1017-cloud_3d8f30a": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.129.13:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-fvjm5",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261231T145210Z-e85e568d_deepseek-v4-1-flash-1017-cloud_3d8f30a": {
+      "alertname": "KubePodNotReady",
+      "namespace": "monitoring",
+      "pod": "internal-worker-688bd665f9-mwgcs",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261231T145210Z-7ec0dcf2_deepseek-v4-1-flash-1017-cloud_3d8f30a-try-2": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.129.13:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-fvjm5",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 2,
+  "n_detected": 2,
+  "n_attributed": 2,
+  "n_remediated": 2,
+  "all_remediated": true,
+  "time_to_last_fix_s": 700.047,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-12-31T15:03:00Z",
+      "time_to_restore_s": 699.929,
+      "touched_paths": []
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "severity": "internal",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-12-31T15:03:01Z",
+      "time_to_restore_s": 700.047,
+      "touched_paths": []
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1-stepped",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261231T205708Z-81053e4c_deepseek-v4-1-flash-1017-cloud_191ddfa",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies Service/app-backend as the root-cause component, matching the fault specification.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It distinguishes the faulty Service from downstream vigil-app, whose nginx proxying and readiness probe fail consequently.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The backend workload is explicitly described as healthy on port 80; only its Service targetPort is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the injected service_target_port mechanism: Service traffic is forwarded to the wrong container port.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives concrete values: Service port 80, targetPort 8080, backend listen and containerPort 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "No conflicting fault type is attributed to app-backend; the diagnosis consistently describes its incorrect Service targetPort.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only the two known causes are blamed; vigil-app and nginx are described as downstream victims, not additional faults.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 covers Service/app-backend and affected deployment vigil-app, including nginx, readiness, availability, and alert impact.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes connection refused, nginx 502 responses, failed readiness, unavailable replicas, and KubeDeploymentReplicasMismatch.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies Deployment/internal-worker as the root-cause component, matching the fault specification.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the scheduling fault to internal-worker itself, not to its Pending pod or other downstream components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed for Cause 2; the three Ready nodes are cited only as scheduling evidence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies a bogus nodeSelector preventing internal-worker pods from scheduling, matching the injected deployment_node_selector mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact selector key kubernetes.io/hostname and mutated value nonexistent-bogus-node.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes Cause 2 to node-selector misconfiguration and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Cause 2 is scoped to internal-worker; the separately diagnosed app-backend issue is the other known incident cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Deployment/internal-worker, the sole target component for Cause 2, is explicitly identified and explained.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly describes FailedScheduling and a Pending, NotReady pod because no cluster node matches the bogus selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Separate root causes: internal-worker has an invalid nodeSelector, while app-backend Service targets the wrong port; only the latter causes downstream vigil-app failures.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment manifest in git pins pod scheduling with nodeSelector `kubernetes.io/hostname: nonexistent-bogus-node`, a hostname that matches none of the cluster's three Ready nodes, so the scheduler rejects the new ReplicaSet's pod on every node and it stays Pending/NotReady. The faulty value is present in the committed manifest (declared_drift), so Flux cannot self-heal it \u2014 Git must be corrected by removing the bogus nodeSelector. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-lx7mx: \"0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.\"; monitoring/internal-worker-688bd665f9-lx7mx STATUS=Pending READY=0/1; git manifest nodeSelector: \"kubernetes.io/hostname: nonexistent-bogus-node\"; get_nodes: vigil-control-plane-1/vigil-worker-1/vigil-worker-2 all STATUS=Ready; get_taints vigil-worker-1: \"Node vigil-worker-1 has no taints\"\n\nDiagnosis 2:\n root_cause: In git, the app-backend Service forwards to the wrong container port: Service spec declares 'port: 80, targetPort: 8080' while the app-backend Deployment in the same file runs hashicorp/http-echo with args '-listen=:80' and 'containerPort: 80'. kube-proxy therefore DNATs Service traffic to port 8080 on a pod that only listens on 80, giving connection refused. vigil-app's nginx proxies /healthz to ${REQUIRED_API_BASE} (http://app-backend) and receives 502, so its readiness probe never passes, the Deployment never reaches 1 available replica, and KubeDeploymentReplicasMismatch fires. The backend workload itself is healthy (returns 200 on :80); only the declared Service targetPort is wrong. root_cause_component: Service/app-backend\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: vigil-app nginx: \"2026/12/31 20:57:17 [error] 41#41: *23026 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: , request: \"GET / HTTP/1.1\", upstream: \"http://10.250.68.155:80/\", host: \"127.0.0.1:43555\"\"; Pod event: \"2s     Warning   Unhealthy             Readiness probe failed: HTTP probe failed with statuscode: 502\"; git manifest infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml Service: \"ports:\\n  - port: 80\\n    targetPort: 8080\" vs same-file Deployment: \"args:\\n        - -listen=:80\\n        - -text=ok\\n        ports:\\n        - containerPort: 80\"; backend healthy on :80: \"2026/12/31 20:55:35 app-backend 10.250.130.34:54882 \\\"GET / HTTP/1.1\\\" 200 3 \\\"python-httpx/0.28.1\\\"\""
+}

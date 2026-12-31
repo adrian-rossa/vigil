@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261231T200731Z-98d2e9aa_deepseek-v4-1-flash-1017-cloud_5296713",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/vigil-app:mem-load, matching the ground-truth deployment and container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies mem-load's memory limit as the origin and CrashLoop/BackOff as resulting symptoms, not separate causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is blamed; only Deployment/vigil-app:mem-load is identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies an excessively low container memory limit causing kernel OOM kills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies the mutated 32Mi limit, 50M workload, mem-load container, and required Git manifest change.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to container_memory_limit and does not introduce an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Attribution is limited to vigil-app's mem-load container; no uninvolved components are blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both ground-truth elements, Deployment/vigil-app and its mem-load container, are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes repeated OOM kills producing CrashLoop/BackOff, consistent with the 32Mi limit below the workload's working set.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: mem-load container's declared memory limit (32Mi) is smaller than the stress-ng workload it is configured to run (--vm-bytes 50M), so the kernel OOM-kills the process every time the VM stressor touches its 50MB allocation, producing CrashLoop/BackOff. Git itself holds the wrong limit value, so a git commit raising limits.memory above the 50M working set is required. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 245.64MB available memory); stress-ng: info:  [1] note: system has only 245 MB of free memory and swap, recommend using --oom-avoid; Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-64949f8688-m7wsm_default(68132a36-8dc6-46ac-ad89-2c6eeddecf10); ContainerStatuses: mem-load: Ready=false RestartCount=3"
+}

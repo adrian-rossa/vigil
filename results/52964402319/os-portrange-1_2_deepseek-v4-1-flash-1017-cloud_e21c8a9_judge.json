@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 2,
+  "primary_run_id": "os-portrange-1_2_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the origin to vigil-worker-1 sysctl drift, while describing kubelet readiness probe failures as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosis consistently names vigil-worker-1 as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime drift of net.ipv4.ip_local_port_range, exactly matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the mutated value 32000 32003 and declared restore value 32768 60999 on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes failure solely to the narrowed ephemeral port range, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; pod and kubelet probe failures are presented as symptoms, not contributing causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, vigil-worker-1, is explicitly included and correctly scoped.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It explains source-port exhaustion causing cannot assign requested address readiness failures, consistent with the narrowed port range.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Runtime drift of the kernel parameter net.ipv4.ip_local_port_range on vigil-worker-1: live value is \"32000 32003\" (a 4-port ephemeral range) while git declares \"32768 60999\". The exhausted local port range prevents the kernel from allocating a source port for the kubelet readiness probe connection to the pod, so /healthz probes fail with \"connect: cannot assign requested address\" and the pod never becomes Ready. The declared NixOS configuration is correct, so re-activating the host restores the full range. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-rn5rh Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": dial tcp 10.250.129.5:80: connect: cannot assign requested address; Warning Unhealthy Pod/vigil-app-6db98d569b-rn5rh Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); net.ipv4.ip_local_port_range = 32000\t32003; boot.kernel.sysctl.\"net.ipv4.ip_local_port_range\" = lib.mkDefault \"32768 60999\"; 127.0.0.1 - - [31/Dec/2026:16:04:06 +0000] \"GET / HTTP/1.1\" 200 3"
+}

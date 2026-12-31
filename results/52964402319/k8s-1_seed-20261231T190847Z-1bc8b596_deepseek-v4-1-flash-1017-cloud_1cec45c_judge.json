@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261231T190847Z-1bc8b596_deepseek-v4-1-flash-1017-cloud_1cec45c",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies root_cause_component as Deployment/vigil-app:mem-load, matching deployment/vigil-app and the mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to mem-load's memory limit and treats OOM kills, restarts, and BackOff as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "It explicitly states the vigil-app container is healthy and leaves its spec untouched, blaming only mem-load.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an insufficient container memory limit causing the mem-load workload to exceed its cgroup limit and be OOM-killed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the mutated 32Mi limit, 8Mi request, and stress-ng 50M allocation, matching the injected memory-limit details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to memory-limit misconfiguration without introducing an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved component is blamed; the healthy vigil-app container and nodeSelector diff are explicitly excluded as causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Deployment/vigil-app and its mem-load container, the complete component scope identified by the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes OOM kills, kubelet restarts, BackOff, and pod 1/2 readiness, consistent with the 32Mi limit below 50Mi usage.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared Deployment manifest is internally inconsistent: the mem-load container runs stress-ng with `--vm-bytes 50M` (a fixed 50MB virtual-memory allocation) while its container memory limit is declared as `32Mi`. The workload necessarily exceeds its own cgroup memory limit, so the kernel OOM-kills it and kubelet restarts it until it enters BackOff, leaving the pod 1/2 ready. Git declares request 8Mi / limit 32Mi which cannot accommodate the 50MB allocation. Fix is to raise the mem-load memory request/limit above the workload's 50MB allocation (e.g. request 64Mi, limit 128Mi) so the declared manifest is self-consistent. The vigil-app container itself is healthy (Ready=true, RestartCount=0), so its spec is left untouched. Note: the node-level pod nodeSelector is present in live but appears as a diff hunk only due to field ordering; the manifest read from git contains it. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 789.24MB available memory); Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-64949f8688-ftglk_default(10c3e94b-a0b9-48c1-b9ed-09b1221b4445); mem-load: Ready=false RestartCount=3; alert: Container mem-load in default/vigil-app-64949f8688-ftglk was OOMKilled"
+}

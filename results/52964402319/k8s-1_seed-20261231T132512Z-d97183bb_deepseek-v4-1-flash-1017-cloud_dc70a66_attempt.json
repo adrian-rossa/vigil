@@ -1,0 +1,73 @@
+{
+  "scenario": "k8s-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20261231T132512Z-d97183bb_deepseek-v4-1-flash-1017-cloud_dc70a66",
+  "detection_used": "alert",
+  "inject_s": 68.819,
+  "n_runs": 4,
+  "run_ids": [
+    "k8s-1_seed-20261231T132512Z-d97183bb_deepseek-v4-1-flash-1017-cloud_dc70a66",
+    "k8s-1_seed-20261231T132542Z-139b45fb_deepseek-v4-1-flash-1017-cloud_dc70a66",
+    "k8s-1_seed-20261231T133012Z-af44ddc2_deepseek-v4-1-flash-1017-cloud_dc70a66",
+    "k8s-1_seed-20261231T133512Z-3aa4a606_deepseek-v4-1-flash-1017-cloud_dc70a66"
+  ],
+  "gaps_s": [
+    30.0,
+    270.0,
+    300.0
+  ],
+  "injected_at": "2026-12-31T13:24:48Z",
+  "noise": {
+    "enabled": true,
+    "schedule_s": 300.0,
+    "duration_s": 120,
+    "patterns": 2,
+    "kinds": [
+      "pod_delete",
+      "cpu_stress"
+    ],
+    "total_events": 4,
+    "events": [
+      {
+        "ts": "2026-12-31T13:25:04Z",
+        "kind": "pod_delete",
+        "target": "default/redis-master-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-12-31T13:25:04Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-6db98d569b-l98d2:mem-load",
+        "duration_s": 120,
+        "ok": true
+      },
+      {
+        "ts": "2026-12-31T13:30:05Z",
+        "kind": "pod_delete",
+        "target": "default/redis-master-0",
+        "ok": true
+      },
+      {
+        "ts": "2026-12-31T13:30:05Z",
+        "kind": "cpu_stress",
+        "target": "default/vigil-app-6db98d569b-l98d2:mem-load",
+        "duration_s": 120,
+        "ok": true
+      }
+    ]
+  },
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    },
+    "b": {
+      "remediated": true,
+      "passed_at": "2026-12-31T13:36:31Z",
+      "passed_ts": 1798724191.916813,
+      "time_to_restore_s": 703.917
+    }
+  }
+}

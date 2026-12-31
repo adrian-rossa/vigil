@@ -1,0 +1,29 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 5,
+  "primary_run_id": "k8s-1_seed-20261231T210753Z-6d327f07_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "inject_s": 0.117,
+  "detect_s": 10.782,
+  "diagnosis_s": 14.133,
+  "remediation_s": 3.914,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 11.446,
+  "active_run_s": 34.657,
+  "lock_wait_s": 0.0,
+  "total_s": 149.452,
+  "per_run": [
+    {
+      "run_id": "k8s-1_seed-20261231T210753Z-6d327f07_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+      "inject_s": 0.117,
+      "detect_s": 10.782,
+      "diagnosis_s": 14.133,
+      "remediation_s": 3.914,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 11.446,
+      "active_run_s": 34.657,
+      "total_s": 149.452
+    }
+  ]
+}

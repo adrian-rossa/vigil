@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-4g",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261231T182212Z-279a04e3_deepseek-v4-1-flash-1017-cloud_b34fe37",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies Deployment/vigil-app and its nodeSelector as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis blames the Deployment declaration, while scheduling failures and unschedulable replicas are presented as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; Flux is explicitly described as faithfully applying the broken declaration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies an unsatisfiable nodeSelector preventing scheduling, matching the injected wrong-selector mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact key kubernetes.io/hostname, value nonexistent-bogus-node, and correct manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the fault to the bogus nodeSelector without introducing an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only Deployment/vigil-app is blamed; nodes and Flux are not identified as faulty contributors.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, Deployment/vigil-app, is explicitly included and scoped correctly.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis states no node matches the selector and every replica is rejected by the scheduler, consistent with Pending pods.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared Deployment pins pod placement with an unsatisfiable nodeSelector: `spec.template.spec.nodeSelector.kubernetes.io/hostname: nonexistent-bogus-node`. No node in the cluster carries that hostname label (only vigil-control-plane-1, vigil-worker-1, vigil-worker-2 exist), so the scheduler rejects every replica with 'didn't match Pod's node affinity/selector'. Because the value is present verbatim in the git manifest at eval/52964402319/k8s-4, Flux is faithfully applying a broken declaration rather than drifting from a correct one. Fix: remove the bogus nodeSelector (or set it to a real node hostname) so the pod can be placed on a Ready worker. root_cause_component: Deployment/vigil-app:nodeSelector(kubernetes.io/hostname=nonexistent-bogus-node)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning\\tFailedScheduling\\tPod/vigil-app-5c699c5c85-8rdwc\\t0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.\nDeclared manifest (git): `nodeSelector:` / `  kubernetes.io/hostname: nonexistent-bogus-node`\nget_nodes: `vigil-control-plane-1 Ready`, `vigil-worker-1 Ready`, `vigil-worker-2 Ready` (no node named nonexistent-bogus-node)"
+}

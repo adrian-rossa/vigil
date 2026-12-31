@@ -1,0 +1,67 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20261231T163906Z-1c31ff23_deepseek-v4-1-flash-1017-cloud_20148dc",
+  "detection_used": "alert",
+  "n_runs": 2,
+  "fault_run_ids": [
+    "k8s-1_seed-20261231T163906Z-1c31ff23_deepseek-v4-1-flash-1017-cloud_20148dc",
+    "k8s-1_seed-20261231T163906Z-bf5fc5d4_deepseek-v4-1-flash-1017-cloud_20148dc"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20261231T163906Z-1c31ff23_deepseek-v4-1-flash-1017-cloud_20148dc": {
+      "alertname": "KubePodNotReady",
+      "namespace": "monitoring",
+      "pod": "internal-worker-688bd665f9-b4r6c",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20261231T163906Z-bf5fc5d4_deepseek-v4-1-flash-1017-cloud_20148dc": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.12:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-rn77k",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 2,
+  "n_detected": 2,
+  "n_attributed": 2,
+  "n_remediated": 2,
+  "all_remediated": true,
+  "time_to_last_fix_s": 236.886,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-12-31T16:42:08Z",
+      "time_to_restore_s": 236.777,
+      "touched_paths": []
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "severity": "internal",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2026-12-31T16:42:08Z",
+      "time_to_restore_s": 236.886,
+      "touched_paths": []
+    }
+  ]
+}

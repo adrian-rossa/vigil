@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-4g",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261231T144540Z-1c738771_deepseek-v4-1-flash-1017-cloud_1abbfaf",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies Deployment/vigil-app and its pod-template nodeSelector as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Deployment configuration is identified as root cause; pod vigil-app-5c699c5c85-znctw Pending is described as the resulting symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "Only Deployment/vigil-app is blamed; existing control-plane and worker nodes are cited as healthy scheduling evidence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies an invalid nodeSelector preventing scheduling, matching the injected wrong-selector mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node and the exact manifest path requiring correction.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "No unrelated fault type is proposed; FailedScheduling and Pending are consistently attributed to the bogus nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis does not blame any additional component; nodes and scheduler events serve only as supporting evidence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers Deployment/vigil-app, its committed manifest, and the affected Pending pod.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states pods remain permanently Pending because none of the three nodes matches the selector, matching ground truth.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment's pod template pins scheduling with spec.template.spec.nodeSelector kubernetes.io/hostname: nonexistent-bogus-node, a hostname that does not exist in the cluster (only vigil-control-plane-1, vigil-worker-1, vigil-worker-2 exist). Every scheduler attempt is rejected with \"3 node(s) didn't match Pod's node affinity/selector\", leaving pod vigil-app-5c699c5c85-znctw permanently Pending. The bogus value is present in the declared manifest in git, so the manifest itself must be corrected (remove the nodeSelector or point it at a real node), not reconciled from live state. root_cause_component: Deployment/vigil-app:nodeSelector=kubernetes.io/hostname:nonexistent-bogus-node\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning FailedScheduling Pod/vigil-app-5c699c5c85-znctw 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.; Describe pod vigil-app-5c699c5c85-znctw: Status: Pending, Node: (empty); get_nodes: vigil-control-plane-1 Ready, vigil-worker-1 Ready, vigil-worker-2 Ready (no node named nonexistent-bogus-node); declared manifest git content: nodeSelector:\\n  kubernetes.io/hostname: nonexistent-bogus-node"
+}

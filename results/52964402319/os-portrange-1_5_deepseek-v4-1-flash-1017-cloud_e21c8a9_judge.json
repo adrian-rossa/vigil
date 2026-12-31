@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 5,
+  "primary_run_id": "os-portrange-1_5_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies host sysctl drift as the origin and the nginx readiness probe and KubePodNotReady alert as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is identified as the fault origin; vigil-worker-2 is cited only as a healthy comparison.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime kernel parameter drift narrowing net.ipv4.ip_local_port_range, exactly matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the mutated range 32000 32003, declared range 32768 60999, affected key, host, and four-port capacity.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the fault to ephemeral-port-range sysctl drift, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The sidecar is described as generating load that exhausts the narrowed range, while blame remains on vigil-worker-1 sysctl drift.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It mentions vigil-worker-1 and the affected vigil-app pod, covering the host and deployment identified in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes ephemeral-port exhaustion causing connection failures, readiness probe failures, and KubePodNotReady under load.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Runtime kernel parameter drift on vigil-worker-1: net.ipv4.ip_local_port_range is restricted to only 4 ephemeral ports (32000 32003) instead of the declared 32768 60999. The stress-ng mem-load sidecar on vigil-app-6db98d569b-bgllg consumes outbound ports and exhausts the tiny range, so the nginx readiness probe cannot open a connection (\"connect: cannot assign requested address\"), leaving KubePodNotReady firing. Git declares the correct value in infra/nixos/modules/k3s/agent.nix, so re-activating the host restores the declared sysctl. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": dial tcp 10.250.130.5:80: connect: cannot assign requested address; Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); net.ipv4.ip_local_port_range = 32000\t32003 (live on vigil-worker-1, declared \"32768 60999\" in infra/nixos/modules/k3s/agent.nix); vigil-worker-2 = 32768\t60999</vigil-data-659e2d1cbb8d>"
+}

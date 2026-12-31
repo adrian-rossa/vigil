@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 4,
+  "primary_run_id": "os-portrange-1_4_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Host sysctl drift is identified as the origin; vigil-app readiness failures and NotReady status are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis blames only vigil-worker-1's drifted kernel setting, not a healthy or unrelated component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime drift of net.ipv4.ip_local_port_range from declared NixOS configuration, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact key, mutated value 32000 32003, expected value 32768 60999, and four available ephemeral ports.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "No unrelated fault type is proposed; source-port exhaustion directly follows from the narrowed ephemeral port range.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Kubelet probes and vigil-app are treated as symptoms, while only the host's drifted sysctl setting is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers vigil-worker-1 and the affected vigil-app deployment through its failing pod readiness probes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It explains that four ephemeral ports prevent outbound probe connections, causing readiness timeouts and KubePodNotReady under the injected narrowing.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Kernel ephemeral port range on the host drifted from declared NixOS config: net.ipv4.ip_local_port_range is live \\\"32000 32003\\\" but git declares \\\"32768 60999\\\" (infra/nixos/modules/k3s/agent.nix). With only 4 ephemeral ports available, outbound/probe TCP connections on vigil-worker-1 fail to acquire a source port, causing kubelet readiness probes against vigil-app to time out and the pod to be marked NotReady (KubePodNotReady). Git is correct; the host activation is stale. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: get_sysctl: net.ipv4.ip_local_port_range = 32000\\t32003 (git declares \"32768 60999\" in infra/nixos/modules/k3s/agent.nix); describe_pod vigil-app-6db98d569b-6phdm: \"Warning Unhealthy Readiness probe failed: Get \\\"http://10.250.129.5:80/healthz\\\": dial tcp 10.250.129.5:80: connect: cannot assign requested address\"; also \"Warning Unhealthy Readiness probe failed: Get \\\"http://10.250.129.5:80/healthz\\\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\"; describe_node vigil-worker-1: \"Ready: True ... MemoryPressure: False DiskPressure: False PIDPressure: False ... Taints: <none>\"; get_sysctl: net.bridge.bridge-nf-call-iptables = 1 (matches declared lib.mkDefault 1)"
+}

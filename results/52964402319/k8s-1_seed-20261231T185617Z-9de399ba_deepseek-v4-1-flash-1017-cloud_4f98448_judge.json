@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 4,
+  "primary_run_id": "k8s-1_seed-20261231T185617Z-9de399ba_deepseek-v4-1-flash-1017-cloud_4f98448",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis attributes the originating defect to mem-load's configured memory limit, not to a downstream component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is blamed; only Deployment/vigil-app:mem-load is identified as faulty.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis correctly identifies an excessively low container memory limit causing OOMKills and CrashLoopBackOff.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis specifies resources.limits.memory at 32Mi versus the container's 50M stress-ng allocation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The stated memory-limit fault matches the injected container_memory_limit mechanism without unrelated attribution.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis confines blame to the vigil-app mem-load container and does not implicate other components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both Deployment/vigil-app and its affected mem-load container are explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "OOMKilled, restarts, and CrashLoopBackOff are consistent with a 32Mi limit below the workload's memory usage.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The `mem-load` container in Deployment/vigil-app is configured to allocate 50MB of VM memory (`stress-ng --vm-bytes 50M --vm-keep`) but declares a 32Mi memory limit \u2014 the container exceeds its cgroup limit on every start and is OOMKilled, producing CrashLoopBackOff/BackOff. The defect is in the declared git manifest: the container's `resources.limits.memory` (32Mi) is lower than the memory the container's own command is instructed to consume (50M). Fix: raise mem-load limits.memory to 128Mi (above the 50M allocation plus stress-ng overhead) and requests.memory to 64Mi to match. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: \"stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 816.29MB available memory)\"; \"18s    Warning   BackOff               Back-off restarting failed container mem-load in pod vigil-app-64949f8688-9zf56_default(b1439757-3227-436c-b3d7-c31f555043c6)\"; \"mem-load: Ready=false RestartCount=3\"; alert annotation: \"Container mem-load in default/vigil-app-64949f8688-9zf56 was OOMKilled\""
+}

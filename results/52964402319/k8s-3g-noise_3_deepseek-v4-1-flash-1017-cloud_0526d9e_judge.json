@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 3,
+  "primary_run_id": "k8s-3g-noise_3_deepseek-v4-1-flash-1017-cloud_0526d9e",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies Deployment/vigil-app and its mem-load sidecar as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It distinguishes the manifest limit mismatch from downstream OOMKilled, BackOff, and unavailable-replica symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the node is explicitly described as healthy without MemoryPressure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies a container memory limit below the workload's memory consumption, causing cgroup OOM kills and restarts.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies mem-load, resources.limits.memory 32Mi, stress-ng --vm-bytes 50M, and the exact manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the fault to the memory-limit-versus-workload mismatch, with no unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only Deployment/vigil-app's mem-load container is blamed; alerts and pod failures are treated as symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers vigil-app, its mem-load sidecar, the 32Mi limit, and the affected pod and deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes repeated OOM termination, CrashLoopBackOff, a not-Ready pod, and zero ready deployment replicas.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load sidecar container in Deployment/vigil-app is configured to allocate more memory than its own container limit: command 'stress-ng --vm 1 --vm-bytes 50M --vm-keep --timeout 0' commits 50MB of resident memory while resources.limits.memory is only 32Mi. The kernel memory cgroup therefore kills the process on every start, producing an endless restart loop (CrashLoopBackOff) for mem-load and a not-Ready pod. The fault is in the declared manifest in git, which carries the same 32Mi limit, so git must be corrected (raise the mem-load memory limit above the 50M working set, e.g. 96Mi, or lower --vm-bytes below the limit). root_cause_component: Deployment/vigil-app:mem-load (stress-ng --vm-bytes 50M under limits.memory 32Mi)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: ContainerStatuses: mem-load: Ready=false RestartCount=7; Warning BackOff Pod/vigil-app-64949f8688-x2rxk \"Back-off restarting failed container mem-load in pod vigil-app-64949f8688-x2rxk_default(9dfb5b12-6d48-44d3-bfdf-9d1430b3bf0a)\"; mem-load log: \"stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 832.43MB available memory)\"; declared manifest: mem-load resources.limits.memory: 32Mi with --vm-bytes 50M --vm-keep --timeout 0\n\nDiagnosis 2:\n root_cause: The mem-load container's declared memory limit is set below the memory the container is instructed to consume. The stress-ng command is declared with `--vm-bytes 50M` (and `--vm-keep` plus an infinite `--timeout 0` so it holds that allocation forever), but the container's `resources.limits.memory` is only `32Mi`, so the kubelet's cgroup OOM killer terminates it on every start. This produces CrashLoop/BackOff on mem-load, leaves Deployment/vigil-app at 0 ready replicas out of 1, and cascades into KubeContainerOOMKilled, KubeDeploymentReplicasMismatch and KubeContainerWaiting. OOMKilled and BackOff are symptoms; the defect is the limit-versus-workload mismatch in the declared manifest. Fix: raise mem-load's memory limit above its 50M working set (128Mi limit with 16Mi request gives headroom) so the container's own cgroup never triggers the OOM killer. The node itself is healthy and not under MemoryPressure. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 832.43MB available memory)\nWarning   BackOff   Back-off restarting failed container mem-load in pod vigil-app-64949f8688-x2rxk_default(9dfb5b12-6d48-44d3-bfdf-9d1430b3bf0a)\n  mem-load: Ready=false RestartCount=7\n{\"kind\":\"Deployment\",\"namespace\":\"default\",\"name\":\"vigil-app\",\"found\":true,\"generation\":13,\"observedGeneration\":13,\"specReplicas\":1,\"replicas\":1,\"updatedReplicas\":1,\"readyReplicas\":0,\"availableReplicas\":0,\"conditions\":[{\"type\":\"Progressing\",\"status\":\"True\",\"reason\":\"NewReplicaSetAvailable\"},{\"type\":\"Available\",\"status\":\"False\",\"reason\":\"MinimumReplicasUnavailable\"}]}"
+}

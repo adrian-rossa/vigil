@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1-stepped",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20261231T173036Z-3669750f_deepseek-v4-1-flash-1017-cloud_ce9fa21",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies Service/app-backend and its port 80 to targetPort 8080 configuration as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It distinguishes the Service port mismatch from downstream vigil-app connection refused, 502 responses, readiness failure, and unavailable replicas.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The primary fault origin matches Service/app-backend; vigil-app failures are described as consequences rather than the originating misconfiguration.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the injected Service targetPort misconfiguration: app-backend routes port 80 to targetPort 8080.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include Service port 80, targetPort 8080, container listener :80, and the correct app-backend manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The Service target-port diagnosis matches the injected fault type and parameters without substituting an unrelated mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It additionally blames an uninvolved mem-load stress-ng container and tight memory limits as a secondary defect.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 covers Service/app-backend and affected vigil-app; Diagnosis 1 separately covers the other known internal-worker cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It consistently describes backend connection refusal, nginx 502 responses, failed readiness, and vigil-app replica unavailability.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies Deployment/internal-worker as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies internal-worker's nodeSelector as the origin and the new pod's Pending state as the downstream effect.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 2 additionally blames mem-load memory pressure and limits, which are not ground-truth fault origins.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies a nonexistent nodeSelector preventing internal-worker pod scheduling.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname=nonexistent-bogus-node and the internal-worker pod template.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The internal-worker diagnosis attributes the fault specifically to the bogus node selector, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 2 blames an additional mem-load memory-pressure defect absent from the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Deployment/internal-worker, the required Cause 2 component, is explicitly included.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes FailedScheduling, an unplaceable Pending pod, and the new ReplicaSet never becoming ready.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Diagnoses identify separate root causes: internal-worker\u2019s invalid nodeSelector and app-backend\u2019s Service targetPort mismatch; no causal link is described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment internal-worker pod template pins spec.nodeSelector kubernetes.io/hostname=nonexistent-bogus-node, a hostname that does not exist in the cluster (only vigil-control-plane-1, vigil-worker-1, vigil-worker-2 exist). The scheduler therefore cannot place the new ReplicaSet's pod, which stays Pending (FailedScheduling: 3 node(s) didn't match Pod's node affinity/selector) and never becomes ready. The bogus nodeSelector is committed in git (declared_yaml), so declared state itself is wrong and must be corrected in the manifest; the previous ReplicaSet pod internal-worker-6c497f457c-8trkt remains Running on vigil-worker-2. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning\tFailedScheduling\tPod/internal-worker-688bd665f9-tswhp\t0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.\ndeclared manifest contains:\n      nodeSelector:\n        kubernetes.io/hostname: nonexistent-bogus-node\n\nDiagnosis 2:\n root_cause: Declared git manifests contain a Service/Deployment port mismatch: Service app-backend routes port 80 to targetPort 8080 while the app-backend container (hashicorp/http-echo, args -listen=:80) listens on 80, so vigil-app's nginx (proxy_pass ${REQUIRED_API_BASE} = http://app-backend) receives connection refused and returns 502 on /healthz. The failing readiness probe keeps vigil-app at 1/2 Ready, leaving the Deployment at 0 available replicas and firing KubeDeploymentReplicasMismatch. A secondary defect in the same vigil-app manifest is the mem-load stress-ng container (50M vm pressure) combined with tight 96Mi/128Mi memory limits, which produced repeated BackOff restarts of mem-load. root_cause_component: Service/app-backend:80->8080 (should target 80) + Deployment/vigil-app readiness-probe failure\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2026/12/31 17:31:12 [error] 41#41: *34910 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: , request: \"GET / HTTP/1.1\", upstream: \"http://10.250.125.41:80/\", host: \"127.0.0.1:57777\"; | 127.0.0.1 - - [31/Dec/2026:17:31:12 +0000] \"GET / HTTP/1.1\" 502 157 \"-\" \"python-httpx/0.28.1\" \"-\"; | Warning Unhealthy Pod/vigil-app-6db98d569b-lxm55 Readiness probe failed: HTTP probe failed with statuscode: 502; | Warning BackOff Pod/vigil-app-64949f8688-55mp2 Back-off restarting failed container mem-load in pod vigil-app-64949f8688-55mp2_default(dae39489-3999-4adb-b6c0-c9c7fd4a425f); | declared Service: ports: - port: 80, targetPort: 8080 ; declared Deployment app-backend: args: - -listen=:80"
+}

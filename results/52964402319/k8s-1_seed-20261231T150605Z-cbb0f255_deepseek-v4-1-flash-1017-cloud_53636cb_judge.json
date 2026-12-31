@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-samefile-1",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20261231T150605Z-cbb0f255_deepseek-v4-1-flash-1017-cloud_53636cb",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies Deployment/vigil-app as the root-cause component, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It locates the defect in the vigil-app Deployment manifest and treats OOM kills and restarts as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy or unrelated component is identified as the fault origin; blame remains on Deployment/vigil-app.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the mem-load container's excessive memory limit configuration causing cgroup OOM kills, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies mem-load, the 32Mi memory limit, 50M stress-ng allocation, OOMKilled status, and previous 96Mi limit.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The memory-limit and OOM characterization matches the fault specification without substituting an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It blames only the two vigil-app manifest defects; the additional readiness-probe defect is the other known cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes Deployment/vigil-app and its mem-load container, covering all components relevant to Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes mem-load exceeding its 32Mi cgroup limit, causing OOM kills, BackOff restarts, and container unreadiness.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly identifies Deployment/vigil-app as the root_cause_component, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the readiness failure to the vigil-app Deployment manifest, not to downstream pod or probe symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; both identified defects are within Deployment/vigil-app.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies a readiness probe misconfiguration: the vigil-app container probes port 8080 while nginx listens on 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include container vigil-app, readinessProbe, wrong port 8080, correct port 80, and /healthz.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The readiness failure is correctly characterized as connection refused from probing a closed port, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only Deployment/vigil-app defects are blamed; the separately known mem-load memory defect is permitted and no unrelated component is implicated.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes Deployment/vigil-app and specifically its vigil-app container, covering all Cause 2 components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes readiness probe connection refusal on port 8080 and the resulting pod 0/2 Ready impact.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Diagnosis explicitly identifies two independent manifest defects: mem-load\u2019s undersized memory limit causing OOM kills, and vigil-app\u2019s readiness probe targeting port 8080 instead of nginx port 80.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Two independent defects in the declared Deployment/vigil-app manifest (live pod matches git, so the commit itself is wrong). (1) mem-load container memory limit is declared as 32Mi while its own command launches stress-ng with --vm-bytes 50M, so the stressor necessarily exceeds the cgroup limit and the kernel OOM-kills it, producing the KubeContainerOOMKilled alert and BackOff restarts; the previous-good revision (ReplicaSet vigil-app-6db98d569b, revision 8) set limits.memory: 96Mi for the same 50M stressor. (2) The vigil-app container readinessProbe targets port 8080, but nginx (nginx:stable) listens on 80 per the served config, so /healthz is probed on a closed port and readiness fails with connection refused, leaving the pod 0/2 Ready; prior ReplicaSet revisions correctly probed port 80. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Container mem-load in default/vigil-app-7bf747d7b8-tc7j9 was OOMKilled; mem-load: Ready=false RestartCount=3; Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-7bf747d7b8-tc7j9_default(a3e3c21f-bc53-45c4-945e-e22aa05fed34); stress-ng: info: [6] vm: using 50MB per stressor instance (total 50MB of 659.26MB available memory); Warning Unhealthy Readiness probe failed: Get \"http://10.250.130.22:8080/healthz\": dial tcp 10.250.130.22:8080: connect: connection refused"
+}

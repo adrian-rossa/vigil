@@ -1,0 +1,39 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 4,
+  "primary_run_id": "os-portrange-1_4_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "detection_used": "synthetic",
+  "inject_s": 0.178,
+  "n_runs": 1,
+  "run_ids": [
+    "os-portrange-1_4_deepseek-v4-1-flash-1017-cloud_e21c8a9"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-12-31T19:46:31Z",
+  "traffic": {
+    "profile": [
+      50,
+      200,
+      50
+    ],
+    "duration_s": 212.587,
+    "total_requests": 21091,
+    "ok_2xx": 21091,
+    "errors": 0,
+    "http_errors": 0,
+    "transport_errors": 0,
+    "last_error": null,
+    "error_rate": 0.0,
+    "p50_ms": 9.6,
+    "p95_ms": 19.46,
+    "p99_ms": 30.93
+  },
+  "probe_results": {
+    "a": {
+      "remediated": true,
+      "passed_at": "2026-12-31T19:50:14Z",
+      "passed_ts": 1798746614.2676158,
+      "time_to_restore_s": 223.268
+    }
+  }
+}
