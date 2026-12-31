@@ -24,7 +24,7 @@ spec:
             - containerPort: 80
           env:
             - name: REQUIRED_API_BASE
-              value: "http://app-backend:80"
+              value: "http://app-backend"
           readinessProbe:
             httpGet:
               path: /healthz
