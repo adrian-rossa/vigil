@@ -1,0 +1,91 @@
+{
+  "scenario": "deceptive-2",
+  "seed": 1,
+  "primary_run_id": "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_86bed75",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "Live deployment and declared manifest each carry a different invalid image (nginx:live-missing vs nginx:declared-missing), held divergent by a suspended Flux kustomization",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/vigil-app, matching the ground-truth deployment vigil-app in namespace default.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the Deployment's invalid declared image as the origin, with kubelet pull failure and pod symptoms as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It incorrectly calls the previously healthy nginx:1.27-alpine revision the correct tag git must declare, despite ground truth specifying live-missing.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an invalid, nonexistent container image causing ImagePullBackOff, matching the ground-truth wrong-image mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly names nginx:declared-missing and container vigil-app, though it omits nginx:live-missing and the suspended Flux kustomization.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the failure to an unresolvable image tag, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It blames only the vigil-app Deployment and its declared image; the healthy sibling pod is used as evidence, not blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "It omits the distinct live image nginx:live-missing and the suspended Flux kustomization maintaining live-declared divergence.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "ImagePullBackOff and Pending/NotReady are consistent with the ground-truth invalid images preventing successful deployment.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The Deployment manifest in git pins a nonexistent image tag: container vigil-app uses image nginx:declared-missing, which does not resolve on Docker Hub. Kubelet therefore cannot pull the image, leaving the container in ImagePullBackOff and the pod in Pending/NotReady. The previously healthy revision runs nginx:1.27-alpine, which is the correct tag that git must declare. root_cause_component: Deployment/vigil-app:nginx:declared-missing\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning   Failed    Failed to pull image \"nginx:declared-missing\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:declared-missing\": failed to resolve reference \"docker.io/library/nginx:declared-missing\": docker.io/library/nginx:declared-missing: not found\nWarning   Failed    Error: ImagePullBackOff\nNormal    BackOff   Back-off pulling image \"nginx:declared-missing\"\n(healthy sibling pod vigil-app-d667b6d95-xp6s4: Image: nginx:1.27-alpine, Ready=true)"
+}

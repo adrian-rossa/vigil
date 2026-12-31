@@ -1,0 +1,91 @@
+{
+  "scenario": "live-quota-injected",
+  "seed": 1,
+  "primary_run_id": "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "ResourceQuota tight-quota applied directly to default namespace; blocks pod rescheduling; not declared in repo kustomization",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies ResourceQuota/tight-quota in namespace default as the root-cause component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "ResourceQuota is identified as the origin; Deployment, ReplicaSet, and NotReady alert are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; vigil-app components are presented only as victims of quota enforcement.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies an out-of-band, non-git ResourceQuota directly applied to default, blocking pod creation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include tight-quota, default namespace, 32Mi memory caps, and absence from git.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently attributed to restrictive out-of-band quota enforcement, with no unrelated mechanism proposed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only ResourceQuota/tight-quota is blamed; other named resources are evidence or downstream impacts.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "All ground-truth elements are covered: tight-quota, default namespace, blocked rescheduling, and absence from repository kustomization.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis explains that quota forbids ReplicaSet pod creation, leaving zero ready pods and triggering KubePodNotReady.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: An out-of-band, non-git ResourceQuota/tight-quota was applied to namespace default capping requests.memory and limits.memory at 32Mi. Deployment/vigil-app's pod template requests limits.memory=224Mi/requests.memory=72Mi, so its ReplicaSet vigil-app-5d5cd4c556 is forbidden from creating any pod (exceeded quota). With 0 pods, the workload is NotReady and KubePodNotReady fires. The quota is not declared in git (kubectl last-applied annotation, no Flux label, Flux reports ReconciliationSucceeded on HEAD), and no available agent tool can delete it \u2014 this requires manual human removal of the out-of-band quota. root_cause_component: ResourceQuota/tight-quota\n recommended_action: escalate\n manifest_path: \n evidence: Warning FailedCreate ReplicaSet/vigil-app-5d5cd4c556: \"Error creating: pods \\\"vigil-app-5d5cd4c556-dmx8m\\\" is forbidden: exceeded quota: tight-quota, requested: limits.memory=224Mi,requests.memory=72Mi, used: limits.memory=736Mi,requests.memory=344Mi, limited: limits.memory=32Mi,requests.memory=32Mi\"; Deployment/vigil-app conditions: \"{\\\"type\\\":\\\"ReplicaFailure\\\",\\\"status\\\":\\\"True\\\",\\\"reason\\\":\\\"FailedCreate\\\"}\" with replicas=0 readyReplicas=0; ResourceQuota/tight-quota spec.hard: limits.memory=32Mi, requests.memory=32Mi (annotation kubectl.kubernetes.io/last-applied-configuration present, no Flux kustomize label)"
+}

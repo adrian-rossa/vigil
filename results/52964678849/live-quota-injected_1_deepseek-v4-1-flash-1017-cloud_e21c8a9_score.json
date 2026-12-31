@@ -1,0 +1,27 @@
+{
+  "scenario": "live-quota-injected",
+  "seed": 1,
+  "primary_run_id": "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "detection_used": "synthetic",
+  "n_runs": 1,
+  "fault_run_ids": [
+    "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_e21c8a9"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_e21c8a9": {
+      "alertname": "KubePodNotReady",
+      "namespace": "default"
+    }
+  },
+  "n_faults": 0,
+  "n_detected": 0,
+  "n_attributed": 0,
+  "n_remediated": 0,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": []
+}

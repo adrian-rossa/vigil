@@ -1,0 +1,29 @@
+{
+  "scenario": "k8s-5g",
+  "seed": 1,
+  "primary_run_id": "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_07d978c",
+  "inject_s": 186.61,
+  "detect_s": 0.98,
+  "diagnosis_s": 7.202,
+  "remediation_s": 9.238,
+  "gate_s": 19.129,
+  "reconcile_s": 95.0,
+  "watchdog_s": 10.0,
+  "active_run_s": 146.194,
+  "lock_wait_s": 0.0,
+  "total_s": 148.0,
+  "per_run": [
+    {
+      "run_id": "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_07d978c",
+      "inject_s": 186.61,
+      "detect_s": 0.98,
+      "diagnosis_s": 7.202,
+      "remediation_s": 9.238,
+      "gate_s": 19.129,
+      "reconcile_s": 95.0,
+      "watchdog_s": 10.0,
+      "active_run_s": 146.194,
+      "total_s": 148.0
+    }
+  ]
+}

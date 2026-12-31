@@ -1,0 +1,91 @@
+{
+  "scenario": "os-1g",
+  "seed": 1,
+  "primary_run_id": "os-1g_1_deepseek-v4-1-flash-1017-cloud_dc76819",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1/default.nix commits services.k3s.enable = lib.mkForce false on chore/eval-cluster-baseline",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify vigil-worker-1 and its default.nix configuration as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis distinguishes the vigil-worker-1 configuration defect from downstream k3s, node, and app-backend symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; vigil-worker-2 is mentioned only as a healthy comparison.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis identifies k3s being disabled through the committed NixOS configuration, matching the injected mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly cites services.k3s.enable = lib.mkForce false in infra/nixos/hosts/vigil-worker-1/default.nix.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the root cause to the erroneous k3s disable override, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Other components are described only as downstream effects; no uninvolved component is assigned root-cause blame.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, vigil-worker-1/default.nix, is explicitly identified in both diagnoses.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The described impact\u2014k3s stopped, node NotReady, and downstream workload unavailability\u2014is consistent with disabling the k3s agent.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared NixOS config for host vigil-worker-1 sets `services.k3s.enable = lib.mkForce false;` in infra/nixos/hosts/vigil-worker-1/default.nix, disabling the k3s agent on a node that must run it to be a Kubernetes worker. The `vigilAutoReconciler` timer activated this generation (gen 4, 23:32:37): switch-to-configuration stopped k3s.service and removed the obsolete /etc/tmpfiles.d/10-k3s.conf symlink, then attempted to start k3s.service again while a stale unit fragment remained in /etc/systemd/system, which failed with \"Unit k3s.service has a bad unit file setting.\" k3s.service is now inactive/dead and bad-setting, so the kubelet is no longer renewing its lease (last LeaseRenewTime 22:32:32Z), the node reports Ready=Unknown with unreachable taints, and KubeNodeNotReady fires. The k3s package remains installed via common/packages.nix, which is why containerd shims and workloads linger, but no valid unit is generated while k3s is disabled. The k3s enable flag in git is the defect; reconciling/rebuilding from this config will keep the node NotReady. root_cause_component: vigil-worker-1\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: switch-to-configuration[50646]: stopping the following units: k3s.service, systemd-tmpfiles-resetup.service; switch-to-configuration[50678]: removing obsolete symlink '/etc/tmpfiles.d/10-k3s.conf'...; switch-to-configuration[50646]: starting the following units: k3s.service, systemd-tmfiles-resetup.service; vigil-auto-reconcile-start[50645]: Failed to start k3s.service: Unit k3s.service has a bad unit file setting.; k3s.service Loaded: bad-setting (Reason: Unit k3s.service has a bad unit file setting.) Active: inactive (dead); describe_node: Ready: Unknown, Taints: node.kubernetes.io/unreachable=:NoSchedule, node.kubernetes.io/unreachable=:NoExecute; git declared_yaml: services.k3s.enable = lib.mkForce false;\n\nDiagnosis 2:\n root_cause: The declared NixOS configuration for vigil-worker-1 forcibly disables the k3s agent (`services.k3s.enable = lib.mkForce false;`), which is the wrong value in git. As a result k3s.service is in a bad-setting/inactive state on generation 4, the kubelet stops renewing its node lease (LeaseRenewTime stale, Ready condition Unknown), and the node is tainted node.kubernetes.io/unreachable. The app-backend pod is pinned to that host by nodeSelector and can no longer report readiness, so the Deployment never reaches availableReplicas == specReplicas and KubeDeploymentReplicasMismatch fires. The fix is to remove the erroneous k3s disable override in git (matching the healthy peer vigil-worker-2), then rebuild the host to restore the k3s agent and node readiness. root_cause_component: vigil-worker-1\n recommended_action: git_commit_nix\n manifest_path: infra/nixos/hosts/vigil-worker-1/default.nix\n evidence: get_systemd_status k3s.service: \"Loaded: bad-setting (Reason: Unit k3s.service has a bad unit file setting.)\" / \"Active: inactive (dead) since Thu 2026-12-31 23:32:37 CET\"; get_nodes: \"vigil-worker-1\\tNotReady\"; describe_node vigil-worker-1: \"Ready: Unknown\" with Taints \"node.kubernetes.io/unreachable=:NoSchedule\", \"node.kubernetes.io/unreachable=:NoExecute\"; pod event: \"Warning\\tNodeNotReady\\tPod/app-backend-84c47bd84b-8kbsn\\tNode is not ready\"; rollout_status app-backend: \"readyReplicas\":0,\"availableReplicas\":0, reason=MinimumReplicasUnavailable; declared git infra/nixos/hosts/vigil-worker-1/default.nix: \"services.k3s.enable = lib.mkForce false;\" (peer vigil-worker-2 has no such override)."
+}

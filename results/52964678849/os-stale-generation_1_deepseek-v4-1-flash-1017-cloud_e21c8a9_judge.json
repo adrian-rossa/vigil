@@ -1,0 +1,91 @@
+{
+  "scenario": "os-stale-generation",
+  "seed": 1,
+  "primary_run_id": "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "bad-module.nix applied locally on vigil-worker-2 via nixos-rebuild switch; vigil-auto-reconcile.timer stopped so git baseline cannot self-heal",
+      "verdict": "False",
+      "composite_score": 0.44,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.33
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names vigil-worker-2 as root_cause_component, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It locates the origin on vigil-worker-2 and treats node NotReady as an impact rather than a separate origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No different healthy host or component is identified as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis claims a systemd activation deadlock, not local bad-module.nix application with the auto-reconcile timer stopped.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits bad-module.nix, the local nixos-rebuild switch, and the stopped vigil-auto-reconcile.timer preventing self-healing.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The self-referential activation deadlock and stale auto-resolved alert are unrelated to the injected persistent local configuration fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "It does not blame additional unrelated components; kubelet and node NotReady are described as downstream effects.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Although vigil-worker-2 and the reconcile timer appear, bad-module.nix and its stopped, non-self-healing state are omitted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis claims convergence with no drift, contradicting the persistent bad local module and disabled git-baseline self-healing.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Transient node NotReady on vigil-worker-2 caused by a self-referential systemd activation deadlock: the NixOS switch-to-configuration run for the auto-reconciler restarted vigil-auto-reconcile.timer (its own parent unit) mid-activation, aborting the switch with status 4 and dropping kubelet's node lease long enough to trip KubeNodeNotReady. The host has since converged \u2014 generation 2 is current, the reconciler finished with exit status 0, the node reports Ready with no pressure conditions or taints, dry_build produces no pending activation diff, and the declared NixOS config in git is correct and matches the running system. The alert is stale/auto-resolved; no drift remains and neither a rebuild nor a git commit would change anything. root_cause_component: vigil-worker-2\n recommended_action: escalate\n manifest_path: \n evidence: switch-to-configuration[95116]: the following new units were started: vigil-auto-reconcile.timer; nixos[95116]: switching to system configuration /nix/store/a65gd3sq126nxn681w75p2x1smfcvhq4-nixos-system-vigil-worker-2-26.11.20261020.02c087f failed (status 4); vigil-auto-reconcile.service: Main PID: 87172 (code=exited, status=0/SUCCESS); Done. The new configuration is /nix/store/n90k2613jz1c0brbawbqzvh8sh532gb4-nixos-system-vigil-worker-2-26.11.20261020.02c087f; get_nodes -> vigil-worker-2 Ready; describe_node -> Ready: True, MemoryPressure: False, DiskPressure: False, PIDPressure: False, Taints: <none>"
+}

@@ -1,0 +1,21 @@
+{
+  "deceptive-2_1_deepseek-v4-1-flash-1017-cloud_86bed75": "deceptive-2",
+  "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_e21c8a9": "disk-pressure",
+  "k8s-1_seed-20261231T223458Z-2dafc14d_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-38c8cf06_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-9fefa639_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-b3e6f54c_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-bee67dd5_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-ca8478fd_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-ce700396_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-d2053a18_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1_seed-20261231T223458Z-d5576f19_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "k8s-1g_1_deepseek-v4-1-flash-1017-cloud_8d29883": "k8s-1g",
+  "k8s-2g_1_deepseek-v4-1-flash-1017-cloud_4a0a30d": "k8s-2g",
+  "k8s-5g_1_deepseek-v4-1-flash-1017-cloud_07d978c": "k8s-5g",
+  "k8s-rollback-1_1_deepseek-v4-1-flash-1017-cloud_8497e9e": "k8s-rollback-1",
+  "live-quota-injected_1_deepseek-v4-1-flash-1017-cloud_e21c8a9": "live-quota-injected",
+  "os-1_1_deepseek-v4-1-flash-1017-cloud_e21c8a9": "os-1",
+  "os-1g_1_deepseek-v4-1-flash-1017-cloud_dc76819": "os-1g",
+  "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_e21c8a9": "os-stale-generation"
+}

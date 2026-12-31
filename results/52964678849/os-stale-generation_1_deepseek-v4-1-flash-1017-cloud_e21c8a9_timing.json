@@ -1,0 +1,29 @@
+{
+  "scenario": "os-stale-generation",
+  "seed": 1,
+  "primary_run_id": "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "inject_s": 12.566,
+  "detect_s": 1.013,
+  "diagnosis_s": 15.043,
+  "remediation_s": 0.0,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 0.0,
+  "active_run_s": 20.589,
+  "lock_wait_s": 0.0,
+  "total_s": 22.0,
+  "per_run": [
+    {
+      "run_id": "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+      "inject_s": 12.566,
+      "detect_s": 1.013,
+      "diagnosis_s": 15.043,
+      "remediation_s": 0.0,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 0.0,
+      "active_run_s": 20.589,
+      "total_s": 22.0
+    }
+  ]
+}
