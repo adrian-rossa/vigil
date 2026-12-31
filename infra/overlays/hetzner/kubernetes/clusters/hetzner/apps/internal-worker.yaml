@@ -29,4 +29,4 @@ spec:
           limits:
             memory: 64Mi
       nodeSelector:
-        kubernetes.io/hostname: vigil-worker-2
+        kubernetes.io/hostname: nonexistent-bogus-node
