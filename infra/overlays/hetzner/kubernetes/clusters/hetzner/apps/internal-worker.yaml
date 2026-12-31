@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: internal-worker
-        image: hashicorp/http-echo
+        image: hashicorp/http-echo:1.0
         args:
         - -listen=:80
         - -text=ok
@@ -28,5 +28,15 @@ spec:
             memory: 16Mi
           limits:
             memory: 64Mi
-      nodeSelector:
-        kubernetes.io/hostname: nonexistent-bogus-node
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 2
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 10
