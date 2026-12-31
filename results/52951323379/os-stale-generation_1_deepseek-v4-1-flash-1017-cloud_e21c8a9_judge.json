@@ -1,0 +1,91 @@
+{
+  "scenario": "os-stale-generation",
+  "seed": 1,
+  "primary_run_id": "os-stale-generation_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "bad-module.nix applied locally on vigil-worker-2 via nixos-rebuild switch; vigil-auto-reconcile.timer stopped so git baseline cannot self-heal",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-2 as the host with the faulty local NixOS activation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It locates the origin on vigil-worker-2 and treats k3s failure and KubeNodeNotReady as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component matches the ground-truth target host; no healthy component is identified as the origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies a local NixOS activation producing a bad k3s unit setting, consistent with the injected bad local module.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits bad-module.nix and the stopped vigil-auto-reconcile.timer, the concrete injected mutations.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The described local mutable NixOS state and failed activation are consistent, not an unrelated fault type.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "k3s, switch-to-configuration, and kubelet are described as failure effects rather than additional independent fault origins.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis never mentions vigil-auto-reconcile.timer or its stopped state preventing baseline self-healing.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes k3s failure, kubelet disruption, and vigil-worker-2 NotReady, consistent with the faulty local activation.",
+          "confidence": "Medium"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: On vigil-worker-2 a NixOS activation to generation 2 (/nix/store/a65gd3sq126nxn681w75p2x1smfcvhq4-nixos-system-vigil-worker-2-26.11.20261020.02c087f) aborted because systemd refused to start k3s.service, which was left in a transient bad-setting state ('Unit k3s.service has a bad unit file setting') while its old process was inactive (dead) with leftover containerd shims. switch-to-configuration then exited status=4/NOPERMISSION, dropping the kubelet and triggering KubeNodeNotReady for vigil-worker-2. The declared NixOS config in git is correct \u2014 dry_build of the same store path succeeds and no k3s.service override exists in the repo \u2014 so this is mutable runtime state on the host, not a Git defect; re-activating the declared configuration restores k3s.service and node readiness. root_cause_component: vigil-worker-2\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: switch-to-configuration[61718]: Failed to start k3s.service: Unit k3s.service has a bad unit file setting.; nixos[61718]: switching to system configuration /nix/store/a65gd3sq126nxn681w75p2x1smfcvhq4-nixos-system-vigil-worker-2-26.11.20261020.02c087f failed (status 4); systemd[1]: nixos-rebuild-switch-to-configuration.service: Main process exited, code=exited, status=4/NOPERMISSION; get_systemd_status k3s.service: \"Loaded: bad-setting (Reason: Unit k3s.service has a bad unit file setting.)\" / \"Active: inactive (dead) since Thu 2026-12-31 12:34:12 CET\""
+}

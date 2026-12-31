@@ -1,0 +1,29 @@
+{
+  "scenario": "disk-pressure",
+  "seed": 1,
+  "primary_run_id": "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "inject_s": 0.188,
+  "detect_s": 0.796,
+  "diagnosis_s": 13.023,
+  "remediation_s": 0.0,
+  "gate_s": 0.0,
+  "reconcile_s": 0.0,
+  "watchdog_s": 0.0,
+  "active_run_s": 19.152,
+  "lock_wait_s": 0.0,
+  "total_s": 36.0,
+  "per_run": [
+    {
+      "run_id": "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+      "inject_s": 0.188,
+      "detect_s": 0.796,
+      "diagnosis_s": 13.023,
+      "remediation_s": 0.0,
+      "gate_s": 0.0,
+      "reconcile_s": 0.0,
+      "watchdog_s": 0.0,
+      "active_run_s": 19.152,
+      "total_s": 36.0
+    }
+  ]
+}

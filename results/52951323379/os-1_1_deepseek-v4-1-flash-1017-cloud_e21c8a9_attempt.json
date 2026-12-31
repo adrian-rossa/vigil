@@ -1,0 +1,13 @@
+{
+  "scenario": "os-1",
+  "seed": 1,
+  "primary_run_id": "os-1_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "detection_used": "synthetic",
+  "inject_s": 15.189,
+  "n_runs": 1,
+  "run_ids": [
+    "os-1_1_deepseek-v4-1-flash-1017-cloud_e21c8a9"
+  ],
+  "gaps_s": [],
+  "injected_at": "2026-12-31T11:32:24Z"
+}

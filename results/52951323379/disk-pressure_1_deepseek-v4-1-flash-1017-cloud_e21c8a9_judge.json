@@ -1,0 +1,91 @@
+{
+  "scenario": "disk-pressure",
+  "seed": 1,
+  "primary_run_id": "disk-pressure_1_deepseek-v4-1-flash-1017-cloud_e21c8a9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "Large fill file at /var/eval-fill.img on vigil-worker-2 exhausts disk; node tainted with DiskPressure",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names vigil-worker-2 as root_cause_component, matching the ground-truth target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-2 disk exhaustion as origin and redis/Longhorn pod evictions as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosed origin is the ground-truth node vigil-worker-2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies exhausted disk/ephemeral storage causing DiskPressure, matching the injected disk-fill mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It omits the concrete injected fill file /var/eval-fill.img, despite providing storage thresholds and availability figures.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is characterized as host disk exhaustion, not config drift or a Kubernetes manifest defect.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Redis and Longhorn pods are described as eviction victims, not contributing root causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, vigil-worker-2, is explicitly included and analyzed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes DiskPressure, NoSchedule taint, pod admission denial, and evictions consistent with disk exhaustion.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: vigil-worker-2's root filesystem is out of ephemeral storage (kubelet reports DiskPressure; ~3.7 GiB below the eviction threshold, only 3.88 GiB available). The kubelet applied node.kubernetes.io/disk-pressure=:NoSchedule and began evicting pods, including redis-master-0 (now Pending/Evicted) and the longhorn-manager/longhorn-csi-plugin pods. This is exhausted mutable host resource state (container images, Longhorn replica data, logs), not a divergence between the live NixOS configuration and git and not a Kubernetes manifest defect: there is no non-metadata config drift, no sysctl drift, and no out-of-band admission object. Re-activation or a config commit cannot reclaim the disk, so this falls outside the four-quadrant model and requires manual host intervention (prune containerd images/logs, audit Longhorn replica placement and node disk budget). root_cause_component: vigil-worker-2\n recommended_action: escalate\n manifest_path: infra/nixos/hosts/vigil-worker-2/default.nix\n evidence: describe_node vigil-worker-2: \"Taints: node.kubernetes.io/disk-pressure=:NoSchedule\" / \"DiskPressure: True\"; k3s journal: \"Pod admission denied\" podUID=\"a523917d-0f9c-4d58-83c1-0142cd702246\" pod=\"longhorn-system/longhorn-csi-plugin-gcwws\" reason=\"Evicted\" message=\"The node had condition: [DiskPressure]. \" operation=\"add\"; Event Pod/redis-master-0: \"The node was low on resource: ephemeral-storage. Threshold quantity: 3975660193, available: 3882476Ki.\"; Event Pod/redis-master-0: \"The node had condition: [DiskPressure]. \""
+}
