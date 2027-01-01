@@ -27,7 +27,7 @@ spec:
               value: "http://app-backend"
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /nginx-healthz
               port: 80
             initialDelaySeconds: 2
             periodSeconds: 5
