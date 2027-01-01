@@ -32,6 +32,7 @@ spec:
             initialDelaySeconds: 2
             periodSeconds: 5
             failureThreshold: 3
+            timeoutSeconds: 5
           resources:
             requests:
               memory: "64Mi"
