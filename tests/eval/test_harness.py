@@ -1827,4 +1827,4 @@ async def test_run_one_polls_health_probes_before_single_bounded_drain(
     await run_one("order-test", 1, scenarios_dir, "test-model", runs_dir=runs_dir)
 
     assert order == ["trigger", "probes", "drain"]
-    assert drain_timeouts == [harness_mod._POST_PROBE_DRAIN_TIMEOUT_S]
+    assert drain_timeouts == [harness_mod.DEFAULT_TIMEOUT_S]
