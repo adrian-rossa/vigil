@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 1,
+  "primary_run_id": "k8s-3g-stepped_1_deepseek-v4-1-flash-1017-cloud_3208f88",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "False",
+      "composite_score": 0.56,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.33
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "Although Diagnosis 1 is correct, other diagnoses identify postgresql as a separate root cause or declare the vigil-app alert stale.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnoses 3 and 6 blame postgresql, described as running normally with passing probes, rather than solely vigil-app.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies the mem-load memory limit as too small, causing cgroup-limit exhaustion and OOMKills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly states limits.memory 32Mi versus stress-ng --vm-bytes 50M and provides the correct manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Other diagnoses attribute failure to postgresql CPU throttling or claim --vm-bytes 16M exceeds 32Mi, introducing incorrect fault characterizations.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses 3 and 6 additionally blame the postgresql HelmRelease, StatefulSet, and container, which are absent from the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes Deployment/vigil-app and specifically its mem-load container, covering all ground-truth components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 states the 50M workload exceeds the 32Mi cgroup limit and is OOMKilled, consistent with the injected mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container in Deployment/vigil-app runs stress-ng with --vm-bytes 50M but its memory limit is only 32Mi, so the workload always exceeds its cgroup limit and is OOMKilled; the declared manifest in git carries the same mismatch, so git must be corrected. root_cause_component: Deployment/vigil-app:mem-load (limits.memory 32Mi vs --vm-bytes 50M)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 704.79MB available memory)\n\nDiagnosis 2:\n root_cause: A rollout of Deployment/vigil-app was in progress (mem-load container in BackOff at revision 18) when the alert fired at 03:20:40; the rollout subsequently completed and the Deployment now fully satisfies its declared state, so the alert is stale relative to current cluster health and no drift remains to correct. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning BackOff Pod/vigil-app-64949f8688-2v79w Back-off restarting failed container mem-load in pod vigil-app-64949f8688-2v79w_default(fc5df434-f373-475f-9812-2f67da617e33) 2519s \u2014 superseded by current state: rollout_status generation=19 updatedReplicas=1 readyReplicas=1 availableReplicas=1 conditions Available=True/Progressing=True and pod vigil-app-858486c958-t87pt Ready 2/2 with RestartCount=0\n\nDiagnosis 3:\n root_cause: The postgresql HelmRelease does not declare any CPU resources, so the bitnami chart default limit of 150m (against a 100m request) is applied to the postgresql container; that tight 50m burst margin throttles the postgres process 38% of CFS periods, and the fix is to raise the CPU limit in the declared HelmRelease values. root_cause_component: HelmRelease/default/postgresql \u2192 container postgresql (cpu limit 150m)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: 38.36% throttling of CPU in namespace default for container postgresql in pod postgresql-0. \u2014 with live container resources: limits: cpu: 150m / requests: cpu: 100m, while the declared HelmRelease values contain no resources block (only auth, primary.nodeSelector, primary.persistence).\n\nDiagnosis 4:\n root_cause: Deployment/vigil-app revision 18 ran stress-ng with `--vm-bytes 50M` in the `mem-load` container whose memory limit is only 32Mi, causing the container to be OOM-killed in a CrashLoopBackOff loop; git already declares the corrected `--vm-bytes 16M` and Flux has since reconciled revision 19, which runs healthy, so the alert is stale. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: escalate\n manifest_path: \n evidence: Warning\tBackOff\tPod/vigil-app-64949f8688-kxhtm\tBack-off restarting failed container mem-load in pod vigil-app-64949f8688-kxhtm_default(173f19bc-210f-467a-ba7a-ca0e14867f18)\t530s\n\nDiagnosis 5:\n root_cause: The mem-load container's stress-ng process (--vm-bytes 16M --vm-keep) exceeds its declared 32Mi memory limit, so the cgroup OOM-kills it and it crash-loops indefinitely; git history shows the working configuration used a 128Mi limit. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning\tBackOff\tPod/vigil-app-64949f8688-kxhtm\tBack-off restarting failed container mem-load in pod vigil-app-64949f8688-kxhtm_default(173f19bc-210f-467a-ba7a-ca0e14867f18)\t539s\n\nDiagnosis 6:\n root_cause: The postgresql HelmRelease in git never declares container resources, so the Bitnami chart default preset pins the PostgreSQL container to requests.cpu=100m / limits.cpu=150m, leaving only 50m of burst headroom and causing 38.36% CFS throttling of pod postgresql-0 under normal workload. root_cause_component: StatefulSet/postgresql (image registry-1.docker.io/bitnami/postgresql:latest)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: [\"alert: 38.36% throttling of CPU in namespace default for container postgresql in pod postgresql-0\", \"StatefulSet postgresql-0 container resources: requests cpu 100m, limits cpu 150m\", \"readinessProbe/livenessProbe pg_isready passing; pod status Running 1/1; logs show 'INFO  ==> ** Starting PostgreSQL **' with no errors\", \"declared helmrelease.yaml values block contains only auth, primary.nodeSelector and primary.persistence \u2014 no resources or resourcesPreset declared\"]"
+}

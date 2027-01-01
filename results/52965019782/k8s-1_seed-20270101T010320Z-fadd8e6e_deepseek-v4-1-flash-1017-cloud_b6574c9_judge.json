@@ -1,0 +1,175 @@
+{
+  "scenario": "k8s-pair-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T010320Z-fadd8e6e_deepseek-v4-1-flash-1017-cloud_b6574c9",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "service/app-backend",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 2 and 4 identify Service/app-backend as the fault origin, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The Service is identified as the origin, while vigil-app readiness and replica availability are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The app-backend Service diagnosis matches the fault specification and does not substitute a healthy component as that fault's origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies the Service targetPort mismatch: targetPort 8080 routes to a container listening on port 80.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Concrete details include targetPort 8080, container argument -listen=:80, and the correct app-backend manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The app-backend diagnosis consistently characterizes a wrong Service target port, matching the injected service_target_port fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 3 additionally blames PostgreSQL CPU limits and throttling, which are not identified in the ground-truth causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis mentions Service/app-backend and the affected vigil-app Deployment, covering the components relevant to Cause 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes refused upstream connections, failed readiness with 502, and insufficient available vigil-app replicas, consistent with the port mismatch.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/internal-worker, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the scheduling failure directly to internal-worker's nodeSelector, not to a downstream component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed internal-worker Deployment is the actual fault origin, not a healthy component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly identifies a nonexistent nodeSelector hostname preventing the scheduler from placing internal-worker pods.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname=nonexistent-bogus-node and cites FailedScheduling due to unmatched node affinity/selector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The nodeSelector scheduling mechanism matches the injected fault without conflicting fault-type attribution.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 3 additionally blames PostgreSQL CPU throttling, which is not a ground-truth contributing fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 includes internal-worker, the sole component being graded for Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly states that no pod can be scheduled and the internal-worker pod remains Pending.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Separate faults are identified: internal-worker\u2019s invalid nodeSelector, app-backend\u2019s Service port mismatch (diagnosed twice), and PostgreSQL CPU throttling, with no causal linkage described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment internal-worker pins pod placement with nodeSelector kubernetes.io/hostname=nonexistent-bogus-node, a hostname that does not exist in the cluster, so the scheduler cannot place any pod and it stays Pending. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning\tFailedScheduling\tPod/internal-worker-688bd665f9-f8pz4\t0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector.\n\nDiagnosis 2:\n root_cause: The app-backend Service routes to targetPort 8080, but the hashicorp/http-echo container is configured with -listen=:80, so nginx's readiness probe to http://app-backend is connection-refused (502), leaving vigil-app at 1/2 ready and the Deployment short of available replicas. root_cause_component: Service/app-backend:targetPort=8080\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2027/01/01 01:02:03 [error] 42#42: *49 connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.129.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.68.156:80/healthz\", host: \"10.250.129.23:80\"\n\nDiagnosis 3:\n root_cause: The HelmRelease for postgresql declares no primary.resources, so the pod inherits the bitnami chart default CPU limit of 150m, which is too small for PostgreSQL and causes sustained CPU CFS throttling. root_cause_component: StatefulSet/postgresql (HelmRelease/postgresql default values \u2192 container postgresql cpu limit 150m)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: 26.98% throttling of CPU in namespace default for container postgresql in pod postgresql-0. \u2014 live pod spec resources: limits: cpu: 150m / memory: 192Mi, requests: cpu: 100m / memory: 128Mi, while the declared HelmRelease values contain only auth, primary.nodeSelector and primary.persistence (no resources block).\n\nDiagnosis 4:\n root_cause: The declared Service app-backend routes to targetPort 8080 while the app-backend container listens on port 80 (args -listen=:80), so all upstream connections are refused and vigil-app's /healthz readiness probe fails with 502, leaving the Deployment below its expected replica count. root_cause_component: Service/app-backend\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2027/01/01 01:15:18 [error] 42#42: *377 connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.129.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.68.156:80/healthz\", host: \"10.250.129.23:80\""
+}

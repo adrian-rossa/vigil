@@ -1,0 +1,62 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "os-portrange-1_1_deepseek-v4-1-flash-1017-cloud_b978330",
+  "detection_used": "synthetic",
+  "inject_s": 0.125,
+  "n_runs": 12,
+  "run_ids": [
+    "k8s-1_seed-20270101T051236Z-08a6ac5c_deepseek-v4-1-flash-1017-cloud_b978330",
+    "os-portrange-1_1_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T051235Z-151ebb61_deepseek-v4-1-flash-1017-cloud_b978330-try-2",
+    "k8s-1_seed-20270101T051845Z-67c28d9a_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T051846Z-2b1db5b0_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T051853Z-aa5f6df0_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T051235Z-151ebb61_deepseek-v4-1-flash-1017-cloud_b978330-try-3",
+    "k8s-1_seed-20270101T053315Z-55fa61d9_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T053316Z-2743f0c9_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T053323Z-23d30976_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T053327Z-d83bff32_deepseek-v4-1-flash-1017-cloud_b978330",
+    "k8s-1_seed-20270101T053315Z-55fa61d9_deepseek-v4-1-flash-1017-cloud_b978330-try-2"
+  ],
+  "gaps_s": [
+    2.0,
+    174.0,
+    336.0,
+    9.0,
+    2.0,
+    2.0,
+    377.0,
+    340.0,
+    2.0,
+    2.0,
+    2.0
+  ],
+  "injected_at": "2027-01-01T05:13:02Z",
+  "traffic": {
+    "profile": [
+      50,
+      200,
+      50
+    ],
+    "duration_s": 1087.321,
+    "total_requests": 110031,
+    "ok_2xx": 110029,
+    "errors": 2,
+    "http_errors": 0,
+    "transport_errors": 2,
+    "last_error": "ConnectError: All connection attempts failed",
+    "error_rate": 0.0,
+    "p50_ms": 8.69,
+    "p95_ms": 15.18,
+    "p99_ms": 24.21
+  },
+  "probe_results": {
+    "a": {
+      "remediated": false,
+      "passed_at": null,
+      "passed_ts": null,
+      "time_to_restore_s": null
+    }
+  }
+}

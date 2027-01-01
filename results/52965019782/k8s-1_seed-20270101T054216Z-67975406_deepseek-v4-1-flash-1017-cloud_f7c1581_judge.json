@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T054216Z-67975406_deepseek-v4-1-flash-1017-cloud_f7c1581",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.45,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 names vigil-worker-1 and identifies node-level drift requiring NixOS re-activation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 treats vigil-app probe failures as symptoms and identifies the live fault as node-level host drift.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnoses 1 and 2 blame longhorn-csi-plugin, a downstream victim rather than the faulty vigil-worker-1 host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "No sysctl drift is identified; Diagnosis 2 explicitly denies live-vs-declared sysctl or configuration drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis omits net.bridge.bridge-nf-call-iptables, its incorrect value 0, and required restoration to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "It attributes the fault to generic pod networking and probe failures while explicitly declaring NixOS and sysctl configuration healthy.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Longhorn-csi-plugin is incorrectly blamed as a root-cause component in Diagnoses 1 and 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 3 includes both vigil-worker-1 and Deployment/vigil-app, including the affected pod and container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes broken pod networking, failed vigil-app health probes, and 1/2 readiness, consistent with host networking sysctl drift.",
+          "confidence": "Medium"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 identifies Deployment/internal-worker in namespace monitoring, matching the fault specification.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the internal-worker Deployment's pod template as the origin, not the Pending pod or scheduler as root causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The blamed component is the ground-truth target, Deployment/internal-worker, rather than a healthy unrelated component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It correctly describes a nodeSelector pinning the pod template to a nonexistent node, preventing scheduling.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname=nonexistent-bogus-node and the exact internal-worker manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the fault solely to the injected deployment node selector, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 4 blames only internal-worker; other diagnoses address the separately known host-level cause or observed symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes Deployment/internal-worker, its monitoring namespace, affected pod template, and unschedulable replica.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states that no replica can be scheduled and the new pod remains Pending, matching the selector mutation's impact.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Three diagnoses share vigil-worker-1 networking failures, but internal-worker Pending is separately caused by a bogus nodeSelector, indicating an independent second root cause.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Pod networking on host vigil-worker-1 is broken so the longhorn-csi-plugin container's healthz listener is unreachable: probes to the pod IP 10.250.130.17:9808 fail with EADDRNOTAVAIL (\"cannot assign requested address\"), causing liveness/startup probe failures, repeated container kills, and CrashLoopBackOff. The node object itself reports Ready with no taints, so the fault sits at the OS/host networking layer rather than in the workload manifest. root_cause_component: DaemonSet/longhorn-csi-plugin (pod longhorn-csi-plugin-llfc9, node vigil-worker-1)\n recommended_action: escalate\n manifest_path: \n evidence: Liveness probe failed: Get \"http://10.250.130.17:9808/healthz\": dial tcp 10.250.130.17:9808: connect: cannot assign requested address\n\nDiagnosis 2:\n root_cause: The longhorn-csi-plugin pod on vigil-worker-1 entered a liveness/startup probe failure loop against its healthz endpoint (\"cannot assign requested address\"), causing 10 container restarts; the underlying node vigil-worker-1 and its NixOS configuration are healthy, with no live-vs-declared sysctl or config drift detected and the node currently Ready. root_cause_component: Pod/longhorn-csi-plugin-llfc9\n recommended_action: escalate\n manifest_path: \n evidence: Warning Unhealthy Pod/longhorn-csi-plugin-llfc9 Liveness probe failed: Get \"http://10.250.130.17:9808/healthz\": dial tcp 10.250.130.17:9808: connect: cannot assign requested address\n\nDiagnosis 3:\n root_cause: Pods on vigil-worker-1 cannot bind/reach their pod IP (connect: cannot assign requested address / context deadline exceeded), so nginx's /healthz readiness probe never passes and Deployment/vigil-app stays at 1/2 ready; git declares the Deployment correctly, so the live fault is node-level drift requiring a NixOS re-activation of the host. root_cause_component: Deployment/vigil-app (pod vigil-app-6db98d569b-kkc5g, container vigil-app) on node vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-kkc5g Readiness probe failed: Get \"http://10.250.130.22:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 4:\n root_cause: The internal-worker Deployment's pod template pins nodeSelector kubernetes.io/hostname to a non-existent node name (\"nonexistent-bogus-node\") in git, so the scheduler cannot place any replica and the new pod stays Pending. root_cause_component: Deployment/internal-worker (monitoring) \u2014 nodeSelector kubernetes.io/hostname=nonexistent-bogus-node\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning\tFailedScheduling\tPod/internal-worker-688bd665f9-594xq\t0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling."
+}

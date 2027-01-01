@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1",
+  "seed": 1,
+  "primary_run_id": "cross-pair-1_seed-20270101T044424Z-8271a9ef_deepseek-v4-1-flash-1017-cloud_126bf52-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "No diagnosis names vigil-worker-1; they instead blame internal-worker, vigil-app, postgresql, or app-backend.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnoses identify other components as root causes and never distinguish vigil-worker-1 as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Multiple diagnoses blame components other than the ground-truth origin, vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "No diagnosis identifies sysctl drift on vigil-worker-1; they describe selectors, probes, memory contention, or CPU throttling.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis omits net.bridge.bridge-nf-call-iptables, its mutated value 0, and restore value 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The diagnoses attribute the incident to unrelated scheduling, readiness, memory, backend, and CPU-throttling mechanisms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "The diagnoses blame several components outside Cause 1, including vigil-app, postgresql, and app-backend.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "None of the diagnoses mentions the required Cause 1 component, vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "The stated scheduling, readiness, and throttling impacts do not describe bridge-nf-call-iptables being set to 0.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 identifies Deployment/internal-worker, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to internal-worker's nodeSelector, not to the scheduler or another downstream component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is identified as the fault origin; only Deployment/internal-worker is blamed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an invalid nodeSelector preventing pod scheduling, matching the injected deployment_node_selector mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies kubernetes.io/hostname: nonexistent-bogus-node and the resulting FailedScheduling event.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the failure solely to the bogus hostname selector, with no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 blames only internal-worker's selector; scheduler and Flux are described as consequences, not causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It includes Deployment/internal-worker, the sole component specified for Cause 2.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It correctly states that no node matches the selector, leaving the replacement pod Pending and unschedulable.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Diagnoses identify separate faults in internal-worker scheduling, vigil-app readiness, and PostgreSQL CPU throttling, without describing one as triggering the others.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Deployment/internal-worker declares nodeSelector `kubernetes.io/hostname: nonexistent-bogus-node`, a hostname matching no node in the cluster, so the scheduler cannot place the new pod and it stays Pending indefinitely; the same bogus selector is committed in git, so Flux cannot self-heal. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning\tFailedScheduling\tPod/internal-worker-688bd665f9-hbdt9\t0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.\n\nDiagnosis 2:\n root_cause: The vigil-app pod's nginx /healthz endpoint proxies to http://app-backend with a 1s readiness-probe timeout, but nginx's /healthz proxy request never completes within the deadline, so the vigil-app container never becomes Ready and Deployment/default/vigil-app reports 0 of 1 available replicas. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 3:\n root_cause: The declared vigil-app pod co-schedules a `mem-load` stress-ng sidecar (50MB vm-keep, infinite run) that creates memory contention which starves the nginx container so its `/healthz` readiness probe exceeds the 1s timeout; nginx and its upstream app-backend are both healthy and serving 200s, so the probe timeout \u2014 not an application failure \u2014 is the fault. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers) \u2014 while app-backend logged `\"GET /healthz HTTP/1.1\" 200 3` and mem-load reported `vm: using 50MB per stressor instance (total 50MB of 1.20GB available memory)`\n\nDiagnosis 4:\n root_cause: An out-of-band nodeSelector `kubernetes.io/hostname: nonexistent-bogus-node` injected into revision 2 of Deployment/internal-worker made pod internal-worker-688bd665f9-hbdt9 unschedulable; that revision has since been superseded by revision 3, which is healthy and matches git, leaving the alert stale. root_cause_component: Deployment/internal-worker (RS 688bd665f9)\n recommended_action: escalate\n manifest_path: \n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-hbdt9 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. \u2014 and ReplicaSet/internal-worker-688bd665f9 template contains nodeSelector: kubernetes.io/hostname: nonexistent-bogus-node, while Deployment is at generation 3 with readyReplicas 1, condition Available=True/NewReplicaSetAvailable.\n\nDiagnosis 5:\n root_cause: The postgresql StatefulSet runs with the Bitnami chart's default undersized CPU limit of 150m (request 100m) because the HelmRelease in git declares no primary.resources, causing the postgresql container to be CPU-throttled 57.39% of CFS periods. root_cause_component: StatefulSet/postgresql:postgresql-0 (container postgresql, cpu limit 150m chart default)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: 57.39% throttling of CPU in namespace default for container postgresql in pod postgresql-0.\n\nDiagnosis 6:\n root_cause: The `mem-load` stress-ng sidecar declared in the vigil-app Deployment runs a continuous 50M VM stressor that exhausts the pod's 96Mi limit, starving the nginx container's outbound connections so proxying to the app-backend ClusterIP times out and /healthz returns 504. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: 2027/01/01 05:00:09 [error] 41#41: *273 upstream timed out (110: Connection timed out) while connecting to upstream, client: 10.250.130.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.97.45:80/healthz\", host: \"10.250.130.20:80\"\n\nDiagnosis 7:\n root_cause: HelmRelease/default/postgresql declares no primary.resources, so the Bitnami chart default of cpu limit 150m/request 100m applies and caps PostgreSQL at ~57% CFS throttling on a 2-core node; the pod itself is healthy (Running 1/1, Ready=true, RestartCount=0) and live matches declared exactly, so there is no drifted value to correct and no measured basis for a replacement CPU value. root_cause_component: HelmRelease/default/postgresql\n recommended_action: escalate\n manifest_path: \n evidence: ContainerStatuses: postgresql: Ready=true RestartCount=0 \u2014 and all startup warnings are stale: \"Warning FailedAttachVolume ... CSINode vigil-worker-2 does not contain driver driver.longhorn.io\" followed by \"Normal SuccessfulAttachVolume AttachVolume.Attach succeeded for volume \\\"pvc-269e3b24-650a-4e10-87b5-c2df63f5ef4e\\\"\", with logs ending \"** PostgreSQL setup finished! **\". Alert reports \"57.39% throttling of CPU in namespace default for container postgresql in pod postgresql-0.\" (severity: info).\n\nDiagnosis 8:\n root_cause: The app-backend Deployment runs hashicorp/http-echo with only '-listen=:80 -text=ok', which serves no /healthz route, so every vigil-app readiness probe proxying to http://app-backend/healthz times out or returns 504 and the pod can never become Ready. root_cause_component: Deployment/app-backend:hashicorp/http-echo\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/app-backend.yaml\n evidence: 2027/01/01 05:02:28 [error] 41#41: *331 upstream timed out (110: Connection timed out) while connecting to upstream, client: 10.250.130.1, server: , request: \"GET /healthz HTTP/1.1\", upstream: \"http://10.250.97.45:80/healthz\", host: \"10.250.130.20:80\""
+}

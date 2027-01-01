@@ -1,0 +1,97 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-3",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "verdict": "False",
+      "composite_score": 0.67,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.67
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Multiple diagnoses identify ConfigMap/vigil-app-nginx-config as the fault origin, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The ConfigMap is identified as the origin, while Deployment/vigil-app and its container are described as downstream crash-looping victims.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 4 incorrectly blames the healthy postgresql container and StatefulSet for CPU throttling.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnoses identify an invalid nginx directive causing configuration parsing failure and vigil-app CrashLoopBackOff.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "The exact injected value `invalid_directive on;` is quoted, along with the ConfigMap, manifest path, and affected deployment.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 4 attributes the fault to PostgreSQL CPU throttling; Diagnosis 7 additionally alleges an unsupported proxy_pass resolver problem.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "PostgreSQL is wrongly blamed, and Diagnosis 7 over-attributes the nginx failure to proxy_pass and resolver interpolation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnoses cover ConfigMap/vigil-app-nginx-config and the affected Deployment/vigil-app container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "The stated impact is nginx startup or configuration failure followed by repeated vigil-app container crashes and back-off.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "cascading",
+    "predicted": "independent",
+    "correct": false,
+    "evidence": "Most diagnoses attribute crash-loops and 502s to one invalid nginx directive, but Diagnosis 4 separately identifies PostgreSQL CPU throttling from an inadequate CPU limit.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The nginx config template in ConfigMap vigil-app-nginx-config declares the bogus directive `invalid_directive on;`, so nginx aborts at startup with \"unknown directive\", causing the vigil-app container to crash-loop. root_cause_component: Deployment/vigil-app (ConfigMap/vigil-app-nginx-config)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2027/01/01 01:53:42 [emerg] 1#1: unknown directive \"invalid_directive\" in /etc/nginx/conf.d/default.conf:2\n\nDiagnosis 2:\n root_cause: The git-declared nginx config template for vigil-app contains the invalid directive \"invalid_directive on;\" which nginx rejects at startup, causing the vigil-app container to repeatedly fail and back off (KubeContainerWaiting), while also emitting 502s from the healthz proxy. root_cause_component: ConfigMap/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: Back-off restarting failed container vigil-app in pod vigil-app-5f9687bfbd-rl89w_default(fb1bc126-d59c-4f47-a540-e98bc9110670); config template contains 'invalid_directive on;' (Readiness probe failed: HTTP probe failed with statuscode: 502)\n\nDiagnosis 3:\n root_cause: The nginx config template in ConfigMap/vigil-app-nginx-config declares an invalid nginx directive `invalid_directive on;`, causing nginx in the vigil-app container to fail config parsing and crash-loop; the same invalid line is present in both git-declared and live state and must be removed from git. root_cause_component: ConfigMap/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: Back-off restarting failed container vigil-app in pod vigil-app-5f9687bfbd-rl89w_default(fb1bc126-d59c-4f47-a540-e98bc9110670)\n\nDiagnosis 4:\n root_cause: The postgresql container in StatefulSet postgresql is CFS-throttled at 27.27% because its CPU limit (150m, from Bitnami chart defaults, since the HelmRelease sets no resources override) is too small for this host, leaving Postgres with insufficient CPU quota. root_cause_component: postgresql-0:postgresql\n recommended_action: escalate\n manifest_path: \n evidence: 27.27% throttling of CPU in namespace default for container postgresql in pod postgresql-0. (container_cpu_cfs_throttled_periods_total / container_cpu_cfs_periods_total > 0.25); container spec shows resources.limits.cpu: 150m while live_pod_status reports \"default\tpostgresql-0\tRunning\t1/1\"\n\nDiagnosis 5:\n root_cause: The declarative source of truth for the nginx config, `infra/.../vigil-app-nginx-config.yaml`, still contains the invalid nginx directive `invalid_directive on;` \u2014 the prior git_commit_k8s did not actually correct the faulty line, so every Flux reconcile re-applies the broken template and the `vigil-app` container fails to start/reload, leaving it stuck in a waiting/back-off state (earlier revs) with the healthz proxy to app-backend returning 502 / connection refused while upstream recoveries cycle. root_cause_component: ConfigMap/vigil-app-nginx-config (mounted by Deployment/vigil-app container vigil-app)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: live ConfigMap data: \"server {\\n     invalid_directive on;\\n    listen 80;\" \u2014 identical to declared_yaml in git, i.e. git itself holds the bad directive. Corroborating event: \"Warning   Unhealthy   Pod/vigil-app-6db98d569b-lp2xt   Readiness probe failed: HTTP probe failed with statuscode: 502\" (502 from nginx proxying /healthz to http://app-backend), and app-backend logs confirm the upstream is healthy: \"app-backend 10.250.129.23:41928 \\\"GET /healthz HTTP/1.1\\\" 200 3 \\\"kube-probe/1.36\\\"\" \u2014 so the faulty nginx template, not the backend, is the root cause.\n\nDiagnosis 6:\n root_cause: The git-declared nginx config template for vigil-app contains an invalid nginx directive (`invalid_directive on;`) inside the `server {}` block, so nginx fails config validation on startup and the vigil-app container exits immediately into CrashLoopBackOff. root_cause_component: Deployment/vigil-app (container vigil-app, image nginx:stable) via ConfigMap/default/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: ConfigMap data (both live and git-declared default.conf.template): \"server {\\n     invalid_directive on;\\n    listen 80;\" \u2014 nginx rejects the unknown directive at config test time, producing repeated \"Back-off restarting failed container vigil-app in pod vigil-app-5f9687bfbd-rl89w_default(fb1bc126-d59c-4f47-a540-e98bc9110670)\".\n\nDiagnosis 7:\n root_cause: The git-declared ConfigMap vigil-app-nginx-config contains an invalid nginx server block \u2014 the bogus directive `invalid_directive on;` plus `proxy_pass ${REQUIRED_API_BASE}` which nginx cannot interpolate without a declared resolver \u2014 so the rendered template never parses into a working upstream and the vigil-app container cycles into BackOff/waiting; live matches git, so the wrong value originates in git. root_cause_component: ConfigMap/default/vigil-app-nginx-config (data.default.conf.template)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: Warning  BackOff  Pod/vigil-app-5f9687bfbd-rl89w  Back-off restarting failed container vigil-app in pod vigil-app-5f9687bfbd-rl89w_default(fb1bc126-d59c-4f47-a540-e98bc9110670) 2354s \u2014 declared git data.default.conf.template contains \"server {\\n     invalid_directive on;\\n    listen 80;\" (an invalid nginx directive), and surviving-pod nginx log: \"connect() failed (111: Connection refused) while connecting to upstream, client: 10.250.129.1, request: \\\"GET /healthz HTTP/1.1\\\", upstream: \\\"http://10.250.68.156:80/healthz\\\"\" while app-backend logs \"\\\"GET /healthz HTTP/1.1\\\" 200\""
+}

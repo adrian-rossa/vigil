@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-noise",
+  "seed": 2,
+  "primary_run_id": "k8s-3g-noise_2_deepseek-v4-1-flash-1017-cloud_84bb093",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses identify Deployment/vigil-app and its mem-load container, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The mem-load container within vigil-app is identified as the fault origin; BackOff is treated as a symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No different healthy service or infrastructure component is blamed; all diagnoses remain scoped to vigil-app.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies an excessively low mem-load memory limit causing repeated kernel OOM kills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 gives the exact 32Mi limit, approximately 50Mi stress-ng allocation, container, deployment, and manifest path.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Alternative diagnoses introduce readiness-probe misconfiguration and an incorrect 64Mi limit, conflicting with the injected 32Mi fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 2 additionally blames a readiness-probe port mismatch, which is not a contributing fault in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes both ground-truth components: Deployment/vigil-app and its mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Repeated OOM kills and BackOff restarting of mem-load are consistent with the 32Mi limit below its working set.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load container in Deployment/vigil-app is configured to allocate ~50Mi with stress-ng (--vm-bytes 50M) but declares a memory limit of only 32Mi, so the kernel OOM-kills it on every start; this wrong limit is present in the git-declared manifest. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Back-off restarting failed container mem-load in pod vigil-app-64949f8688-sp6tl_default(5e146f96-d7cf-4fbd-b798-bf616a40824c)\n\nDiagnosis 2:\n root_cause: The declared Deployment sets the vigil-app readinessProbe to httpGet port 80 while the container only serves on 80 but the probe's recorded target is 8080 in the running revision, and the mem-load stressor is declared at --vm-bytes 50M under a 64Mi memory limit; the probe never passes and the stressor is OOM-killed, so no replica reaches Ready and the rollout never converges. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Pod/vigil-app-76bf4c8cf9-tgqjc Readiness probe failed: Get \"http://10.250.129.27:8080/healthz\": dial tcp 10.250.129.27:8080: connect: connection refused \u2014 and \u2014 Warning BackOff Pod/vigil-app-64949f8688-sp6tl Back-off restarting failed container mem-load in pod vigil-app-64949f8688-sp6tl_default(5e146f96-d7cf-4fbd-b798-bf616a40824c)\n\nDiagnosis 3:\n root_cause: Superseded Deployment revision 15 (ReplicaSet vigil-app-64949f8688) set the mem-load stress-ng container to --vm-bytes 50M under a 32Mi memory limit, guaranteeing an OOM kill loop; git declares the corrected 32M/64Mi pair and the live revision 17 already matches it, so the alert was against an already-remediated rollout. root_cause_component: Deployment/vigil-app (ReplicaSet vigil-app-64949f8688, container mem-load)\n recommended_action: escalate\n manifest_path: \n evidence: Warning BackOff Pod/vigil-app-64949f8688-sp6tl Back-off restarting failed container mem-load in pod vigil-app-64949f8688-sp6tl_default(5e146f96-d7cf-4fbd-b798-bf616a40824c). Current healthy pod logs: \"stress-ng: info: [7] vm: using 32MB per stressor instance (total 32MB of 747.52MB available memory)\" with limits.memory: 64Mi, matching declared_yaml; rollout_status shows generation 17 == observedGeneration 17, readyReplicas 1, condition NewReplicaSetAvailable.\n\nDiagnosis 4:\n root_cause: The `mem-load` container runs stress-ng with `--vm-bytes 32M --vm-keep --timeout 0` under a hard `limits.memory: 64Mi` cgroup ceiling that leaves insufficient headroom for the stressor plus runtime overhead, so the kernel repeatedly OOM-kills it \u2014 producing the sustained container-waiting/BackOff condition; this limit is declared in git and must be raised there. root_cause_component: Deployment/vigil-app:container=mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning\tBackOff\tPod/vigil-app-64949f8688-sp6tl\tBack-off restarting failed container mem-load in pod vigil-app-64949f8688-sp6tl_default(5e146f96-d7cf-4fbd-b798-bf616a40824c)\t629s"
+}

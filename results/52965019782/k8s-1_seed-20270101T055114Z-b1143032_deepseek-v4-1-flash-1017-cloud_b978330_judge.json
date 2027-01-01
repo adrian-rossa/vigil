@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T055114Z-b1143032_deepseek-v4-1-flash-1017-cloud_b978330",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis blames Deployment/vigil-app and its nginx probe, not the ground-truth fault origin vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "It identifies the downstream vigil-app pod and Deployment as root cause instead of the worker node's sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "It misidentifies Deployment/vigil-app as the fault origin and explicitly claims no cluster-side drift requires correction.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis describes readiness-probe timeouts, not runtime sysctl drift setting net.bridge.bridge-nf-call-iptables to 0.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "It provides no sysctl key, mutated value 0, restore value 1, or corresponding host-level mutation details.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "It attributes the failure to nginx readiness behavior, an unrelated mechanism conflicting with the injected host sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames vigil-app's Deployment, nginx pod, and readiness probe rather than the actual worker-node sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Although vigil-worker-1 is mentioned as healthy, it is not identified as affected by or contributing to the fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "It describes probe timeouts and unavailable replicas, omitting the ground-truth impact of broken pod networking from disabled bridge iptables.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: vigil-app's nginx readiness probe (/healthz proxy to http://app-backend) times out and eventually fails with \"cannot assign requested address\", so the new pod never becomes Ready and the Deployment stays below its expected available replica count; the underlying nginx pod is scheduled on vigil-worker-1 and the host is Ready with no taints, leaving no cluster-side drift to correct against git. root_cause_component: Deployment/vigil-app\n recommended_action: escalate\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-kkc5g Readiness probe failed: Get \"http://10.250.130.22:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

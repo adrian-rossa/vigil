@@ -1,0 +1,94 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T054216Z-67975406_deepseek-v4-1-flash-1017-cloud_f7c1581",
+  "detection_used": "alert",
+  "n_runs": 7,
+  "fault_run_ids": [
+    "k8s-1_seed-20270101T054216Z-67975406_deepseek-v4-1-flash-1017-cloud_f7c1581",
+    "k8s-1_seed-20270101T054223Z-ca66c2e3_deepseek-v4-1-flash-1017-cloud_f7c1581",
+    "k8s-1_seed-20270101T054227Z-b22b63da_deepseek-v4-1-flash-1017-cloud_f7c1581",
+    "k8s-1_seed-20270101T054244Z-96e64611_deepseek-v4-1-flash-1017-cloud_f7c1581",
+    "k8s-1_seed-20270101T054244Z-2d38ae93_deepseek-v4-1-flash-1017-cloud_f7c1581",
+    "k8s-1_seed-20270101T054314Z-7f4a25b1_deepseek-v4-1-flash-1017-cloud_f7c1581",
+    "k8s-1_seed-20270101T054314Z-d8c1965d_deepseek-v4-1-flash-1017-cloud_f7c1581"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20270101T054244Z-96e64611_deepseek-v4-1-flash-1017-cloud_f7c1581": {
+      "alertname": "KubePodCrashLooping",
+      "container": "longhorn-csi-plugin",
+      "endpoint": "http",
+      "instance": "10.250.128.10:8080",
+      "job": "kube-state-metrics",
+      "namespace": "longhorn-system",
+      "pod": "longhorn-csi-plugin-llfc9",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning",
+      "uid": "ba1c8777-f17d-4ffe-a1d5-87dca65afc76"
+    },
+    "k8s-1_seed-20270101T054244Z-2d38ae93_deepseek-v4-1-flash-1017-cloud_f7c1581": {
+      "alertname": "KubeContainerWaiting",
+      "container": "longhorn-csi-plugin",
+      "namespace": "longhorn-system",
+      "pod": "longhorn-csi-plugin-llfc9",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20270101T054314Z-7f4a25b1_deepseek-v4-1-flash-1017-cloud_f7c1581": {
+      "alertname": "KubeDeploymentReplicasMismatch",
+      "container": "kube-state-metrics",
+      "deployment": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.10:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "kube-prometheus-stack-kube-state-metrics-f8ddc6f78-hg8m6",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20270101T054314Z-d8c1965d_deepseek-v4-1-flash-1017-cloud_f7c1581": {
+      "alertname": "KubePodNotReady",
+      "namespace": "monitoring",
+      "pod": "internal-worker-688bd665f9-594xq",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 2,
+  "n_detected": 2,
+  "n_attributed": 1,
+  "n_remediated": 1,
+  "all_remediated": false,
+  "time_to_last_fix_s": null,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": false,
+      "remediated": false,
+      "passed_at": null,
+      "time_to_restore_s": null,
+      "touched_paths": []
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "severity": "internal",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2027-01-01T05:44:35Z",
+      "time_to_restore_s": 133.969,
+      "touched_paths": []
+    }
+  ]
+}

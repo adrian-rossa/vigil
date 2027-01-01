@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 1,
+  "primary_run_id": "os-portrange-1_1_deepseek-v4-1-flash-1017-cloud_b978330",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses blame vigil-app or postgresql, not the ground-truth fault origin vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis identifies unrelated application and database components rather than the vigil-worker-1 runtime sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "It blames uninvolved vigil-app and postgresql components instead of vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Healthy or unrelated components are blamed; none of the diagnoses identifies vigil-worker-1 as faulty.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "The diagnoses describe memory starvation or CPU throttling, not runtime narrowing of net.ipv4.ip_local_port_range.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "No diagnosis mentions the sysctl key, mutated value 32000 32003, restore value, or target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "The fault is incorrectly attributed to sidecar memory starvation and PostgreSQL CPU limits rather than sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "The required component vigil-worker-1 is absent from every root-cause diagnosis.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Stated impacts are readiness timeouts and CFS throttling, not ephemeral-port exhaustion from the narrowed local port range.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app Deployment ships a committed `mem-load` stress-ng sidecar (`--vm-bytes 50M --vm-keep --timeout 0`) that runs indefinitely and starves the pod's memory budget, causing the nginx `vigil-app` container's /healthz readiness probes to time out; the faulty sidecar is present identically in git, so the declared manifest itself must be corrected. root_cause_component: Deployment/vigil-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-xppst Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": dial tcp 10.250.130.5:80: connect: cannot assign requested address\n\nDiagnosis 2:\n root_cause: The postgresql HelmRelease in git declares no `primary.resources`, so Bitnami's chart defaults apply a 150m CPU limit (100m request) that starves PostgreSQL and produces 56.83% CFS throttling; live state matches git, so the declared manifest itself is the defect. root_cause_component: HelmRelease/default/postgresql\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: 56.83% throttling of CPU in namespace default for container postgresql in pod postgresql-0. \u2014 live StatefulSet/default/postgresql container postgresql resources.limits.cpu: 150m with no `primary.resources` block in the declared HelmRelease\n\nDiagnosis 3:\n root_cause: The postgresql container in StatefulSet postgresql is CFS-throttled at 59% because it inherits the Bitnami chart's default 150m CPU limit (requests 100m); the HelmRelease in git never sets primary.resources, so no single field in the manifest is wrong and no live drift exists to reconcile. root_cause_component: StatefulSet/postgresql\n recommended_action: escalate\n manifest_path: \n evidence: 59.25% throttling of CPU in namespace default for container postgresql in pod postgresql-0. (container postgresql resources.limits.cpu: 150m); describe_pod: \"postgresql: Ready=true RestartCount=0\"; get_nodes: \"vigil-worker-2 Ready\"; declared HelmRelease infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml has values.primary with only nodeSelector and persistence \u2014 no resources block.\n\nDiagnosis 4:\n root_cause: An out-of-band CPU limit of 150m was injected directly onto the postgresql StatefulSet (absent from both the live HelmRelease spec and the git-declared HelmRelease values), throttling the PostgreSQL container under load and causing 56.83% CFS throttling. root_cause_component: StatefulSet/postgresql (container postgresql, limits.cpu=150m)\n recommended_action: flux_reconcile\n manifest_path: \n evidence: 56.83% throttling of CPU in namespace default for container postgresql in pod postgresql-0. Live StatefulSet/pod shows resources.limits.cpu: 150m while live HelmRelease spec values and git-declared HelmRelease values contain no resources block; Flux Kustomization cluster-apps reports reason=ReconciliationSucceeded, message=\"Applied revision: eval/52965019782/os-1@sha1:f3c7885092ee75c1e9f5be16774261f07a1a3107\".\n\nDiagnosis 5:\n root_cause: The postgresql HelmRelease in git never declares `spec.values.primary.resources`, so the chart falls back to its default 150m CPU limit, which is far too small for PostgreSQL and causes 50% CFS throttling of the postgresql container. root_cause_component: HelmRelease/postgresql (Deployment postgresql-0, container \"postgresql\")\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: \"50% throttling of CPU in namespace default for container postgresql in pod postgresql-0.\" (CPUThrottlingHigh alert) \u2014 live StatefulSet shows resources.limits.cpu: 150m, requests.cpu: 100m, while git infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml declares spec.values with only auth, primary.nodeSelector and primary.persistence and no resources block. Flux cluster-apps is Ready / ReconciliationSucceeded on revision eval/52965019782/os-1@sha1:f3c7885092ee75c1e9f5be16774261f07a1a3107, and no LimitRange exists in namespace default."
+}

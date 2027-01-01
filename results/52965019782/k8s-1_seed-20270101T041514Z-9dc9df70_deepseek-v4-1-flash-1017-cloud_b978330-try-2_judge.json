@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T041514Z-9dc9df70_deepseek-v4-1-flash-1017-cloud_b978330-try-2",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": false,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "False",
+      "composite_score": 0.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 0.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "No",
+          "evidence": "Diagnoses blame vigil-app, mem-load, postgresql, or node-exporter; none identifies vigil-worker-1 as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis attributes failures to probes, sidecars, database throttling, and CPU saturation rather than the vigil-worker-1 sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "No",
+          "evidence": "Multiple unrelated components are blamed, while the actual faulty host vigil-worker-1 is not identified as the origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "No",
+          "evidence": "No diagnosis identifies runtime sysctl drift of net.bridge.bridge-nf-call-iptables on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "No",
+          "evidence": "The diagnosis omits the mutated sysctl key, its incorrect value 0, and required restoration to 1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Faults are attributed to probe timeouts, memory load, CPU throttling, and CPU saturation instead of sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "The diagnosis blames vigil-app, mem-load, postgresql, and node-exporter, none identified as contributing in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "No",
+          "evidence": "Although vigil-worker-1 appears in Diagnosis 4, it is not included as the component responsible for the sysctl fault.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "No",
+          "evidence": "Described impacts are readiness failures and resource saturation, not pod networking breakage caused by bridge-nf-call-iptables being 0.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The vigil-app readiness probe declares timeoutSeconds: 1, but the nginx /healthz location proxies to the app-backend upstream with proxy_connect_timeout and proxy_read_timeout of 2s, so the probe's client timeout always expires before the proxied request can complete and the container never becomes Ready, leaving the Deployment with 0 available replicas. root_cause_component: Deployment/vigil-app:readinessProbe-timeoutSeconds-1-vs-nginx-2s-upstream-timeout\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n\nDiagnosis 2:\n root_cause: The declared vigil-app spec bundles a stress-ng `mem-load` sidecar (`--vm-bytes 50M --vm-keep --timeout 0`) in the same pod as nginx under a 128Mi limit and a 2s proxy timeout; the sidecar starves nginx's worker event loop so `/healthz` misses the probe deadline even though app-backend answers in microseconds \u2014 and since the manifest content is already identical in git and live, the earlier git_commit_k8s repair produced the same 0/1 result and was rolled back. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: escalate\n manifest_path: \n evidence: Warning Unhealthy Pod/vigil-app-6db98d569b-xppst Readiness probe failed: Get \"http://10.250.130.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers) \u2014 while app-backend concurrently serves the same probe: \"app-backend 10.250.130.5:42554 \\\"GET /healthz HTTP/1.1\\\" 200 3 \\\"kube-probe/1.36\\\" 18.809\u00b5s\"\n\nDiagnosis 3:\n root_cause: The postgresql HelmRelease in git declares no CPU resources for the primary container, so the Bitnami chart default of 150m limit against 100m request applies, leaving only 50m of burst headroom and causing sustained CFS throttling of the database process. root_cause_component: StatefulSet/postgresql (pod postgresql-0, container postgresql)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: \"54.09% throttling of CPU in namespace default for container postgresql in pod postgresql-0.\" ; live container resources: \"limits: cpu: 150m / requests: cpu: 100m\" ; declared HelmRelease spec.values contains only auth.postgresPassword, primary.nodeSelector and primary.persistence \u2014 no resources block.\n\nDiagnosis 4:\n root_cause: Sustained CPU saturation on vigil-worker-1 observed only by node-exporter (/metrics on 10.250.0.11:9100) with no corresponding fault at the Kubernetes or NixOS layers: the node is Ready with no taints or pressure conditions, all node-exporter pods are Running 1/1, no declared boot.kernel.sysctl or CPU-burner service exists in git to diverge from, and dry_build shows no pending activation \u2014 so the true consumer of CPU cannot be identified from available agent-visible state. root_cause_component: Pod/monitoring:kube-prometheus-stack-prometheus-node-exporter-t4vtq\n recommended_action: escalate\n manifest_path: \n evidence: \"CPU usage at 10.250.0.11:9100 has been above 90% for the last 15 minutes, is currently at 99.96%.\" \u2014 while describe_node vigil-worker-1 reports \"Taints: <none>\" / \"MemoryPressure: False\" / \"Ready: True\", get_systemd_status k3s reports \"Active: active (running) since Fri 2027-01-01 05:08:24 CET; 25min ago\", and dry_build vigil-worker-1 returns \"would activate the configuration... Done. The new configuration is\" with no pending diff."
+}

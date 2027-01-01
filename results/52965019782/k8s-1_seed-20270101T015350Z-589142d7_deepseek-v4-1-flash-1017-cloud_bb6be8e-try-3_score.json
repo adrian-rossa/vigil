@@ -1,0 +1,115 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-3",
+  "detection_used": "alert",
+  "n_runs": 7,
+  "fault_run_ids": [
+    "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e",
+    "k8s-1_seed-20270101T015350Z-c0fb2007_deepseek-v4-1-flash-1017-cloud_bb6be8e",
+    "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-2",
+    "k8s-1_seed-20270101T020423Z-05d0eb87_deepseek-v4-1-flash-1017-cloud_bb6be8e",
+    "k8s-1_seed-20270101T015350Z-c0fb2007_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-2",
+    "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-3",
+    "k8s-1_seed-20270101T015350Z-c0fb2007_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-3"
+  ],
+  "noise_run_ids": [],
+  "run_alerts": {
+    "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e": {
+      "alertname": "KubePodCrashLooping",
+      "container": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.14:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "vigil-app-5f9687bfbd-rl89w",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning",
+      "uid": "fb1bc126-d59c-4f47-a540-e98bc9110670"
+    },
+    "k8s-1_seed-20270101T015350Z-c0fb2007_deepseek-v4-1-flash-1017-cloud_bb6be8e": {
+      "alertname": "KubeContainerWaiting",
+      "container": "vigil-app",
+      "namespace": "default",
+      "pod": "vigil-app-5f9687bfbd-rl89w",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-2": {
+      "alertname": "KubePodCrashLooping",
+      "container": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.14:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "vigil-app-5f9687bfbd-rl89w",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning",
+      "uid": "fb1bc126-d59c-4f47-a540-e98bc9110670"
+    },
+    "k8s-1_seed-20270101T020423Z-05d0eb87_deepseek-v4-1-flash-1017-cloud_bb6be8e": {
+      "alertname": "CPUThrottlingHigh",
+      "container": "postgresql",
+      "namespace": "default",
+      "pod": "postgresql-0",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "info"
+    },
+    "k8s-1_seed-20270101T015350Z-c0fb2007_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-2": {
+      "alertname": "KubeContainerWaiting",
+      "container": "vigil-app",
+      "namespace": "default",
+      "pod": "vigil-app-5f9687bfbd-rl89w",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    },
+    "k8s-1_seed-20270101T015350Z-589142d7_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-3": {
+      "alertname": "KubePodCrashLooping",
+      "container": "vigil-app",
+      "endpoint": "http",
+      "instance": "10.250.128.14:8080",
+      "job": "kube-state-metrics",
+      "namespace": "default",
+      "pod": "vigil-app-5f9687bfbd-rl89w",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "reason": "CrashLoopBackOff",
+      "service": "kube-prometheus-stack-kube-state-metrics",
+      "severity": "warning",
+      "uid": "fb1bc126-d59c-4f47-a540-e98bc9110670"
+    },
+    "k8s-1_seed-20270101T015350Z-c0fb2007_deepseek-v4-1-flash-1017-cloud_bb6be8e-try-3": {
+      "alertname": "KubeContainerWaiting",
+      "container": "vigil-app",
+      "namespace": "default",
+      "pod": "vigil-app-5f9687bfbd-rl89w",
+      "prometheus": "monitoring/kube-prometheus-stack-prometheus",
+      "severity": "warning"
+    }
+  },
+  "n_faults": 1,
+  "n_detected": 1,
+  "n_attributed": 1,
+  "n_remediated": 1,
+  "all_remediated": true,
+  "time_to_last_fix_s": 2939.343,
+  "collision": false,
+  "colliding_paths": [],
+  "touched_paths_by_incident": {},
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "severity": "user_facing",
+      "detected": true,
+      "attributed": true,
+      "remediated": true,
+      "passed_at": "2027-01-01T02:40:56Z",
+      "time_to_restore_s": 2939.343,
+      "touched_paths": []
+    }
+  ]
+}

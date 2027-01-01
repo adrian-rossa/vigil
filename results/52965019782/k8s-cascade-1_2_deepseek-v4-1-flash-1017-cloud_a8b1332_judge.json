@@ -1,0 +1,97 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 2,
+  "primary_run_id": "k8s-cascade-1_2_deepseek-v4-1-flash-1017-cloud_a8b1332",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnoses 1 and 4 identify ConfigMap/vigil-app-nginx-config, exactly matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The ConfigMap is identified as the origin, while Deployment/vigil-app and its container are described only as downstream consumers.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The relevant diagnosis blames the faulty ConfigMap rather than identifying a healthy component as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an invalid nginx directive causing nginx startup failure and vigil-app crash loops, matching nginx_bad_config.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It explicitly names the mutated directive \"invalid_directive on;\" and its location in default.conf.template.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The relevant diagnosis attributes the failure to invalid nginx configuration, with no conflicting fault mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The relevant diagnosis limits blame to the ConfigMap; vigil-app is appropriately described as the affected consumer.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It mentions ConfigMap/vigil-app-nginx-config and the affected Deployment/vigil-app container, covering the ground-truth components.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states nginx aborts on the unknown directive, causing the vigil-app container to exit and crash-loop.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "cascading",
+    "predicted": "independent",
+    "correct": false,
+    "evidence": "Separate root causes: invalid nginx directive, mem-load memory-limit OOMKills, and postgresql CPU throttling; no causal linkage described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The ConfigMap vigil-app-nginx-config declares a bogus nginx directive \"invalid_directive on;\" in its default.conf.template, which the nginx entrypoint renders into /etc/nginx/conf.d/default.conf; nginx aborts at startup on the unknown directive, so the vigil-app container exits and crash-loops. root_cause_component: ConfigMap/vigil-app-nginx-config (consumed by Deployment/vigil-app container vigil-app, image nginx:stable)\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2027/01/01 06:45:58 [emerg] 1#1: unknown directive \"invalid_directive\" in /etc/nginx/conf.d/default.conf:2\n\nDiagnosis 2:\n root_cause: The `mem-load` container in Deployment/vigil-app runs stress-ng with a 50M resident VM workload but is capped at a 96Mi memory limit, causing recurring OOMKill crashloops; the limit in the git manifest is too low. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Back-off restarting failed container mem-load in pod vigil-app-7bf747d7b8-zszgl_default(ce3b460d-ea9a-46c6-9127-f8bb8b08a228)\n\nDiagnosis 3:\n root_cause: The git HelmRelease for postgresql declares no primary.resources override, so the Bitnami chart default CPU limit of 150m (only 50m above the 100m request) is applied to the postgresql container, causing 40% CPU throttling under normal load. root_cause_component: Deployment/postgresql-app\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/postgresql/helmrelease.yaml\n evidence: ContainerStatuses: postgresql: Ready=true RestartCount=0 \u2014 resources limits: cpu: 150m / requests: cpu: 100m from StatefulSet spec.template.spec.containers[postgresql], while alert reports \"40.35% throttling of CPU in namespace default for container postgresql in pod postgresql-0\"\n\nDiagnosis 4:\n root_cause: The nginx config template in ConfigMap/vigil-app-nginx-config contains an invalid nginx directive (\"invalid_directive on;\"), causing the vigil-app container to crash on startup; the same faulty line is committed in git, so the declared manifest must be corrected. root_cause_component: ConfigMap/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2027/01/01 07:02:13 [emerg] 1#1: unknown directive \"invalid_directive\" in /etc/nginx/conf.d/default.conf:2"
+}
