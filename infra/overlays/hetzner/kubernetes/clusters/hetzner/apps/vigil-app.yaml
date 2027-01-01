@@ -32,13 +32,10 @@ spec:
             initialDelaySeconds: 2
             periodSeconds: 5
             failureThreshold: 3
-            timeoutSeconds: 5
           resources:
             requests:
-              cpu: "50m"
               memory: "64Mi"
             limits:
-              cpu: "200m"
               memory: "128Mi"
           volumeMounts:
             - name: nginx-config-template
@@ -49,11 +46,9 @@ spec:
           command: ["stress-ng", "--vm", "1", "--vm-bytes", "50M", "--vm-keep", "--timeout", "0"]
           resources:
             requests:
-              cpu: "50m"
-              memory: "64Mi"
+              memory: "8Mi"
             limits:
-              cpu: "200m"
-              memory: "256Mi"
+              memory: "96Mi"
       volumes:
         - name: nginx-config-template
           configMap:
