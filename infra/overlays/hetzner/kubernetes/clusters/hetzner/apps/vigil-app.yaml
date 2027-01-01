@@ -27,16 +27,16 @@ spec:
               value: "http://app-backend"
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /nginx-health
               port: 80
-            initialDelaySeconds: 2
+            initialDelaySeconds: 5
             periodSeconds: 5
             failureThreshold: 3
           resources:
             requests:
               memory: "64Mi"
             limits:
-              memory: "128Mi"
+              memory: "256Mi"
           volumeMounts:
             - name: nginx-config-template
               mountPath: /etc/nginx/templates
@@ -48,7 +48,7 @@ spec:
             requests:
               memory: "8Mi"
             limits:
-              memory: "96Mi"
+              memory: "256Mi"
       volumes:
         - name: nginx-config-template
           configMap:
