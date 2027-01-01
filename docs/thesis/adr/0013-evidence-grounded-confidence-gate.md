@@ -124,8 +124,8 @@ Chosen option: **Option 5**, implemented across four files:
 - Live cluster verification via Gate 3 (`exp-m4-rc1`) on
   `os-portrange-1 os-drift-sysctl-stepped k8s-pair-samefile-1 k8s-pair-1 k8s-cascade-1 cross-pair-1-noise`.
 - Offline calibration quality (ECE, Brier score, gate precision/recall) will be
-  reported in Chapter 6 on the completed `baseline-2026-12-30` vs. clean final
-  treatment runs.
+  reported in Chapter 6 on the completed `baseline-2027-01-01` vs.
+  `treatment-2027-01-01` runs.
 
 ## Validation Status
 
@@ -135,4 +135,6 @@ Chosen option: **Option 5**, implemented across four files:
   - Confirmed fail-closed gating live in `results/52550521119` (`8d592142`): when Diagnosis hit its tool budget and proposed deleting the healthy `mem-load` sidecar, the gate held the PR at `awaiting_human_review` (`0` rollbacks, `0` destructive repairs).
 - **Initial full treatment & controls campaigns (`results/52561108440`, `results/52561402470`):**
   - Treatment thesis (`52561108440`): Judge Composite `0.95`, Attributed Rate `94.0%`, rule-vs-judge `κ = 1.00`.
-  - Controls (`52561402470`): Judge Attribution `1.00`; added explicit out-of-band `DiskPressure` escalation guidance to `agents/diagnosis/src/diagnosis/agent.py` so exhausted host disk conditions escalate cleanly instead of triggering `nixos_rebuild`.
+  - Controls (`52561402470`): Judge Attribution `1.00`; added explicit out-of-band fault escalation guidance to `agents/diagnosis/src/diagnosis/agent.py` so e.g exhausted host disk conditions escalate cleanly instead of triggering `nixos_rebuild` (verified in `results/52951323379`, escalating in `19 s` with zero tool actions).
+- **Pre-harness-fix full treatment campaign (`treatment-2026-12-31`, `results/52964402319`):**
+  - Passed **62/70 scenarios (88.6%)**, **95/100 faults remediated**, **`0%` collisions**, Judge Attribution **`0.98` (98/100)**, rule-vs-judge **`κ = 1.00`**, median Headline MTTR **`199.0 s`** (3m 19s); scheduled for symmetric rerun alongside `baseline-2027-01-01` after the `harness.py` pre-probe drain fix (`treatment-2027-01-01`).

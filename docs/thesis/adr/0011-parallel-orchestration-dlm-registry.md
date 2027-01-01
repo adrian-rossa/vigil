@@ -79,8 +79,8 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   `VIGIL_IGNORED_ALERTS` in `infra/terraform/servers.tf`, supporting both plain alert
   names (e.g. k3s `KubeSchedulerDown`, `KubeControllerManagerDown`, `KubeProxyDown`)
   and generic label-scoped matchers `AlertName:label=value`. After opening TCP port
-  `9100` in `infra/nixos/modules/k3s/common.nix` (shared across `baseline-2026-12-30`
-  and treatment) resolved `TargetDown:job=node-exporter` at the cluster layer,
+  `9100` in `infra/nixos/modules/k3s/common.nix` (shared across `baseline-2027-01-01`
+  and `treatment-2027-01-01`) resolved `TargetDown:job=node-exporter` at the cluster layer,
   `servers.tf` now silences only the three k3s embedded control-plane scrape alerts
   (`KubeSchedulerDown,KubeControllerManagerDown,KubeProxyDown`).
 - **Canonical scope grouping:** Deployment, StatefulSet, DaemonSet, and Pod alerts
@@ -151,7 +151,7 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   updates (`GET /healthz.active_runs`, `eval/src/eval/harness.py`,
   `eval/src/eval/timings.py`, `between-scenarios.sh` Alertmanager pod reset, and
   `infra/nixos/modules/k3s/common.nix` port `9100`) were subsequently synced onto
-  `baseline-2026-12-30` to eliminate baseline/treatment asymmetry.
+  `baseline-2027-01-01` to eliminate baseline/treatment asymmetry.
   (2) **Retry `git-mcp` session (`orchestrator/agent.py`):** `_run_orchestration()`
   now forwards `git_mcp_factory` into queued retry tasks (`try-2`) so retries open a
   fresh `git-mcp` subprocess rather than inheriting try 1's closed session.
@@ -175,7 +175,18 @@ polled alerts whenever `active_run_count() > 0`. Four failure modes followed dir
   (2) **Shared testbed symmetry (`infra/nixos/modules/k3s/common.nix`,
   `infra/terraform/servers.tf`, `eval/scripts/between-scenarios.sh`):** TCP port
   `9100` is now open on all k3s nodes (removing `TargetDown:job=node-exporter` from
-  `VIGIL_IGNORED_ALERTS`), and `between-scenarios.sh` deletes and waits for
-  Alertmanager's ephemeral `emptyDir` pod between trials (eliminating cross-trial
+  `VIGIL_IGNORED_ALERTS`), and `between-scenarios.sh` deletes (`--wait=false`) and
+  waits via `kubectl rollout status statefulset` for Alertmanager's ephemeral
+  `emptyDir` pod between trials (eliminating cross-trial
   `os-drift-sysctl -> cross-pair-1` Alertmanager notification carryover) on both
-  `baseline-2026-12-30` and treatment.
+  `baseline-2027-01-01` and `treatment-2027-01-01`.
+  (3) **Pre-probe drain fix (`eval/src/eval/harness.py`):** In cancelled baseline
+  campaign `52965019782` (`baseline-2026-12-31`), running `_wait_for_drain()` with
+  `active_runs == 0` *before* `poll_health_probes()` caused queued baseline `_RUN_LOCK`
+  backlogs to block health-probe polling for up to `600 s` after faults were already
+  recovered (e.g., `k8s-3g` fixed at `2m 23s` but probed at `5m 23s`). The pre-probe
+  `_wait_for_drain()` call was removed so `poll_health_probes()` measures true service
+  recovery immediately once the tracked run finishes, while the post-probe
+  `_wait_for_drain()` remains (capped at `_POST_PROBE_DRAIN_TIMEOUT_S = 180 s`) so
+  `between-scenarios.sh` still never interrupts an active Watchdog. Applied
+  symmetrically across `baseline-2027-01-01` and `treatment-2027-01-01`.

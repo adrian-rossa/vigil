@@ -149,3 +149,7 @@ multi-fault and cascading scenarios were introduced:
   NixOS generations (rolling back to `N = current - 1`, fixing `os-1` and
   `os-stale-generation`) from runtime parameter drift while the current generation is
   valid (re-staging `N = current`, preserving `os-drift-sysctl*` and `os-portrange-1`).
+  Verified live in sanity campaign `results/52951323379` (7/7 scenarios passed, `0`
+  rollbacks on `k8s-pair-1`, `stage_generation(1)` rollback on `os-1` and
+  `os-stale-generation`, and `stage_generation(1)` re-stage on `os-drift-sysctl` and
+  `cross-pair-1`).
