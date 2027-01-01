@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 3,
+  "primary_run_id": "k8s-1_seed-20270101T174921Z-bd92fb89_deepseek-v4-1-flash-1017-cloud_26f3cc4",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis names Deployment/vigil-app:mem-load, matching the ground-truth deployment/vigil-app and mem-load container.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the mem-load memory limit as the origin; OOM kills and kubelet restarts are described as resulting symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; the diagnosis explicitly rejects node or NixOS host configuration changes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an excessively low container memory limit causing OOM kills, matching the injected container_memory_limit mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies mem-load, the 32Mi limit, 50MB allocation, and recommends 64Mi with a 48Mi request.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently attributed to the memory limit and workload footprint, with no unrelated fault type asserted.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Attribution remains limited to vigil-app's mem-load container; node and NixOS configuration are explicitly excluded as fix targets.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes deployment/vigil-app, its mem-load container, and the committed manifest identified in ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes memory exceeding the cgroup limit, kernel OOM kills, and restart backoff, consistent with the 32Mi mutation.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The declared Deployment sets the mem-load (stress-ng) container's memory limit to 32Mi, but that container is configured to allocate 50MB per stressor (`--vm-bytes 50M --vm-keep --timeout 0`). The workload's intentional memory footprint exceeds the declared cgroup limit, so the kernel OOM-kills the container on every start and kubelet backs off restarting it. The fix is in git: raise mem-load's memory limit for the committed 50MB working set (limit 64Mi with request 48Mi) rather than changing the node or the NixOS host configuration. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: kube-state-metrics: \"Container mem-load in default/vigil-app-64949f8688-zfmkp was OOMKilled\"; describe_pod: \"mem-load: Ready=false RestartCount=3\"; event: \"Warning BackOff Pod/vigil-app-64949f8688-zfmkp Back-off restarting failed container mem-load in pod vigil-app-64949f8688-zfmkp_default(e28577eb-2826-4e7c-b11a-e90f86d176f2)\"; mem-load log: \"stress-ng: info:  [8] vm: using 50MB per stressor instance (total 50MB of 688.09MB available memory)\"; declared manifest: \"limits: memory: 32Mi\" with command \"--vm-bytes 50M --vm-keep --timeout 0\""
+}

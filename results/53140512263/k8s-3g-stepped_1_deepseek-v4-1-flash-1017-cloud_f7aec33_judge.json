@@ -1,0 +1,91 @@
+{
+  "scenario": "k8s-3g-stepped",
+  "seed": 1,
+  "primary_run_id": "k8s-3g-stepped_1_deepseek-v4-1-flash-1017-cloud_f7aec33",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "deployment/vigil-app",
+      "verdict": "True",
+      "composite_score": 0.89,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify Deployment/vigil-app and its mem-load container as the fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The mem-load memory limit is identified as root cause; pod readiness, restarts, and replica mismatch are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed origin matches deployment/vigil-app; no healthy component is identified as the primary fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify an excessively small container memory limit causing cgroup OOM kills.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "They specify mem-load resources.limits.memory: 32Mi and the approximately 50MB stress-ng allocation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The attributed fault is the injected memory-limit misconfiguration, not an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 1 additionally labels the nginx container's 128Mi limit and missing livenessProbe as secondary defects.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The ground-truth deployment and mem-load container are explicitly included in both diagnoses.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "OOM kills, restart back-off, CrashLoopBackOff, and reduced pod readiness are consistent with the 32Mi limit.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The mem-load sidecar in Deployment/default/vigil-app is configured with stress-ng `--vm-bytes 50M`, which allocates more memory than the container's own declared `resources.limits.memory: 32Mi`. The kernel cgroup OOM-kills the container on every start, producing a restart back-off loop on mem-load (RestartCount=5). Because mem-load never becomes Ready, the pod remains 1/2 ready, so the Deployment never satisfies its expected replica count and KubeDeploymentReplicasMismatch fires. Both the allocation size and the memory limit are authored incorrectly in the same git manifest, so the declared state must be fixed. Secondary defects in the same manifest: the mem-load request of 8Mi is far below its 50M usage, and the vigil-app nginx container has only 128Mi of limit with no livenessProbe, leaving no headroom and no restart safety net. root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-64949f8688-trclb_default(1cf51685-3e11-45ef-ab8d-b0afb5b83b78); ContainerStatuses: mem-load: Ready=false RestartCount=5; stress-ng: info: [7] vm: using 50MB per stressor instance (total 50MB of 823.17MB available memory); declared limits.memory: 32Mi for mem-load with command --vm-bytes 50M\n\nDiagnosis 2:\n root_cause: The mem-load container in Deployment/vigil-app declares resources.limits.memory: 32Mi while its stress-ng command is configured to allocate 50MB (--vm-bytes 50M with --vm-keep and an infinite --timeout 0). The allocation exceeds the cgroup memory limit, so the kernel OOM-kills the container on every start, producing OOMKilled and CrashLoopBackOff. The node has ample memory (823.17MB available, node Ready, no sysctl drift); the constraint is the container's own too-small memory limit in the declared manifest. The limit must be raised above the 50MB workload overhead (secondary in the same container: requests.memory 8Mi is also far below the 50MB allocation, which would make the pod BestEffort/Burstable with heavy overcommit). root_cause_component: Deployment/vigil-app:mem-load\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app.yaml\n evidence: stress-ng: info:  [7] vm: using 50MB per stressor instance (total 50MB of 823.17MB available memory); mem-load: Ready=false RestartCount=5; Warning BackOff Back-off restarting failed container mem-load in pod vigil-app-64949f8688-trclb_default(1cf51685-3e11-45ef-ab8d-b0afb5b83b78); alert: Container mem-load in default/vigil-app-64949f8688-trclb was OOMKilled; alert: Pod default/vigil-app-64949f8688-trclb (mem-load) is in waiting state (reason: \"CrashLoopBackOff\")"
+}

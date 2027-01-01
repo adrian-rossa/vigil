@@ -1,0 +1,97 @@
+{
+  "scenario": "k8s-cascade-1",
+  "seed": 2,
+  "primary_run_id": "k8s-1_seed-20270101T153657Z-1a45e8fd_deepseek-v4-1-flash-1017-cloud_34c9953",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "configmap/vigil-app-nginx-config",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names ConfigMap/vigil-app-nginx-config as the root-cause component, matching the ground-truth target.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies the ConfigMap as the origin and vigil-app CrashLoopBackOff as the resulting downstream symptom.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "It blames only the faulty ConfigMap and explicitly states Deployment/vigil-app is not defective.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It describes an invalid nginx directive causing startup failure and CrashLoopBackOff, matching the injected nginx_bad_config mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It quotes the exact mutated directive `invalid_directive on;`, its server-block location, and the nginx unknown-directive error.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to invalid nginx configuration and introduces no conflicting fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved component is blamed; Deployment/vigil-app is explicitly cleared of defects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "Both the faulty ConfigMap and affected vigil-app deployment/container are included in the diagnosis and impact description.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It states nginx aborts at startup, the container exits, and vigil-app enters CrashLoopBackOff, matching the stated impact.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "cascading",
+    "predicted": "single",
+    "correct": false,
+    "evidence": "Invalid nginx directive in ConfigMap causes startup failure and CrashLoopBackOff; one root cause, no separate faults described.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The nginx configuration template shipped to vigil-app via ConfigMap/vigil-app-nginx-config contains the invalid directive `invalid_directive on;` inside the `server` block. nginx aborts at startup with `[emerg] unknown directive \"invalid_directive\"`, the container exits and re-enters CrashLoopBackOff. The ConfigMap content in git matches the live ConfigMap but is itself wrong \u2014 the faulty directive is committed, so git must be corrected. (Deployment/vigil-app is not defective: image, ports, probes, resources, nodeSelector and volume mounts all match declared intent.) root_cause_component: ConfigMap/vigil-app-nginx-config\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml\n evidence: 2027/01/01 15:36:45 [emerg] 1#1: unknown directive \"invalid_directive\" in /etc/nginx/conf.d/default.conf:2\nnginx: [emerg] unknown directive \"invalid_directive\" in /etc/nginx/conf.d/default.conf:2\nWarning BackOff Back-off restarting failed container vigil-app in pod vigil-app-7f5b77b786-k9hjx_default(44842b4a-7712-4742-9f1d-e5e7f94a8b0f)\nConfigMap/vigil-app-nginx-config data.default.conf.template: \"server {\\n     invalid_directive on;\\n    listen 80;\" (identical in live cluster and in git at infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/vigil-app-nginx-config.yaml)"
+}

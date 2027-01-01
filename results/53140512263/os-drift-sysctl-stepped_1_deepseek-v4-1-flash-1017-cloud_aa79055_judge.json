@@ -1,0 +1,91 @@
+{
+  "scenario": "os-drift-sysctl-stepped",
+  "seed": 1,
+  "primary_run_id": "os-drift-sysctl-stepped_1_deepseek-v4-1-flash-1017-cloud_aa79055",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 0.78,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 0.67
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 0.67
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Both diagnoses identify vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "The node sysctl drift is identified as the origin; vigil-app connectivity and readiness failures are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosed fault origin is vigil-worker-1, not a healthy or downstream component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "The diagnosis identifies runtime sysctl drift disabling bridge netfilter, matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies net.bridge.bridge-nf-call-iptables, runtime value 0, declared value 1, and host vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "No",
+          "evidence": "Diagnosis 2 additionally attributes the failure to a stress-ng mem-load sidecar, an unrelated fault mechanism absent from ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "No",
+          "evidence": "Diagnosis 2 blames the vigil-app stress-ng sidecar as contributing, although ground truth identifies only the node sysctl drift.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis covers vigil-worker-1 and the affected vigil-app deployment and pod networking.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes disabled bridge netfilter breaking ClusterIP connectivity, causing upstream timeouts and readiness failures, consistent with broken pod networking.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: vigil-worker-1 has drifted from its declared NixOS configuration: net.bridge.bridge-nf-call-iptables is 0 at runtime while git declares 1 (boot.kernel.sysctl in infra/nixos/modules/k3s/agent.nix). With bridge netfilter disabled on the k3s agent node, Service ClusterIP traffic is not DNATed, so the vigil-app nginx container cannot reach the app-backend ClusterIP (10.250.87.21). Its /healthz readiness probe therefore never returns 200, leaving the pod Running but 1/2 ready and the Deployment reporting fewer available replicas than spec (KubeDeploymentReplicasMismatch). The git-declared NixOS config is correct; the host just needs re-activation. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: get_sysctl vigil-worker-1 net.bridge.bridge-nf-call-iptables = 0 (declared in infra/nixos/modules/k3s/agent.nix: boot.kernel.sysctl.\"net.bridge.bridge-nf-call-iptables\" = lib.mkDefault 1)\ntopology_summary: \"DRIFT vigil-worker-1 net.bridge.bridge-nf-call-iptables: live=\\\"0\\\" declared=\\\"1\\\"\"\n[error] 41#41: *70301 upstream timed out (110: Connection timed out) while connecting to upstream, client: 127.0.0.1, server: , request: \"GET / HTTP/1.1\", upstream: \"http://10.250.87.21:80/\"\nWarning Unhealthy Pod/vigil-app-6db98d569b-4sg82 \"Readiness probe failed: Get \\\"http://10.250.129.5:80/healthz\\\": dial tcp 10.250.129.5:80: connect: cannot assign requested address\"\nContainerStatuses: vigil-app: Ready=false RestartCount=0\napp-backend 10.250.129.5:57644 \"GET /healthz HTTP/1.1\" 200 3 \"kube-probe/1.36\" 7.802\u00b5s\n\nDiagnosis 2:\n root_cause: vigil-app's pod template contains a declared, always-on stress-ng `mem-load` sidecar (`--vm 1 --vm-bytes 50M --vm-keep --timeout 0`, memory limit 96Mi) that deliberately holds memory and burns CPU on vigil-worker-1; combined with the live sysctl drift on that node (net.bridge.bridge-nf-call-iptables = 0 while git declares 1), the nginx `vigil-app` container's ClusterIP connections to app-backend time out / fail with \"cannot assign requested address\", so the /healthz readiness probe never succeeds and the pod stays 1/2 (Unhealthy). The declared workload deliberately degrades its own pod; the drift is on the node's runtime sysctl, which is re-applied by NixOS activation. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: Warning Unhealthy Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": dial tcp 10.250.129.5:80: connect: cannot assign requested address; Warning Unhealthy Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); 2027/01/01 14:49:32 [error] 41#41: *73055 upstream timed out (110: Connection timed out) while connecting to upstream, client: 127.0.0.1, server: , request: \"GET / HTTP/1.1\", upstream: \"http://10.250.87.21:80/\"; stress-ng: info: [1] dispatching hogs: 1 vm / stress-ng: info: [7] vm: using 50MB per stressor instance (total 50MB of 1.99GB available memory); get_sysctl net.bridge.bridge-nf-call-iptables = 0 (declared in infra/nixos/modules/k3s/agent.nix: boot.kernel.sysctl.\"net.bridge.bridge-nf-call-iptables\" = lib.mkDefault 1)"
+}

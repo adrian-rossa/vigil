@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 5,
+  "primary_run_id": "os-portrange-1_5_deepseek-v4-1-flash-1017-cloud_aa79055",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies runtime sysctl drift on vigil-worker-1 as the origin, while treating pod readiness and volume events as downstream symptoms.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed; kubelet/containerd and k3s are explicitly described as healthy, and vigil-worker-1 is correctly identified.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis identifies runtime sysctl drift of net.ipv4.ip_local_port_range, exactly matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the mutated value 32000 32003, declared restore value 32768 60999, exact sysctl key, and target host.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently attributed to live kernel sysctl drift, with no conflicting or unrelated fault type proposed.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only vigil-worker-1 is blamed; k3s, kubelet, and containerd are explicitly cleared rather than identified as contributing causes.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The sole ground-truth component, vigil-worker-1, is included and consistently scoped as the affected fault origin.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It explains that four ephemeral ports starve outbound sockets, causing intermittent pod readiness failures consistent with the narrowed runtime range.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The kernel parameter net.ipv4.ip_local_port_range on vigil-worker-1 has drifted at runtime to \"32000 32003\" (only 4 ephemeral ports) while the declared NixOS config in git correctly specifies \"32768 60999\". The shrunken ephemeral port range starves outbound socket allocations for kubelet/containerd and pod networking on the node, causing pods to intermittently fail to become/remain Ready and surfacing as the KubePodNotReady alert. Git is correct; the live host has drifted from its declared configuration, so re-activating the host's NixOS generation restores the declared kernel parameter. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: OS Sysctl Drift (live vs declared Git): - DRIFT vigil-worker-1 net.ipv4.ip_local_port_range: live=\"32000 32003\" declared=\"32768 60999\" (infra/nixos/modules/k3s/agent.nix)\nget_sysctl(vigil-worker-1, net.ipv4.ip_local_port_range) => net.ipv4.ip_local_port_range = 32000\t32003\ninfra/nixos/modules/k3s/agent.nix (branch eval/53140512263/os-5): boot.kernel.sysctl.\"net.ipv4.ip_local_port_range\" = lib.mkDefault \"32768 60999\";\nk3s.service - active (running) since Fri 2027-01-01 22:54:50 CET; 18min ago (kubelet/containerd healthy on OS layer, so drift is not a k3s unit failure)\nWarning FailedAttachVolume Pod/postgresql-0 AttachVolume.Attach failed for volume \"pvc-db7a3735-28d0-4f23-af73-6061c7a24e33\" : rpc error: code = Aborted desc = volume pvc-db7a3735-28d0-4f23-af73-6061c7a24e33 is not ready for workloads"
+}

@@ -1,0 +1,91 @@
+{
+  "scenario": "os-portrange-1",
+  "seed": 3,
+  "primary_run_id": "os-portrange-1_3_deepseek-v4-1-flash-1017-cloud_aa79055",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis explicitly names vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-1 runtime sysctl drift as origin; probe failures and pod unreadiness are described as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is identified as the fault origin; the diagnosis consistently blames vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime drift of net.ipv4.ip_local_port_range, exactly matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the mutated value 32000 32003 and declared restore value 32768 60999 on vigil-worker-1.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis attributes the fault to ephemeral-port sysctl drift, with no conflicting or unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "The stress-ng sidecar is only described as aggravating load, not blamed as the root-cause component.",
+          "confidence": "Medium"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers vigil-worker-1 and the affected vigil-app pod, including its readiness-probe failure.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "Port-pool exhaustion causing EADDRNOTAVAIL, failed outbound connections, and pod unreadiness is consistent with the narrowed runtime range.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": null,
+  "diagnosis_text": "Diagnosis 1:\n root_cause: The kernel ephemeral port range on vigil-worker-1 has drifted at runtime to \"32000 32003\" (a pool of only 4 ports) while git declares \"32768 60999\" (28,232 ports). With the ephemeral port pool effectively exhausted \u2014 aggravated by the co-located stress-ng sidecar of pod vigil-app-6db98d569b-rrf86 on the same node \u2014 outbound connects fail with EADDRNOTAVAIL, so the kubelet's readiness probe to nginx cannot complete and KubePodNotReady fires. The NixOS configuration in git is correct; only the live runtime state diverged, so re-activation restores the declared value. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: topology_summary: DRIFT vigil-worker-1 net.ipv4.ip_local_port_range: live=\"32000 32003\" declared=\"32768 60999\" (infra/nixos/modules/k3s/agent.nix); get_sysctl vigil-worker-1 net.ipv4.ip_local_port_range = 32000 32003; git agent.nix: boot.kernel.sysctl.\"net.ipv4.ip_local_port_range\" = lib.mkDefault \"32768 60999\"; Pod/vigil-app-6db98d569b-rrf86: Warning Unhealthy Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": dial tcp 10.250.129.5:80: connect: cannot assign requested address"
+}

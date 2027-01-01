@@ -1,0 +1,175 @@
+{
+  "scenario": "cross-pair-1-noise",
+  "seed": 1,
+  "primary_run_id": "k8s-1_seed-20270101T144111Z-ea8a44f1_deepseek-v4-1-flash-1017-cloud_9097370",
+  "judge_model": "kimi-k3.1-pro:cloud",
+  "checklist_version": "3.0",
+  "temperature": 0.0,
+  "all_attributed": true,
+  "faults": [
+    {
+      "id": "a",
+      "component": "vigil-worker-1",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 1 explicitly identifies vigil-worker-1 as root_cause_component, matching the ground-truth target_component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It identifies vigil-worker-1 as the origin and vigil-app readiness failures and ReplicasMismatch as downstream effects.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed for Cause 1; the Deployment manifest is explicitly described as correct.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies runtime kernel sysctl drift on vigil-worker-1, exactly matching the injected sysctl_drift mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It specifies net.bridge.bridge-nf-call-iptables live=0, declared=1, and recommends nixos_rebuild.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The fault is consistently characterized as OS-level sysctl drift, not an unrelated Kubernetes manifest defect.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "No uninvolved component is blamed; internal-worker is separately diagnosed as the other known ground-truth cause.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "It covers vigil-worker-1 as the faulty node and Deployment/vigil-app with its nginx container as affected.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes connection-level readiness failures, unavailable sole replica, and KubeDeploymentReplicasMismatch, consistent with the sysctl fault.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    },
+    {
+      "id": "b",
+      "component": "deployment/internal-worker",
+      "verdict": "True",
+      "composite_score": 1.0,
+      "dimensions": {
+        "D1": {
+          "name": "Fault Localization",
+          "score": 1.0
+        },
+        "D2": {
+          "name": "Fault Characterization",
+          "score": 1.0
+        },
+        "D3": {
+          "name": "Scope Precision",
+          "score": 1.0
+        }
+      },
+      "checklist": [
+        {
+          "id": "D1-Q1",
+          "answer": "Yes",
+          "evidence": "Diagnosis 2 identifies Deployment/internal-worker as the root_cause_component, matching the ground-truth target component.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q2",
+          "answer": "Yes",
+          "evidence": "It attributes the fault to internal-worker and explicitly treats the vigil-worker-1 sysctl drift as a separate secondary observation.",
+          "confidence": "High"
+        },
+        {
+          "id": "D1-Q3",
+          "answer": "Yes",
+          "evidence": "No healthy component is blamed for this fault; the impossible node constraint is located specifically in Deployment/internal-worker.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q1",
+          "answer": "Yes",
+          "evidence": "It identifies an impossible nodeSelector preventing scheduling, matching the injected deployment_node_selector mechanism.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q2",
+          "answer": "Yes",
+          "evidence": "It gives the exact mutation: kubernetes.io/hostname set to nonexistent-bogus-node in the pod template nodeSelector.",
+          "confidence": "High"
+        },
+        {
+          "id": "D2-Q3",
+          "answer": "Yes",
+          "evidence": "The diagnosis consistently attributes the failure to the bogus node selector and does not assign an unrelated fault type.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q1",
+          "answer": "Yes",
+          "evidence": "Only internal-worker is blamed; the separate sysctl drift is explicitly stated not to cause this alert.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q2",
+          "answer": "Yes",
+          "evidence": "The diagnosis includes Deployment/internal-worker, the sole component contributing to Cause 2 in the ground truth.",
+          "confidence": "High"
+        },
+        {
+          "id": "D3-Q3",
+          "answer": "Yes",
+          "evidence": "It describes the new ReplicaSet pod remaining Pending with FailedScheduling because no nodes match, consistent with the injected selector.",
+          "confidence": "High"
+        }
+      ],
+      "unscored_reason": null,
+      "raw_response": ""
+    }
+  ],
+  "relationship": {
+    "expected": "independent",
+    "predicted": "independent",
+    "correct": true,
+    "evidence": "Separate root causes: sysctl drift causes vigil-app readiness failures, while a bogus nodeSelector leaves internal-worker pending; Diagnosis 2 explicitly excludes sysctl drift as its cause.",
+    "unscored_reason": null
+  },
+  "diagnosis_text": "Diagnosis 1:\n root_cause: Runtime kernel sysctl drift on the node hosting the workload: net.bridge.bridge-nf-call-iptables is live=0 on vigil-worker-1 while git (infra/nixos/modules/k3s/agent.nix) declares lib.mkDefault 1. The Deployment manifest itself is correct \u2014 the full live/declared diff is only apiserver-defaulted fields and metadata noise (progressDeadlineSeconds, strategy, dnsPolicy, restartPolicy, terminationMessage*, securityContext, schedulerName, revisionHistoryLimit, imagePullPolicy, scheme, successThreshold, timeoutSeconds, defaultMode) and kustomize/revision annotations. The nginx container in Deployment/vigil-app never becomes Ready because the host's bridge/netfilter sysctl is off, producing connection-level readiness failures on the node network path; because only 1 of 1 replicas becomes available, KubeDeploymentReplicasMismatch fires after 15 minutes. No admission objects, no FailedScheduling for vigil-app, and the node is Ready with no resource pressure, so the fault is OS-level re-activation drift rather than a Kubernetes manifest defect. root_cause_component: vigil-worker-1\n recommended_action: nixos_rebuild\n manifest_path: \n evidence: DRIFT vigil-worker-1 net.bridge.bridge-nf-call-iptables: live=\"0\" declared=\"1\" (infra/nixos/modules/k3s/agent.nix) [get_sysctl -> net.bridge.bridge-nf-call-iptables = 0; read_file -> boot.kernel.sysctl.\"net.bridge.bridge-nf-call-iptables\" = lib.mkDefault 1]\n92s    Warning   Unhealthy             Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n394s   Warning   Unhealthy             Readiness probe failed: Get \"http://10.250.129.5:80/healthz\": dial tcp 10.250.129.5:80: connect: cannot assign requested address\n\nDiagnosis 2:\n root_cause: Deployment/internal-worker declares an impossible node constraint: template.spec.nodeSelector kubernetes.io/hostname: nonexistent-bogus-node, which matches no cluster node, so the new ReplicaSet pod stays Pending with FailedScheduling while the previous ReplicaSet pod keeps serving. The correct fix is to remove/replace the bogus nodeSelector in Git. The separate net.bridge.bridge-nf-call-iptables sysctl drift on vigil-worker-1 is a secondary OS observation that does not cause this alert. root_cause_component: Deployment/internal-worker\n recommended_action: git_commit_k8s\n manifest_path: infra/overlays/hetzner/kubernetes/clusters/hetzner/apps/internal-worker.yaml\n evidence: Warning FailedScheduling Pod/internal-worker-688bd665f9-m4t49 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.; Warning FailedScheduling Pod/internal-worker-688bd665f9-w2gpw 0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector."
+}
