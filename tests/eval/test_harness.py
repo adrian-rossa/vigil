@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -1756,3 +1757,74 @@ async def test_run_one_no_vigil_skips_orchestrator_and_polls_probes(
     assert attempt["detection_used"] == "none"
     assert score["all_remediated"] is False
     assert score["n_remediated"] == 0
+
+
+async def test_run_one_polls_health_probes_before_single_bounded_drain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scenarios_dir = tmp_path / "scenarios"
+    scen_dir = scenarios_dir / "order-test"
+    scen_dir.mkdir(parents=True)
+    (scen_dir / "scenario.yaml").write_text(
+        "id: order-test\n"
+        "detection: synthetic\n"
+        "faults:\n"
+        "  - id: a\n"
+        "    component: deployment/vigil-app\n"
+        "    inject_params:\n"
+        "      fault_type: service_target_port\n"
+        "    health_probe:\n"
+        "      kind: http_ok\n"
+        "      url: http://vigil-app.default.svc/\n"
+        "      window_s: 5\n",
+        encoding="utf-8",
+    )
+    runs_dir = tmp_path / "runs"
+    runs_dir.mkdir()
+    order: list[str] = []
+    drain_timeouts: list[float] = []
+
+    async def fake_baseline() -> tuple[dict, bool]:
+        return {}, True
+
+    async def fake_trigger(**_kwargs: object) -> Path:
+        order.append("trigger")
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rec = _make_run_record("run-order")
+        rec["started_at"] = now_iso
+        rec_path = runs_dir / "run-order.json"
+        rec_path.write_text(json.dumps(rec))
+        return rec_path
+
+    def fake_probes(*_a: object, **_kw: object) -> dict[str, dict[str, object]]:
+        order.append("probes")
+        return {
+            "a": {
+                "remediated": True,
+                "passed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "passed_ts": 1.0,
+                "time_to_restore_s": 10.0,
+            }
+        }
+
+    async def fake_drain(
+        _runs_dir: Path,
+        _since: float,
+        timeout_s: float = 600.0,
+        **_kw: object,
+    ) -> None:
+        order.append("drain")
+        drain_timeouts.append(timeout_s)
+
+    monkeypatch.setattr(harness_mod, "capture_flux_baseline", fake_baseline)
+    monkeypatch.setattr(harness_mod, "_repo_head", lambda: None)
+    monkeypatch.setattr(harness_mod.fault_lib, "reset_faults", lambda _d: [])
+    monkeypatch.setattr(harness_mod.fault_lib, "inject_faults", lambda *_a, **_kw: [])
+    monkeypatch.setattr(harness_mod, "trigger_and_wait", fake_trigger)
+    monkeypatch.setattr(harness_mod.score_lib, "poll_health_probes", fake_probes)
+    monkeypatch.setattr(harness_mod, "_wait_for_drain", fake_drain)
+
+    await run_one("order-test", 1, scenarios_dir, "test-model", runs_dir=runs_dir)
+
+    assert order == ["trigger", "probes", "drain"]
+    assert drain_timeouts == [harness_mod._POST_PROBE_DRAIN_TIMEOUT_S]
