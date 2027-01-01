@@ -30,7 +30,6 @@ _HARNESS_WAIT_BUFFER_S = 300
 _RESULT_POLL_INTERVAL_S = 2
 _WAIT_LOG_INTERVAL_S = 30
 DEFAULT_TIMEOUT_S = 600.0
-_POST_PROBE_DRAIN_TIMEOUT_S = 180.0
 DEFAULT_ORCHESTRATOR_URL = "http://localhost:9099"
 DEFAULT_EVAL_BRANCH = "chore/eval-cluster-baseline"
 BASELINE_KUSTOMIZATIONS = ("cluster-apps", "cluster-infrastructure")
@@ -1407,7 +1406,7 @@ async def run_one(
                 await _wait_for_drain(
                     runs_dir,
                     window_start,
-                    min(timeout_s or DEFAULT_TIMEOUT_S, _POST_PROBE_DRAIN_TIMEOUT_S),
+                    timeout_s or DEFAULT_TIMEOUT_S,
                     orchestrator_url=orchestrator_url,
                 )
             records = _records_in_window(runs_dir, window_start, time.time() + 5)
