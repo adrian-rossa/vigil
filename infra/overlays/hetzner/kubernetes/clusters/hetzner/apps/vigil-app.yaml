@@ -28,7 +28,7 @@ spec:
         readinessProbe:
           httpGet:
             path: /healthz
-            port: 8080
+            port: 80
           initialDelaySeconds: 2
           periodSeconds: 5
           failureThreshold: 3
@@ -54,9 +54,9 @@ spec:
         - '0'
         resources:
           requests:
-            memory: 8Mi
+            memory: 64Mi
           limits:
-            memory: 32Mi
+            memory: 256Mi
       volumes:
       - name: nginx-config-template
         configMap:
