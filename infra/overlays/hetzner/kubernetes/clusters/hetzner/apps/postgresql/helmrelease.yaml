@@ -18,6 +18,13 @@ spec:
     auth:
       postgresPassword: "vigil-eval"
     primary:
+      resources:
+        requests:
+          cpu: 500m
+          memory: 256Mi
+        limits:
+          cpu: "2"
+          memory: 1Gi
       nodeSelector:
         node.kubernetes.io/role: worker
       persistence:
