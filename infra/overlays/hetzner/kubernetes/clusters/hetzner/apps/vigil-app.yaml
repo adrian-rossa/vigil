@@ -31,7 +31,6 @@ spec:
               port: 80
             initialDelaySeconds: 2
             periodSeconds: 5
-            timeoutSeconds: 3
             failureThreshold: 3
           resources:
             requests:
