@@ -20,6 +20,15 @@ spec:
     primary:
       nodeSelector:
         node.kubernetes.io/role: worker
+      resources:
+        requests:
+          cpu: 500m
+          memory: 128Mi
+          ephemeral-storage: 50Mi
+        limits:
+          cpu: "1"
+          memory: 192Mi
+          ephemeral-storage: 2Gi
       persistence:
         storageClass: longhorn
         size: 1Gi
