@@ -23,6 +23,13 @@ spec:
       persistence:
         storageClass: longhorn
         size: 1Gi
+      resources:
+        requests:
+          cpu: 250m
+          memory: 256Mi
+        limits:
+          cpu: "1"
+          memory: 1Gi
   install:
     createNamespace: false
     remediation:
